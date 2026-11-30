@@ -178,10 +178,11 @@ internal class ActivityDetailViewModel @Inject constructor(
                             launch {
                                 val read = pending.await()
                                 pendingTerrain = null
-                                if (isCurrent && read != null) _uiState.update {
+                                if (isCurrent) _uiState.update {
                                     it.copy(
-                                        elevationSamples = terrainSamples(workout, read) ?: it.elevationSamples,
-                                        elevationSource = read.first,
+                                        elevationSamples = read?.let { terrain -> terrainSamples(workout, terrain) } ?: it.elevationSamples,
+                                        elevationSource = read?.first
+                                            ?: tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.GPS_TERRAIN_FAILED,
                                     )
                                 }
                             }
@@ -338,8 +339,13 @@ internal class ActivityDetailViewModel @Inject constructor(
                     markers = loadedMarkers,
                     coMapsSamples = loadedCoMapsSamples,
                     elevationSamples = terrainSamples(workout, terrainRead) ?: cleanGpsElevation(elevationProfile(backfilledWorkout.route)),
-                    elevationSource = terrainRead?.first
-                        ?: tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.GPS,
+                    // While the terrain is still on its way the footnote says it is coming, not
+                    // that the GPS drifts and Mapbox needs a sign-in.
+                    elevationSource = terrainRead?.first ?: if (pendingTerrain != null) {
+                        tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.TERRAIN_LOADING
+                    } else {
+                        tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.GPS
+                    },
                     heartRateRecovery = recovery,
                     recoverySamples = recoverySamples,
                     maxHeartRateBpm = tech.mmarca.openvitals.domain.insights.workoutMaxHeartRate(

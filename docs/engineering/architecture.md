@@ -557,6 +557,7 @@ Keep derived fields in the state only when they genuinely simplify the UI.
 Today the shared period model is:
 
 - `TimeRange`, `DatePeriod`, `PeriodLoadQuery`, `PeriodWindows`, and `PeriodSelectionDriver` in `core/period`
+- `SharedPeriodSelection` in `core/presentation`: the period the app shows. A screen's driver opens on it (a `?day=` route argument still pins the date) and publishes every change to it through `onSelectionChanged`, and the dashboard takes it when the user comes back, so a month picked on one screen is the month every screen shows. It lives in memory: a new session starts from the dashboard's saved range and today.
 
 The feature should load data against the selected period query rather than inventing custom navigation rules.
 

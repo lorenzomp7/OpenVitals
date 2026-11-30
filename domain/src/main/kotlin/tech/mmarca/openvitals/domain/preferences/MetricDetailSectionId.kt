@@ -59,34 +59,89 @@ enum class MetricDetailSectionId {
 }
 
 /**
- * The general order of an activity's sections, the same for every kind, read top to bottom
- * as one story: the figures and the plan; the map; the chart of the kind itself; the heart
- * (during, then after the end); how fast (speed, splits, laps); over what ground (height,
- * gradient, the route's analysis and navigation); the rhythm of the movement (cadence, stride);
- * what the effort did (calories, training effect) and the records it set; last the session's
- * own details and its export. A kind that lacks a section skips its place.
+ * How an activity section draws its data. The general order keeps each kind together, so the
+ * screen never goes line chart, bars, line chart again.
+ */
+enum class ActivityDetailSectionKind {
+    /** The session's own figures, its plan, the map and what the map shows. */
+    SESSION_AND_MAP,
+
+    /** A line over the session's time (Cartesian): heart rate, speed, height, cadence. */
+    LINE_CHART,
+
+    /** Horizontal bars, one per zone, split, lap or slope. */
+    BARS,
+
+    /** A few figures or a gauge: the drop after the end, the effect, the jumps, the records. */
+    FIGURES,
+
+    /** The session's list of segments, its details and its export. */
+    DETAILS,
+}
+
+fun activityDetailSectionKind(id: MetricDetailSectionId): ActivityDetailSectionKind? = when (id) {
+    MetricDetailSectionId.ACTIVITY_DETAIL_METRICS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_PLAN,
+    MetricDetailSectionId.ACTIVITY_DETAIL_ROUTE,
+    MetricDetailSectionId.ACTIVITY_DETAIL_ROUTE_ANALYSIS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_NAVIGATION,
+    -> ActivityDetailSectionKind.SESSION_AND_MAP
+    MetricDetailSectionId.ACTIVITY_DETAIL_TYPE_CHART,
+    MetricDetailSectionId.ACTIVITY_DETAIL_HEART_RATE,
+    MetricDetailSectionId.ACTIVITY_DETAIL_SPEED,
+    MetricDetailSectionId.ACTIVITY_DETAIL_ELEVATION,
+    MetricDetailSectionId.ACTIVITY_DETAIL_CADENCE,
+    MetricDetailSectionId.ACTIVITY_DETAIL_STRIDE,
+    MetricDetailSectionId.ACTIVITY_DETAIL_CALORIES,
+    MetricDetailSectionId.ACTIVITY_DETAIL_RECOVERY,
+    -> ActivityDetailSectionKind.LINE_CHART
+    MetricDetailSectionId.ACTIVITY_DETAIL_ZONES,
+    MetricDetailSectionId.ACTIVITY_DETAIL_SPLITS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_LAPS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_GRADIENT,
+    -> ActivityDetailSectionKind.BARS
+    MetricDetailSectionId.ACTIVITY_DETAIL_HEART_RATE_DROP,
+    MetricDetailSectionId.ACTIVITY_DETAIL_TRAINING_EFFECT,
+    MetricDetailSectionId.ACTIVITY_DETAIL_JUMPS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_RECORDS,
+    -> ActivityDetailSectionKind.FIGURES
+    MetricDetailSectionId.ACTIVITY_DETAIL_SEGMENTS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_SESSION,
+    MetricDetailSectionId.ACTIVITY_DETAIL_EXPORT,
+    -> ActivityDetailSectionKind.DETAILS
+    else -> null
+}
+
+/**
+ * The general order of an activity's sections, the same for every kind, grouped by how each
+ * draws ([ActivityDetailSectionKind]): the figures, plan and map first; then every line chart
+ * one after another (the kind's own chart, heart rate, speed, height, the rhythm of the
+ * movement, calories, the recovery after the end); then every set of bars (zones, splits,
+ * laps, slopes); then the figures (the drop after the end, the training effect, the jumps,
+ * the records); last the session's own details and its export. Within a group the order
+ * follows the story of the effort. A kind that lacks a section skips its place.
  */
 val ActivityDetailGeneralOrder: List<MetricDetailSectionId> = listOf(
     MetricDetailSectionId.ACTIVITY_DETAIL_METRICS,
     MetricDetailSectionId.ACTIVITY_DETAIL_PLAN,
     MetricDetailSectionId.ACTIVITY_DETAIL_ROUTE,
-    MetricDetailSectionId.ACTIVITY_DETAIL_TYPE_CHART,
-    MetricDetailSectionId.ACTIVITY_DETAIL_JUMPS,
-    MetricDetailSectionId.ACTIVITY_DETAIL_HEART_RATE,
-    MetricDetailSectionId.ACTIVITY_DETAIL_ZONES,
-    MetricDetailSectionId.ACTIVITY_DETAIL_HEART_RATE_DROP,
-    MetricDetailSectionId.ACTIVITY_DETAIL_RECOVERY,
-    MetricDetailSectionId.ACTIVITY_DETAIL_SPEED,
-    MetricDetailSectionId.ACTIVITY_DETAIL_SPLITS,
-    MetricDetailSectionId.ACTIVITY_DETAIL_LAPS,
-    MetricDetailSectionId.ACTIVITY_DETAIL_ELEVATION,
-    MetricDetailSectionId.ACTIVITY_DETAIL_GRADIENT,
     MetricDetailSectionId.ACTIVITY_DETAIL_ROUTE_ANALYSIS,
     MetricDetailSectionId.ACTIVITY_DETAIL_NAVIGATION,
+    MetricDetailSectionId.ACTIVITY_DETAIL_TYPE_CHART,
+    MetricDetailSectionId.ACTIVITY_DETAIL_HEART_RATE,
+    MetricDetailSectionId.ACTIVITY_DETAIL_SPEED,
+    MetricDetailSectionId.ACTIVITY_DETAIL_ELEVATION,
     MetricDetailSectionId.ACTIVITY_DETAIL_CADENCE,
     MetricDetailSectionId.ACTIVITY_DETAIL_STRIDE,
     MetricDetailSectionId.ACTIVITY_DETAIL_CALORIES,
+    MetricDetailSectionId.ACTIVITY_DETAIL_RECOVERY,
+    MetricDetailSectionId.ACTIVITY_DETAIL_ZONES,
+    MetricDetailSectionId.ACTIVITY_DETAIL_SPLITS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_LAPS,
+    MetricDetailSectionId.ACTIVITY_DETAIL_GRADIENT,
+    MetricDetailSectionId.ACTIVITY_DETAIL_HEART_RATE_DROP,
     MetricDetailSectionId.ACTIVITY_DETAIL_TRAINING_EFFECT,
+    MetricDetailSectionId.ACTIVITY_DETAIL_JUMPS,
     MetricDetailSectionId.ACTIVITY_DETAIL_RECORDS,
     MetricDetailSectionId.ACTIVITY_DETAIL_SEGMENTS,
     MetricDetailSectionId.ACTIVITY_DETAIL_SESSION,
@@ -167,7 +222,7 @@ fun metricDetailSectionOrderFromStored(storedIds: List<String>?): List<MetricDet
 }
 
 /** Bumped when [ActivityDetailGeneralOrder] is to replace an arrangement saved before it. */
-const val ActivityDetailGeneralOrderVersion = 2
+const val ActivityDetailGeneralOrderVersion = 3
 
 /** [order] with the activity charts put back in the general order, the rest untouched. */
 fun withActivityDetailGeneralOrder(order: List<MetricDetailSectionId>): List<MetricDetailSectionId> {

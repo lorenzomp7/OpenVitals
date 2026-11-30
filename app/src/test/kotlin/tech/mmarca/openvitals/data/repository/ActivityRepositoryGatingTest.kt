@@ -82,6 +82,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
         assertEquals(start, capturedStart.captured)
@@ -106,6 +107,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = capture(capturedFloors),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
         assertTrue(capturedFloors.captured)
@@ -131,6 +133,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
     }
@@ -157,6 +160,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = true,
                 includeActiveCalories = any(),
                 includeElevation = true,
+                activeKcalPerStep = any(),
             )
         }
         coVerify(exactly = 0) {
@@ -169,6 +173,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = false,
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
     }
@@ -194,6 +199,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
         coVerify(exactly = 0) {
@@ -206,6 +212,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
     }
@@ -381,6 +388,7 @@ class ActivityRepositoryGatingTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         } returns emptyList()
         coEvery {

@@ -252,6 +252,8 @@
     <string name="activity_elevation_source_terrarium">الارتفاع من نموذج التضاريس المفتوح Terrarium (AWS Open Data، دون حساب).</string>
     <string name="activity_elevation_source_combined">الارتفاع من نموذجَي تضاريس، Mapbox وTerrarium، يُصحَّح كلٌّ منهما بالآخر.</string>
     <string name="activity_elevation_source_terrain_failed">ارتفاع GPS، وهو ينحرف: تعذّر تحميل أي نموذج تضاريس (لا يوجد اتصال). افتح النشاط مرة أخرى لإعادة المحاولة.</string>
+    <string name="activity_elevation_source_loading">جارٍ تحميل نموذج التضاريس؛ يُعرض ارتفاع GPS حتى يصل.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">الارتفاع من نموذج التضاريس المفتوح Terrarium: لم تُحمَّل تضاريس Mapbox هذه المرة (لا اتصال، أو رفضت Mapbox الطلب).</string>
     <string name="dashboard_detail_fat_mass">كتلة الدهون: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s من وزن الجسم</string>
     <string name="dashboard_detail_macro_energy">%1$s، %2$s من المتناول</string>

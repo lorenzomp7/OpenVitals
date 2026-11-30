@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import tech.mmarca.openvitals.R
-import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import tech.mmarca.openvitals.core.period.DatePeriod
 import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.core.performance.DefaultDispatcherProvider
@@ -21,7 +20,6 @@ import tech.mmarca.openvitals.domain.model.RefreshMode
 import tech.mmarca.openvitals.domain.preferences.toWeekPeriodMode
 import tech.mmarca.openvitals.domain.preferences.ActivityWeekMode
 import tech.mmarca.openvitals.domain.preferences.SleepWindow
-import tech.mmarca.openvitals.domain.model.BleConnectionStatus
 import tech.mmarca.openvitals.domain.model.BleRecordingMetrics
 import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.model.DashboardMetric
@@ -48,7 +46,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -80,6 +77,8 @@ class DashboardViewModel @Inject constructor(
     private val medicalRecords: MedicalRecordsRepository? = null,
     private val foregroundGate: AppForegroundGate? = null,
     private val openWatchLink: tech.mmarca.openvitals.openwatch.OpenWatchLink? = null,
+    /** The period every screen shows; the dashboard opens on it and publishes its own. */
+    val sharedPeriod: tech.mmarca.openvitals.core.presentation.SharedPeriodSelection = tech.mmarca.openvitals.core.presentation.SharedPeriodSelection(),
 ) : ViewModel() {
 
     internal var scrollPosition: Pair<Int, Int> = 0 to 0
@@ -119,9 +118,9 @@ class DashboardViewModel @Inject constructor(
     )
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
     private val periodDriver = tech.mmarca.openvitals.core.period.PeriodSelectionDriver(
-        initialRange = _uiState.value.selectedRange,
-        initialWeekPeriodMode = prefs.activityWeekMode.toWeekPeriodMode(),
+        initialRange = _uiState.value.selectedRange, initialWeekPeriodMode = prefs.activityWeekMode.toWeekPeriodMode(),
         onRangeSelected = { prefs.setTimeRangeFor(tech.mmarca.openvitals.core.period.PeriodRangePreferenceKey.DASHBOARD, it) },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val loadCoordinator = LoadCoordinator()
     private var userPinnedPastDay = false

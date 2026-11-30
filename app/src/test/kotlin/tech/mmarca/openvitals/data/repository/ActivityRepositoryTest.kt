@@ -50,6 +50,7 @@ class ActivityRepositoryTest {
                 includeFloors = false,
                 includeActiveCalories = false,
                 includeElevation = false,
+                activeKcalPerStep = any(),
             )
         }
     }
@@ -73,6 +74,7 @@ class ActivityRepositoryTest {
                 includeFloors = false,
                 includeActiveCalories = false,
                 includeElevation = false,
+                activeKcalPerStep = any(),
             )
         }
     }
@@ -96,6 +98,7 @@ class ActivityRepositoryTest {
                 includeFloors = false,
                 includeActiveCalories = false,
                 includeElevation = false,
+                activeKcalPerStep = any(),
             )
         }
     }
@@ -243,6 +246,7 @@ class ActivityRepositoryTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
         coVerify(exactly = 1) { hc.readDailyNutrition(any(), any(), any(), any(), any()) }
@@ -268,6 +272,7 @@ class ActivityRepositoryTest {
                 includeFloors = any(),
                 includeActiveCalories = any(),
                 includeElevation = any(),
+                activeKcalPerStep = any(),
             )
         }
         coVerify(exactly = 3) { hc.readDailyNutrition(any(), any(), any(), any(), any()) }
@@ -291,6 +296,7 @@ class ActivityRepositoryTest {
                     includeFloors = any(),
                     includeActiveCalories = any(),
                     includeElevation = any(),
+                    activeKcalPerStep = any(),
                 )
             } returns dailySteps
             coEvery {

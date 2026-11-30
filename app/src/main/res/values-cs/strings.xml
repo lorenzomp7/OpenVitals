@@ -4003,6 +4003,8 @@
     <string name="activity_elevation_source_terrarium">Nadmořská výška z otevřeného modelu terénu Terrarium (AWS Open Data, bez účtu).</string>
     <string name="activity_elevation_source_combined">Nadmořská výška ze dvou modelů terénu, Mapbox a Terrarium, porovnaných navzájem.</string>
     <string name="activity_elevation_source_terrain_failed">Nadmořská výška z GPS, která se posouvá: nepodařilo se načíst žádný model terénu (bez připojení). Otevřete aktivitu znovu a zkuste to znovu.</string>
+    <string name="activity_elevation_source_loading">Načítá se model terénu; do té doby se zobrazuje výška z GPS.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Výška z otevřeného modelu terénu Terrarium: terén Mapboxu se tentokrát nenačetl (bez připojení nebo Mapbox požadavek odmítl).</string>
     <string name="dashboard_detail_fat_mass">Tuková hmota: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s tělesné hmotnosti</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s příjmu</string>

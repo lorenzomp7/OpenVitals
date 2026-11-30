@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.hydration
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -80,22 +81,25 @@ class HydrationViewModel @Inject constructor(
     private val reminders: HydrationReminderSettings,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
-    private val initialRange = periodPreferences.timeRangeFor(PeriodRangePreferenceKey.HYDRATION)
+    private val initialRange = sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.HYDRATION))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
 
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.HYDRATION, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         HydrationUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
             dailyGoalLiters = normalizeHydrationGoalLiters(hydrationGoalPreferences.hydrationDailyGoalLiters),
             reminderConfig = reminders.config().normalized(),

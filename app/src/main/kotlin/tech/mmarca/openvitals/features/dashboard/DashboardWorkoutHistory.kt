@@ -8,6 +8,7 @@ import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.core.presentation.ScreenError
 import tech.mmarca.openvitals.core.presentation.toScreenError
 import tech.mmarca.openvitals.domain.model.ExerciseData
+import tech.mmarca.openvitals.features.activity.ActivitiesReturnCache
 
 internal data class DashboardWorkoutHistoryState(
     val date: LocalDate? = null,
@@ -28,7 +29,16 @@ internal class DashboardWorkoutHistory(
     private var visibleCount = 0
     private var generation = 0
 
-    fun reset(date: LocalDate) {
+    private var recordsRevision = -1L
+
+    /**
+     * Starts the history over for [date]. A reload of the same day with no activity added or
+     * deleted since keeps every page already shown, so coming back from an activity does not
+     * fold the list back to its first ten.
+     */
+    fun reset(date: LocalDate, revision: Long = ActivitiesReturnCache.revisionNow()) {
+        if (date == mutableState.value.date && revision == recordsRevision) return
+        recordsRevision = revision
         generation++
         all = emptyList()
         visibleCount = 0

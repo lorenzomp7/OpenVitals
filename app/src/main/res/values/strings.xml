@@ -4004,4 +4004,6 @@
     <string name="activity_elevation_source_terrarium">Altitude from the open Terrarium terrain model (AWS Open Data, no account needed).</string>
     <string name="activity_elevation_source_combined">Altitude from two terrain models, Mapbox and Terrarium, checked against each other.</string>
     <string name="activity_elevation_source_terrain_failed">GPS altitude, which drifts: no terrain model could be loaded (no connection). Open the activity again to retry.</string>
+    <string name="activity_elevation_source_loading">Loading the terrain model; the GPS altitude is shown until it arrives.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Altitude from the open Terrarium terrain model: Mapbox\'s terrain did not load this time (no connection, or Mapbox refused the request).</string>
 </resources>

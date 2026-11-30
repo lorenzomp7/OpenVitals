@@ -7,6 +7,8 @@ class PeriodSelectionDriver(
     initialDate: LocalDate = LocalDate.now(),
     initialWeekPeriodMode: WeekPeriodMode = WeekPeriodMode.MONDAY_TO_SUNDAY,
     private val onRangeSelected: (TimeRange) -> Unit = {},
+    /** Told the selection at start and after every change, so other screens can follow it. */
+    private val onSelectionChanged: (PeriodSelection) -> Unit = {},
 ) {
     var weekPeriodMode: WeekPeriodMode = initialWeekPeriodMode
     var selection: PeriodSelection = PeriodSelection(
@@ -15,6 +17,10 @@ class PeriodSelectionDriver(
     )
         private set
     private var userPinnedPastPeriod = isPastPeriod(selection)
+
+    init {
+        onSelectionChanged(selection)
+    }
 
     fun selectRange(range: TimeRange): PeriodSelection {
         onRangeSelected(range)
@@ -49,6 +55,7 @@ class PeriodSelectionDriver(
     private fun update(next: PeriodSelection, userPinnedPastPeriod: Boolean): PeriodSelection {
         selection = next
         this.userPinnedPastPeriod = userPinnedPastPeriod
+        onSelectionChanged(next)
         return next
     }
 

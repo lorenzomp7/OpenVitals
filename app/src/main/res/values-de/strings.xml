@@ -3935,6 +3935,8 @@
     <string name="activity_elevation_source_terrarium">Höhe aus dem offenen Geländemodell Terrarium (AWS Open Data, ohne Konto).</string>
     <string name="activity_elevation_source_combined">Höhe aus zwei Geländemodellen, Mapbox und Terrarium, die einander gegenseitig prüfen.</string>
     <string name="activity_elevation_source_terrain_failed">GPS-Höhe, die driftet: Es ließ sich kein Geländemodell laden (keine Verbindung). Öffne die Aktivität erneut, um es noch einmal zu versuchen.</string>
+    <string name="activity_elevation_source_loading">Das Geländemodell wird geladen; bis dahin wird die GPS-Höhe angezeigt.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Höhe aus dem offenen Geländemodell Terrarium: Das Gelände von Mapbox wurde diesmal nicht geladen (keine Verbindung oder Mapbox hat die Anfrage abgelehnt).</string>
     <string name="dashboard_detail_fat_mass">Fettmasse: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s des Körpergewichts</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s der Aufnahme</string>

@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.heart
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -153,24 +154,27 @@ class HeartViewModel @Inject constructor(
     private val vitalsSync: VitalsHistorySyncService,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: SavedStateHandle,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
     /** The metric the route named; null is the overview. */
     private val selectedMetric = heartMetricFromRoute(savedStateHandle[METRIC_ID_ARG])
-    private val initialRange = periodPreferences.timeRangeFor(PeriodRangePreferenceKey.HEART)
+    private val initialRange = sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.HEART))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
 
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.HEART, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         HeartUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
             bloodPressureGuideline = heartThresholdPreferences.bloodPressureGuideline,
             highHeartRateCheck = HeartRateThresholdCheck(

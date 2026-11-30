@@ -44,6 +44,8 @@ class SleepViewModelTest {
         repository: SleepRepository,
         heartRepository: HeartRepository? = null,
         preferences: FakePreferences = FakePreferences(),
+        sharedPeriod: tech.mmarca.openvitals.core.presentation.SharedPeriodSelection =
+            tech.mmarca.openvitals.core.presentation.SharedPeriodSelection(),
     ) = SleepViewModel(
         loadSleepPeriodUseCase = LoadSleepPeriodUseCase(repository, heartRepository),
         periodPreferences = preferences,
@@ -52,6 +54,7 @@ class SleepViewModelTest {
         bodyProfilePreferences = preferences,
         dispatchers = mainDispatcherRule.dispatcherProvider,
         savedStateHandle = SavedStateHandle(),
+        sharedPeriod = sharedPeriod,
     )
 
     private fun emptyRepo() = mockk<SleepRepository>().also { repo ->
@@ -100,6 +103,17 @@ class SleepViewModelTest {
     @Test fun `initial range is WEEK`() = runTest {
         val vm = sleepViewModel(emptyRepo())
         assertEquals(TimeRange.WEEK, vm.uiState.value.selectedRange)
+    }
+
+    @Test fun `the screen opens on the period chosen on the dashboard and tells its own back`() = runTest {
+        val shared = tech.mmarca.openvitals.core.presentation.SharedPeriodSelection()
+        shared.publish(tech.mmarca.openvitals.core.period.PeriodSelection(TimeRange.MONTH, pastAnchor))
+        val vm = sleepViewModel(emptyRepo(), sharedPeriod = shared)
+
+        assertEquals(TimeRange.MONTH, vm.uiState.value.selectedRange)
+        assertEquals(pastAnchor, vm.uiState.value.selectedDate)
+        vm.selectRange(TimeRange.YEAR)
+        assertEquals(TimeRange.YEAR, shared.current?.selectedRange)
     }
 
     @Test fun `initial load clears loading`() = runTest {

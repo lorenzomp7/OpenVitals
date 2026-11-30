@@ -223,6 +223,10 @@ internal fun ActivityElevationChartCard(
                     R.string.activity_elevation_source_combined
                 tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.GPS_TERRAIN_FAILED ->
                     R.string.activity_elevation_source_terrain_failed
+                tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.TERRAIN_LOADING ->
+                    R.string.activity_elevation_source_loading
+                tech.mmarca.openvitals.features.activity.elevation.RouteElevationSource.TERRARIUM_MAPBOX_FAILED ->
+                    R.string.activity_elevation_source_terrarium_mapbox_failed
             },
         ),
         title = stringResource(R.string.metric_elevation),

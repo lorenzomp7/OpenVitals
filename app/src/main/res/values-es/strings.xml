@@ -3969,6 +3969,8 @@
     <string name="activity_elevation_source_terrarium">Altitud del modelo del terreno abierto Terrarium (AWS Open Data, sin cuenta).</string>
     <string name="activity_elevation_source_combined">Altitud de dos modelos del terreno, Mapbox y Terrarium, contrastados entre sí.</string>
     <string name="activity_elevation_source_terrain_failed">Altitud GPS, que deriva: no se pudo cargar ningún modelo del terreno (sin conexión). Vuelve a abrir la actividad para reintentarlo.</string>
+    <string name="activity_elevation_source_loading">Cargando el modelo del terreno; hasta entonces se muestra la altitud GPS.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Altitud del modelo de terreno abierto Terrarium: el terreno de Mapbox no se cargó esta vez (sin conexión o Mapbox rechazó la solicitud).</string>
     <string name="dashboard_detail_fat_mass">Masa grasa: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s del peso corporal</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s de la ingesta</string>

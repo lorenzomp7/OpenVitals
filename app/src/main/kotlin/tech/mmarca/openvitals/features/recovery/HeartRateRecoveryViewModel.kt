@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.recovery
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -92,22 +93,26 @@ class HeartRateRecoveryViewModel @Inject constructor(
     private val bodyProfilePreferences: BodyProfilePreferences,
     private val periodPreferences: PeriodPreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
     private val initialRange =
-        periodPreferences.timeRangeFor(PeriodRangePreferenceKey.HEART_RATE_RECOVERY)
+        sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.HEART_RATE_RECOVERY))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
 
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
+        initialDate = sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.HEART_RATE_RECOVERY, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         HeartRateRecoveryUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
         )
     )

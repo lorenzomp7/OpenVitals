@@ -4003,6 +4003,8 @@
     <string name="activity_elevation_source_terrarium">オープンな地形モデル Terrarium の標高（AWS Open Data、アカウント不要）。</string>
     <string name="activity_elevation_source_combined">2 つの地形モデル（Mapbox と Terrarium）を互いに照合した標高。</string>
     <string name="activity_elevation_source_terrain_failed">ずれが生じる GPS の高度です。地形モデルを読み込めませんでした（接続がありません）。もう一度試すにはアクティビティを開き直してください。</string>
+    <string name="activity_elevation_source_loading">地形モデルを読み込み中です。届くまで GPS の高度を表示しています。</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">オープンな地形モデル Terrarium の高度です。今回は Mapbox の地形を読み込めませんでした (接続なし、または Mapbox がリクエストを拒否)。</string>
     <string name="dashboard_detail_fat_mass">体脂肪量: %1$s</string>
     <string name="dashboard_detail_share_of_weight">体重の %1$s</string>
     <string name="dashboard_detail_macro_energy">%1$s、摂取の %2$s</string>

@@ -7,6 +7,18 @@ import org.junit.Test
 
 class PeriodSelectionDriverTest {
 
+    @Test fun `every selection is told, the first one included`() {
+        val told = mutableListOf<PeriodSelection>()
+        val driver = PeriodSelectionDriver(initialRange = TimeRange.DAY, onSelectionChanged = { told += it })
+        driver.selectRange(TimeRange.MONTH)
+        driver.previousPeriod()
+
+        assertEquals(3, told.size)
+        assertEquals(TimeRange.DAY, told[0].selectedRange)
+        assertEquals(TimeRange.MONTH, told[1].selectedRange)
+        assertEquals(driver.selection, told.last())
+    }
+
     @Test fun `an initial date anchors the date but keeps the given range`() {
         val yesterday = LocalDate.now().minusDays(1)
         val driver = PeriodSelectionDriver(
