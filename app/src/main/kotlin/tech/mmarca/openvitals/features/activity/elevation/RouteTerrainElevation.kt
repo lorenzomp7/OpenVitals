@@ -7,6 +7,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.PI
@@ -107,51 +108,74 @@ class RouteTerrainElevation @Inject constructor(
             .firstOrNull { (_, positions) -> positions.flatMap { it.neighbours() }.distinct().size <= MaxTiles }
             ?: return null
         val keys = positions.flatMap { it.neighbours() }.distinct()
+        // Each tile is read for the few pixels the route needs and let go at once: holding
+        // every decoded tile of both models at the same time can need far more memory than
+        // a phone gives one app.
+        val corners = ConcurrentHashMap<Pair<Int, Int>, Double>()
+        val read = ConcurrentHashMap.newKeySet<TileKey>()
+        fun readTile(key: TileKey, fetch: (TileKey) -> Bitmap?): Boolean {
+            val bitmap = fetch(key) ?: return false
+            try {
+                readCorners(key, zoom, positions, bitmap, provider, corners)
+                read += key
+            } finally {
+                bitmap.recycle()
+            }
+            return true
+        }
+        // A few at a time; more at once on a slow connection ran each past its timeout.
+        val gate = kotlinx.coroutines.sync.Semaphore(ParallelTiles)
+        coroutineScope {
+            keys.map { key -> async { gate.withPermit { readTile(key) { tile(it, provider) } } } }.awaitAll()
+        }
+        // Whatever did not come gets one more, quieter try, one tile at a time; the first
+        // that fails again ends it, since the connection is then most likely gone.
+        for (key in keys.filterNot { it in read }) {
+            if (!readTile(key) { runCatching { fetchTile(it, provider) }.getOrNull() }) break
+        }
         // One tile that will not come is no reason to drop the others: the points on it are
         // filled between their neighbours, as long as most of the route was read.
-        // A few tiles at a time: one after another, a ride's few dozen tiles kept the chart
-        // on the GPS for many seconds.
-        val gate = kotlinx.coroutines.sync.Semaphore(ParallelTiles)
-        val bitmaps = coroutineScope {
-            keys.map { key -> async { gate.withPermit { tile(key, provider)?.let { key to it } } } }.awaitAll()
-        }.filterNotNull().toMap()
-        val heights = positions.map { position ->
-            if (position.key in bitmaps) {
-                bilinear(position, zoom, bitmaps, provider)?.takeIf { it > LowestLandMeters }
-            } else {
-                null
-            }
+        val heights = positions.mapIndexed { index, position ->
+            val (fx, fy) = position.cornerFractions(tileSize[provider.cacheName] ?: return null)
+            bilinearFromCorners(fx, fy, List(4) { corner -> corners[index to corner] })
+                ?.takeIf { it > LowestLandMeters }
         }
         if (heights.count { it != null } < heights.size * MinCoveredShare) return null
         return heights
     }
 
+    /** The tile width each provider serves, learnt from its first decoded tile. */
+    private val tileSize = ConcurrentHashMap<String, Int>()
+
     /**
-     * The height between the four pixels around a point, not the one it falls in: a pixel
-     * is ten metres wide, and reading the nearest drew the profile as stairs.
+     * The heights of the four pixels around every point that fall in [key]'s tile, into
+     * [corners] keyed by point and corner (top left, top right, bottom left, bottom right).
+     * Pixel centres sit at half a pixel; the world's pixel grid lets a corner across a tile
+     * edge be read from the next tile, not the nearest pixel of this one.
      */
-    private fun bilinear(position: TilePosition, zoom: Int, bitmaps: Map<TileKey, Bitmap>, provider: TerrainProvider): Double? {
-        val size = bitmaps.getValue(position.key).width
-        // Pixel centres sit at half a pixel; work in the world's pixel grid so a neighbour
-        // across a tile edge is read from the next tile.
-        val worldX = (position.key.x + position.x) * size - 0.5
-        val worldY = (position.key.y + position.y) * size - 0.5
-        val x0 = floor(worldX)
-        val y0 = floor(worldY)
-        val fx = worldX - x0
-        val fy = worldY - y0
-        fun at(px: Double, py: Double): Double {
-            val tiles = 1 shl zoom
-            val tx = Math.floorDiv(px.toInt(), size).coerceIn(0, tiles - 1)
-            val ty = Math.floorDiv(py.toInt(), size).coerceIn(0, tiles - 1)
-            val bitmap = bitmaps[TileKey(zoom, tx, ty)] ?: bitmaps.getValue(position.key)
-            val ix = (px.toInt() - tx * size).coerceIn(0, bitmap.width - 1)
-            val iy = (py.toInt() - ty * size).coerceIn(0, bitmap.height - 1)
-            return provider.decode(bitmap.getPixel(ix, iy))
+    private fun readCorners(
+        key: TileKey,
+        zoom: Int,
+        positions: List<TilePosition>,
+        bitmap: Bitmap,
+        provider: TerrainProvider,
+        corners: MutableMap<Pair<Int, Int>, Double>,
+    ) {
+        val size = bitmap.width
+        tileSize[provider.cacheName] = size
+        val tiles = 1 shl zoom
+        positions.forEachIndexed { index, position ->
+            val (x0, y0) = position.cornerOrigin(size)
+            for (corner in 0 until 4) {
+                val px = x0 + corner % 2
+                val py = y0 + corner / 2
+                val tx = Math.floorDiv(px, size)
+                val ty = Math.floorDiv(py, size)
+                if (tx !in 0 until tiles || ty !in 0 until tiles) continue
+                if (tx != key.x || ty != key.y) continue
+                corners[index to corner] = provider.decode(bitmap.getPixel(px - tx * size, py - ty * size))
+            }
         }
-        val top = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx
-        val bottom = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx
-        return top * (1 - fy) + bottom * fy
     }
 
     private fun tile(key: TileKey, provider: TerrainProvider): Bitmap? {
@@ -222,6 +246,20 @@ class RouteTerrainElevation @Inject constructor(
     private data class TileKey(val z: Int, val x: Int, val y: Int)
 
     private data class TilePosition(val key: TileKey, val x: Double, val y: Double) {
+        /** The world pixel of the top-left of the four around this point, in tiles [size] wide. */
+        fun cornerOrigin(size: Int): Pair<Int, Int> {
+            val worldX = (key.x + x) * size - 0.5
+            val worldY = (key.y + y) * size - 0.5
+            return floor(worldX).toInt() to floor(worldY).toInt()
+        }
+
+        /** How far the point lies between its four pixels, across and down. */
+        fun cornerFractions(size: Int): Pair<Double, Double> {
+            val worldX = (key.x + x) * size - 0.5
+            val worldY = (key.y + y) * size - 0.5
+            return worldX - floor(worldX) to worldY - floor(worldY)
+        }
+
         /** The tile and the ones a bilinear read near its right and bottom edges reaches into. */
         fun neighbours(): List<TileKey> {
             val max = (1 shl key.z) - 1
@@ -249,9 +287,9 @@ class RouteTerrainElevation @Inject constructor(
         const val MinTileZoom = 11
         /** A long day's ride crosses a few dozen at the finest zoom; more steps out a zoom. */
         const val MaxTiles = 120
-        const val TimeoutMillis = 10_000
+        const val TimeoutMillis = 15_000
         /** Tiles downloaded at once from one provider. */
-        const val ParallelTiles = 6
+        const val ParallelTiles = 3
         const val RetryDelayMillis = 500L
         /** The share of the route whose own tile must have been read. */
         const val MinCoveredShare = 0.8
@@ -398,4 +436,22 @@ internal fun reconcileTerrain(
         height
     }
     return fillGaps(heights)
+}
+
+/**
+ * The height between four pixels (top left, top right, bottom left, bottom right) at
+ * [fx], [fy] across and down. A pixel a missing tile left out is skipped and the others
+ * weighted again; null when none came.
+ */
+internal fun bilinearFromCorners(fx: Double, fy: Double, corners: List<Double?>): Double? {
+    val weights = listOf((1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy)
+    var total = 0.0
+    var weight = 0.0
+    corners.forEachIndexed { index, value ->
+        if (value != null) {
+            total += value * weights[index]
+            weight += weights[index]
+        }
+    }
+    return if (weight > 1e-9) total / weight else corners.firstOrNull { it != null }
 }
