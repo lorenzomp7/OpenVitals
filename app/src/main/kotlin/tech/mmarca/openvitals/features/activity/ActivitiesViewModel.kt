@@ -264,6 +264,9 @@ class ActivitiesViewModel @Inject constructor(
                 coroutineScope {
                     val currentDataEnd = windows.currentDataEnd
                     val workouts = async { repository.loadWorkoutsWithMetrics(windows.current.start, currentDataEnd) }
+                    // The period's sessions first, from one quick read: they can be opened at once
+                    // while their distances, the charts and the comparisons are still being read.
+                    if (!reusedCache) launch { showSessionsFirst(windows.current.start, currentDataEnd, date) }
                     val plannedWorkouts = async { repository.loadPlannedWorkouts(windows.current.start, windows.current.end) }
                     val previousWorkouts = async { repository.loadWorkouts(windows.previous.start, windows.previous.end) }
                     val baselineWorkouts = async { repository.loadWorkouts(windows.baseline.start, windows.baseline.end) }
@@ -322,6 +325,22 @@ class ActivitiesViewModel @Inject constructor(
                     )
                 }
         }
+    }
+
+    /** The sessions alone, before the rest of the period has been read; nothing if it came first. */
+    private suspend fun showSessionsFirst(start: LocalDate, end: LocalDate, date: LocalDate) {
+        val sessions = runCatching { repository.loadWorkouts(start, end) }.getOrNull().orEmpty()
+        if (sessions.isEmpty() || !_uiState.value.isLoading) return
+        val firstLook = ActivitiesLoadResult(
+            workouts = sessions,
+            plannedWorkouts = emptyList(),
+            previousWorkouts = emptyList(),
+            baselineWorkouts = emptyList(),
+            overviewDays = emptyList(),
+            crossDailyRestingHR = emptyList(),
+        )
+        _uiState.value = _uiState.value.copy(isLoading = false, selectedDate = date)
+            .withLoadedResult(firstLook, _uiState.value.selectedActivityType)
     }
 
     private fun ActivitiesUiState.withLoadedResult(

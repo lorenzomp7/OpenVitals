@@ -3964,13 +3964,10 @@
     <string name="activity_chart_recovery_estimate_note">Aucune fréquence cardiaque enregistrée après %1$s : la suite est estimée, en baisse vers ta fréquence de repos de %2$d bpm.</string>
     <string name="activity_elevation_source_tiles">Altitude issue du modèle de terrain (tuiles d\'altitude importées).</string>
     <string name="activity_elevation_source_mapbox">Altitude issue du modèle de terrain de Mapbox.</string>
-    <string name="activity_elevation_source_gps">Altitude GPS non corrigée, qui dérive : connecte-toi à Mapbox ou importe des tuiles d\'altitude pour la corriger.</string>
-    <string name="activity_elevation_source_mapbox_failed">Altitude GPS, qui dérive : Mapbox est connecté mais son modèle de terrain n\'a pas pu être chargé (pas de connexion, ou Mapbox a refusé la requête). Rouvrez l\'activité pour réessayer.</string>
+    <string name="activity_elevation_source_gps">Altitude GPS.</string>
     <string name="activity_elevation_source_terrarium">Altitude issue du modèle de terrain ouvert Terrarium (AWS Open Data, sans compte).</string>
     <string name="activity_elevation_source_combined">Altitude issue de deux modèles de terrain, Mapbox et Terrarium, vérifiés l\'un par l\'autre.</string>
-    <string name="activity_elevation_source_terrain_failed">Altitude GPS, qui dérive : aucun modèle de terrain n\'a pu être chargé (pas de connexion). Rouvrez l\'activité pour réessayer.</string>
     <string name="activity_elevation_source_loading">Chargement du modèle de terrain ; l\'altitude GPS est affichée en attendant.</string>
-    <string name="activity_elevation_source_terrarium_mapbox_failed">Altitude issue du modèle de terrain ouvert Terrarium : le terrain de Mapbox ne s\'est pas chargé cette fois (pas de connexion, ou Mapbox a refusé la requête).</string>
     <string name="dashboard_detail_fat_mass">Masse grasse : %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s du poids corporel</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s de l\'apport</string>

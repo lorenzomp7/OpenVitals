@@ -539,7 +539,7 @@ class ActivityRepositoryImpl @Inject constructor(
     private fun canEstimateTotalCalories(granted: Set<String>): Boolean =
         preferencesRepository?.showOpenVitalsCalculatedCalories == true &&
             readActiveCaloriesPermission in granted &&
-            readBmrPermission in granted
+            (readBmrPermission in granted || tech.mmarca.openvitals.healthconnect.EstimatedBmr.kcalPerDay != null)
 
     override fun activityWritePermissions(): Set<String> =
         activityWritePermissions(

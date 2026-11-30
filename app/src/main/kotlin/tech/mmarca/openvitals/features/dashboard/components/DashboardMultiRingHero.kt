@@ -45,7 +45,7 @@ import tech.mmarca.openvitals.ui.theme.Radii
 private val HeroPadding = 10.dp
 private val HeroRingStroke = 12.dp
 private val HeroSideStroke = 10.dp
-private val HeroValueFloor = 13.sp
+private val HeroValueFloor = 8.sp
 
 /** Room under the rings for their reflection, as on a glossy floor. */
 private val HeroReflectionRoom = 22.dp
@@ -203,7 +203,8 @@ private fun HeroLabel(
             text = ring.title,
             style = if (large) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
             color = color,
-            maxLines = 2,
+            maxLines = 1,
+                            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
         )
     }
 }

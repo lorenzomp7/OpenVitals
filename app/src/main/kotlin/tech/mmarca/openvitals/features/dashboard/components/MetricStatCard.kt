@@ -154,6 +154,7 @@ internal fun MetricStatCard(
                             fontWeight = FontWeight.SemiBold,
                             color = tileColors.icon,
                             maxLines = 1,
+                        minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                         )
                     }
                     AutoResizeText(
@@ -167,13 +168,15 @@ internal fun MetricStatCard(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         maxLines = 1,
+                        minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                     )
                     if (message == null && subtitle != null) {
                         AutoResizeText(
                             text = subtitle,
                             style = MaterialTheme.typography.labelSmall,
                             color = subtitleColor,
-                            maxLines = 2,
+                            maxLines = 1,
+                            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                         )
                     }
                 }

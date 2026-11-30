@@ -334,8 +334,8 @@ class BodyRepositoryImpl @Inject constructor(
     }
 
     private suspend fun loadLatestBMR(granted: Set<String>): Double? {
-        if (readBMRPermission !in granted) return null
-        return hc.readLatestBMR()
+        val read = if (readBMRPermission in granted) hc.readLatestBMR() else null
+        return read ?: tech.mmarca.openvitals.healthconnect.EstimatedBmr.kcalPerDay
     }
 
     override suspend fun loadBmrEntries(start: LocalDate, end: LocalDate): List<BmrEntry> {
@@ -348,11 +348,13 @@ class BodyRepositoryImpl @Inject constructor(
         end: LocalDate,
         granted: Set<String>,
     ): List<BmrEntry> {
-        if (readBMRPermission !in granted) {
-            Log.w(TAG, "Skipping loadBmrEntries missingCount=1")
-            return emptyList()
+        val read = if (readBMRPermission in granted) {
+            hc.readBmrEntries(start.toInstant(), end.plusDays(1).toInstant())
+        } else {
+            emptyList()
         }
-        return hc.readBmrEntries(start.toInstant(), end.plusDays(1).toInstant())
+        // No reading in Health Connect: the profile's estimate, one a day, rather than nothing.
+        return read.ifEmpty { tech.mmarca.openvitals.healthconnect.EstimatedBmr.dailyEntries(start, end) }
     }
 
     override suspend fun loadLatestBoneMass(): Double? {
