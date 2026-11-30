@@ -8,14 +8,17 @@ import tech.mmarca.openvitals.domain.model.CaloriesBurnedValue
 import java.time.Duration
 import java.time.Instant
 
+/** The latest BMR reading before [end]; without one (or without read access), the profile's estimate. */
 internal suspend fun HealthConnectClient.readLatestBmrKcalPerDayBefore(end: Instant): Double? =
-    readRecordsPaged(
-        recordType = BasalMetabolicRateRecord::class,
-        timeRangeFilter = TimeRangeFilter.before(end),
-        ascendingOrder = false,
-        pageSize = 1,
-        maxRecords = 1,
-    ).firstOrNull()?.basalMetabolicRate?.inKilocaloriesPerDay
+    runCatching {
+        readRecordsPaged(
+            recordType = BasalMetabolicRateRecord::class,
+            timeRangeFilter = TimeRangeFilter.before(end),
+            ascendingOrder = false,
+            pageSize = 1,
+            maxRecords = 1,
+        ).firstOrNull()?.basalMetabolicRate?.inKilocaloriesPerDay
+    }.getOrElse { if (it is SecurityException) null else throw it } ?: EstimatedBmr.kcalPerDay
 
 internal fun totalCaloriesRecordedOrDailyEstimated(
     recordedTotalCaloriesKcal: Double?,

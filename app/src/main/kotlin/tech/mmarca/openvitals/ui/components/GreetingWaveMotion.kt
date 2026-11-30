@@ -5,7 +5,8 @@ import androidx.compose.animation.core.CubicBezierEasing
 /**
  * The opening greeting comes and goes the way the toggle's wave comes in: drawn out from the
  * centre, widening and rising together on the same smooth start and M3 emphasized easing. It
- * leaves on the same motion played backwards, folding into the centre as the wave opens.
+ * leaves on the same motion played backwards. The pill is empty until it comes, and the wave
+ * makes its one entrance only once it has gone ([wavesAfterGreeting]).
  *
  * [scaleX] and [scaleY] grow the lettering about its centre, [alpha] is its opacity and
  * [presence] how much of the pill the greeting holds: the wave shows through by `1 - presence`.
@@ -17,7 +18,7 @@ internal data class GreetingWaveFrame(
     val presence: Float,
 )
 
-internal const val GreetingInStart = 0.3f
+internal const val GreetingInStart = 0.1f
 internal const val GreetingInEnd = 1.5f
 internal const val GreetingOutStart = 2.6f
 internal const val GreetingOutEnd = 3.5f
@@ -50,3 +51,16 @@ private fun waveFrame(open: Float) = GreetingWaveFrame(
 
 /** M3 emphasized easing, cubic-bezier(0.2, 0, 0, 1), as the toggle's wave uses. */
 private val WaveEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
+/**
+ * How far the wave has come in, [seconds] after the greeting began: nothing while the greeting
+ * holds the pill, then the toggle's own entrance (a smooth start over [fillSeconds]) from the
+ * moment the greeting has gone.
+ */
+internal fun wavesAfterGreeting(seconds: Float, fillSeconds: Float = WaveFillSeconds): Float {
+    val fraction = ((seconds - GreetingOutEnd) / fillSeconds).coerceIn(0f, 1f)
+    return fraction * fraction * (3f - 2f * fraction)
+}
+
+/** The toggle's entrance, as [FluidBrandTimeline.fillAt] draws it. */
+internal const val WaveFillSeconds = 2.8f

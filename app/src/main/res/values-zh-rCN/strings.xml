@@ -3931,13 +3931,10 @@
     <string name="activity_chart_recovery_estimate_note">%1$s 之后没有记录心率：其余部分为估算，逐渐降至你的静息心率 %2$d bpm。</string>
     <string name="activity_elevation_source_tiles">海拔来自地形模型（已导入的高程瓦片）。</string>
     <string name="activity_elevation_source_mapbox">海拔来自 Mapbox 地形模型。</string>
-    <string name="activity_elevation_source_gps">未校正的 GPS 海拔会漂移：登录 Mapbox 或导入高程瓦片即可校正。</string>
-    <string name="activity_elevation_source_mapbox_failed">GPS 海拔，会产生漂移：已登录 Mapbox，但无法加载其地形模型（无网络连接，或 Mapbox 拒绝了请求）。重新打开该活动即可重试。</string>
+    <string name="activity_elevation_source_gps">GPS 海拔。</string>
     <string name="activity_elevation_source_terrarium">海拔来自开放的 Terrarium 地形模型（AWS Open Data，无需账户）。</string>
     <string name="activity_elevation_source_combined">海拔来自两个相互校验的地形模型：Mapbox 和 Terrarium。</string>
-    <string name="activity_elevation_source_terrain_failed">GPS 海拔，会产生漂移：无法加载任何地形模型（无网络连接）。重新打开该活动即可重试。</string>
     <string name="activity_elevation_source_loading">正在加载地形模型；在此之前显示 GPS 海拔。</string>
-    <string name="activity_elevation_source_terrarium_mapbox_failed">海拔来自开放地形模型 Terrarium：这次未能加载 Mapbox 地形（无网络连接，或 Mapbox 拒绝了请求）。</string>
     <string name="dashboard_detail_fat_mass">脂肪量：%1$s</string>
     <string name="dashboard_detail_share_of_weight">占体重 %1$s</string>
     <string name="dashboard_detail_macro_energy">%1$s，占摄入 %2$s</string>

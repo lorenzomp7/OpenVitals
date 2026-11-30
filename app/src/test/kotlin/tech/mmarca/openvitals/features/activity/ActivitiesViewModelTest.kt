@@ -445,8 +445,10 @@ class ActivitiesViewModelTest {
         // The expensive read is issued once, for the displayed window only.
         coVerify(exactly = 1) { repo.loadWorkoutsWithMetrics(today.minusDays(6), today) }
         coVerify(exactly = 1) { repo.loadWorkoutsWithMetrics(any(), any()) }
-        // ...while the previous and baseline windows take the cheap read.
-        coVerify(exactly = 2) { repo.loadWorkouts(any(), any()) }
+        // ...while the previous and baseline windows take the cheap read, and so does the
+        // displayed window once, to list its sessions before the rest has come.
+        coVerify(exactly = 3) { repo.loadWorkouts(any(), any()) }
+        coVerify(exactly = 1) { repo.loadWorkouts(today.minusDays(6), today) }
     }
 
     @Test fun `cardio load reads sex and a set maximum heart rate from the body profile`() = runTest {

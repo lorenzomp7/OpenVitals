@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +80,9 @@ val LocalBrandLook = androidx.compose.runtime.staticCompositionLocalOf { BrandLo
 private object BrandGreetingGate {
     var startedAt: Long? = null
 
+    /** The greeting has been given (or begun) since the app was launched. */
+    val greeted: Boolean get() = startedAt != null
+
     fun since(now: Long): Long? {
         val started = startedAt ?: now.also { startedAt = it }
         return started.takeIf { now - it < GreetingMillis }
@@ -95,6 +99,8 @@ fun AmbientFluidBrand(
     onClick: (() -> Unit)? = null,
     /** The pill's width when the header has less room than the action row; else as wide as an action. */
     width: Dp? = null,
+    /** The home toggle: it opens the app with the greeting, the wave entering after it. */
+    greets: Boolean = false,
 ) {
     var frameMillis by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -102,13 +108,21 @@ fun AmbientFluidBrand(
     val colors = look.colors.ifEmpty { BrandColors }
     // The OpenVitals toggle always moves; the Animated switch is for the buttons around it.
     val animate = loopingMotionAllowed()
-    // Greet only on the first toggle the app draws since it was launched. Keyed on the day
-    // arriving: the first frames draw before the dashboard has loaded, and the welcome waited
-    // for nothing then, so it never showed.
-    val greetSince = remember(day != null) {
-        if (day != null) BrandGreetingGate.since(SystemClock.uptimeMillis()) else null
+    // Greet only on the first home toggle the app draws since it was launched. It waits for
+    // the day (it carries the name), but not for ever: a slow load greets without the name.
+    var waitedForDay by remember { mutableStateOf(false) }
+    if (greets) LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(GreetingDayWaitMillis)
+        waitedForDay = true
     }
-    val greeting = day?.takeIf { greetSince != null }?.let { brandGreeting(it.name) }
+    val greetNow = greets && (day != null || waitedForDay)
+    val greetSince = remember(greetNow) {
+        if (greetNow) BrandGreetingGate.since(SystemClock.uptimeMillis()) else null
+    }
+    // Until the greeting has come the pill stays empty: the wave enters once, after it.
+    val greetingPending = greets && greetSince == null && !BrandGreetingGate.greeted
+    val greetingName = remember(greetSince) { day?.name }
+    val greeting = greetSince?.let { brandGreeting(greetingName) }
     val description = stringResource(R.string.app_name)
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     // A light theme draws the toggle on its light surface, with dark writing.
@@ -135,10 +149,10 @@ fun AmbientFluidBrand(
         }
     }
     val fills = remember(day?.fills) { day?.fills?.toFloatArray() }
-    LaunchedEffect(timeline, lifecycle, animate) {
+    LaunchedEffect(timeline, lifecycle, animate, greetSince) {
         timeline.start(SystemClock.uptimeMillis())
         // A still toggle still runs its clock for the opening greeting, then stops.
-        val greetingUntil = greetSince?.plus(GreetingMillis)
+        val greetingUntil = greetSince?.plus(GreetingMillis + (WaveFillSeconds * 1_000).toLong())
         if (animate || greetingUntil != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var previousFrame = 0L
             while (isActive && (animate || SystemClock.uptimeMillis() < (greetingUntil ?: 0L))) withFrameNanos { frame ->
@@ -166,15 +180,19 @@ fun AmbientFluidBrand(
     ) {
         // Reading the frame only in DrawScope invalidates this tiny canvas, not the screen composition.
         val seconds = if (animate) timeline.secondsAt(frameMillis) else ToggleRestSeconds
-        val intro = if (animate) timeline.fillAt(frameMillis) else 1f
         // The greeting holds the pill while the app opens, then gives way to the wave. It comes
-        // and goes as the wave comes in: drawn out from the centre (GreetingWaveMotion).
-        val greet = if (greetingLayout != null && greetSince != null) {
-            greetingWaveAt((frameMillis - greetSince).coerceAtLeast(0L) / 1_000f)
-        } else {
-            null
+        // and goes as the wave comes in: drawn out from the centre (GreetingWaveMotion). The
+        // wave is not drawn before it, and enters once it has gone.
+        val sinceGreeting = greetSince?.let { (frameMillis - it).coerceAtLeast(0L) / 1_000f }
+        val greet = if (greetingLayout != null && sinceGreeting != null) greetingWaveAt(sinceGreeting) else null
+        val intro = when {
+            greetingPending -> 0f
+            sinceGreeting != null && greetingLayout != null ->
+                if (animate) wavesAfterGreeting(sinceGreeting) else if (greet != null) 0f else 1f
+            animate -> timeline.fillAt(frameMillis)
+            else -> 1f
         }
-        drawOpenVitalsToggle(seconds, intro * (1f - (greet?.presence ?: 0f)), FluidBorderWidth.toPx(), fills, colors, light)
+        drawOpenVitalsToggle(seconds, intro, FluidBorderWidth.toPx(), fills, colors, light)
         if (greetingLayout != null && greet != null) {
             // No sync light at the end any more, so the greeting centres in the whole pill.
             val room = size.width - size.height * 0.4f
@@ -200,6 +218,9 @@ fun AmbientFluidBrand(
 }
 
 private const val GreetingMillis = 3_600L
+
+/** How long the first home toggle waits for the day's name before greeting without it. */
+private const val GreetingDayWaitMillis = 2_000L
 
 /** "Welcome back, name" as the app opens; without a name, "Welcome back". */
 @Composable

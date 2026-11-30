@@ -15,8 +15,6 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import tech.mmarca.openvitals.core.performance.DispatcherProvider
@@ -100,7 +98,7 @@ class RouteTerrainElevation @Inject constructor(
         }
 
     /** Each point's height from [provider], null where its tile did not come; null when too few did. */
-    private suspend fun providerHeights(points: List<ExerciseRoutePoint>, provider: TerrainProvider): List<Double?>? {
+    private fun providerHeights(points: List<ExerciseRoutePoint>, provider: TerrainProvider): List<Double?>? {
         // A long ride crosses more tiles than is reasonable at the finest zoom; a coarser
         // one still beats the GPS, so step out until the route fits rather than giving up.
         val (zoom, positions) = (TileZoom downTo MinTileZoom).asSequence()
@@ -111,27 +109,16 @@ class RouteTerrainElevation @Inject constructor(
         // Each tile is read for the few pixels the route needs and let go at once: holding
         // every decoded tile of both models at the same time can need far more memory than
         // a phone gives one app.
-        val corners = ConcurrentHashMap<Pair<Int, Int>, Double>()
-        val read = ConcurrentHashMap.newKeySet<TileKey>()
-        fun readTile(key: TileKey, fetch: (TileKey) -> Bitmap?): Boolean {
-            val bitmap = fetch(key) ?: return false
+        val corners = HashMap<Pair<Int, Int>, Double>()
+        // One tile after another, as Terrarium was read when it worked: tiles fetched several
+        // at a time left both models on the GPS.
+        for (key in keys) {
+            val bitmap = tile(key, provider) ?: continue
             try {
                 readCorners(key, zoom, positions, bitmap, provider, corners)
-                read += key
             } finally {
                 bitmap.recycle()
             }
-            return true
-        }
-        // A few at a time; more at once on a slow connection ran each past its timeout.
-        val gate = kotlinx.coroutines.sync.Semaphore(ParallelTiles)
-        coroutineScope {
-            keys.map { key -> async { gate.withPermit { readTile(key) { tile(it, provider) } } } }.awaitAll()
-        }
-        // Whatever did not come gets one more, quieter try, one tile at a time; the first
-        // that fails again ends it, since the connection is then most likely gone.
-        for (key in keys.filterNot { it in read }) {
-            if (!readTile(key) { runCatching { fetchTile(it, provider) }.getOrNull() }) break
         }
         // One tile that will not come is no reason to drop the others: the points on it are
         // filled between their neighbours, as long as most of the route was read.
@@ -288,8 +275,6 @@ class RouteTerrainElevation @Inject constructor(
         /** A long day's ride crosses a few dozen at the finest zoom; more steps out a zoom. */
         const val MaxTiles = 120
         const val TimeoutMillis = 15_000
-        /** Tiles downloaded at once from one provider. */
-        const val ParallelTiles = 3
         const val RetryDelayMillis = 500L
         /** The share of the route whose own tile must have been read. */
         const val MinCoveredShare = 0.8

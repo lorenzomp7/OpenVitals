@@ -3998,13 +3998,10 @@
     <string name="activity_chart_recovery_estimate_note">Po %1$s nie zapisano tętna: reszta to szacunek spadający w kierunku tętna spoczynkowego %2$d bpm.</string>
     <string name="activity_elevation_source_tiles">Wysokość z modelu terenu (zaimportowane kafelki wysokości).</string>
     <string name="activity_elevation_source_mapbox">Wysokość z modelu terenu Mapbox.</string>
-    <string name="activity_elevation_source_gps">Nieskorygowana wysokość GPS, która dryfuje: zaloguj się do Mapbox lub zaimportuj kafelki wysokości, aby ją poprawić.</string>
-    <string name="activity_elevation_source_mapbox_failed">Wysokość z GPS, która dryfuje: Mapbox jest zalogowany, ale nie udało się wczytać jego modelu terenu (brak połączenia lub Mapbox odrzucił żądanie). Otwórz aktywność ponownie, aby spróbować jeszcze raz.</string>
+    <string name="activity_elevation_source_gps">Wysokość GPS.</string>
     <string name="activity_elevation_source_terrarium">Wysokość z otwartego modelu terenu Terrarium (AWS Open Data, bez konta).</string>
     <string name="activity_elevation_source_combined">Wysokość z dwóch modeli terenu, Mapbox i Terrarium, sprawdzanych nawzajem.</string>
-    <string name="activity_elevation_source_terrain_failed">Wysokość z GPS, która dryfuje: nie udało się wczytać żadnego modelu terenu (brak połączenia). Otwórz aktywność ponownie, aby spróbować jeszcze raz.</string>
     <string name="activity_elevation_source_loading">Wczytywanie modelu terenu; do tego czasu widoczna jest wysokość z GPS.</string>
-    <string name="activity_elevation_source_terrarium_mapbox_failed">Wysokość z otwartego modelu terenu Terrarium: teren Mapbox tym razem się nie wczytał (brak połączenia lub Mapbox odrzucił żądanie).</string>
     <string name="dashboard_detail_fat_mass">Masa tłuszczu: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s masy ciała</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s spożycia</string>

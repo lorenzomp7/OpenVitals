@@ -660,7 +660,7 @@ class DashboardDataLoader @Inject constructor(
             },
             bodyFatPercent = latestBodyFatPercent ?: 0.0,
             leanMassKg = leanMass?.await(),
-            bmrKcal = bmr?.await(),
+            bmrKcal = bmr?.await() ?: tech.mmarca.openvitals.healthconnect.EstimatedBmr.kcalPerDay,
             boneMassKg = boneMass?.await(),
             bodyWaterMassKg = bodyWaterMass?.await(),
             avgHeartRateBpm = heartRate?.await() ?: 0,
@@ -958,7 +958,8 @@ class DashboardDataLoader @Inject constructor(
         granted: Set<String>,
         showOpenVitalsCalculatedCalories: Boolean,
     ): Boolean =
-        showOpenVitalsCalculatedCalories && readActiveCaloriesPermission in granted && readBmrPermission in granted
+        showOpenVitalsCalculatedCalories && readActiveCaloriesPermission in granted &&
+            (readBmrPermission in granted || tech.mmarca.openvitals.healthconnect.EstimatedBmr.kcalPerDay != null)
 
     private suspend fun <T> dashboardMetric(name: String, block: suspend () -> T): T? =
         try {

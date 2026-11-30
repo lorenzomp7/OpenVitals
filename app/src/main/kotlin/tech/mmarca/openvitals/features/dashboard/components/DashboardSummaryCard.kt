@@ -117,6 +117,7 @@ internal fun DashboardSummaryCard(
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
+                        minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                     )
                     AutoResizeText(
                         text = value.value,
@@ -128,6 +129,7 @@ internal fun DashboardSummaryCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
+                        minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                     )
                     if (subtitle.isNotBlank()) {
                         AutoResizeText(
@@ -138,7 +140,8 @@ internal fun DashboardSummaryCard(
                                 MaterialTheme.typography.labelSmall
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
+                            maxLines = 1,
+                            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                         )
                     }
                 }

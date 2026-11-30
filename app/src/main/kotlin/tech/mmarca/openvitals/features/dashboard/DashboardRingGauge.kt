@@ -77,10 +77,17 @@ internal fun ringLineTops(heights: List<Float>): List<Float> {
 /** Room left between the text and the inner edge of the ring's track. */
 private val RingTextMargin: Dp = 4.dp
 
+/**
+ * The smallest a toggle's text may shrink to. Low on purpose: a line in a toggle never wraps
+ * and never ends in an ellipsis, it gets smaller instead.
+ */
+internal val ToggleTextFloor: TextUnit = 6.sp
+
 private const val SizeStepSp = 0.5f
+private const val FitSparePx = 2f
 
 /** Under this a detail is hard to read: it goes on two lines instead of shrinking further. */
-private val DetailMinSize: TextUnit = 11.sp
+private val DetailMinSize: TextUnit = ToggleTextFloor
 
 private class RingLine(
     val text: String,
@@ -97,8 +104,8 @@ private class RingLineLayout(val size: TextUnit, val top: Float, val width: Int,
 /**
  * A four-space tile's ring: the reading and the [details] inside it, the title under its
  * open bottom across the tile's width. Each line inside is as wide as the ring is at its
- * height, and the details share one size, the largest at which all of them fit; a detail
- * that still does not fit at a readable size takes two lines rather than an ellipsis.
+ * height, and the details share one size, the largest at which all of them fit. Every line
+ * stays on one line and whole: it shrinks rather than wrapping or ending in an ellipsis.
  */
 @Composable
 internal fun DashboardRingGauge(
@@ -113,19 +120,19 @@ internal fun DashboardRingGauge(
     val measurer = rememberTextMeasurer()
     val typography = MaterialTheme.typography
     val valueColor = MaterialTheme.colorScheme.onSurface
-    val title = RingLine(ring.title, typography.titleSmall.copy(color = labelColor), typography.titleSmall.fontSize, 11.sp, shared = false)
+    val title = RingLine(ring.title, typography.titleSmall.copy(color = labelColor), typography.titleSmall.fontSize, ToggleTextFloor, shared = false)
     val inside = buildList {
         add(
             RingLine(
                 ring.value,
                 typography.headlineMedium.copy(color = valueColor, fontWeight = FontWeight.Bold),
                 typography.headlineMedium.fontSize,
-                14.sp,
+                ToggleTextFloor,
                 shared = false,
             ),
         )
         details.forEach {
-            add(RingLine(it, typography.bodyMedium.copy(color = labelColor), typography.bodyMedium.fontSize, DetailMinSize, shared = true, maxLines = 2))
+            add(RingLine(it, typography.bodyMedium.copy(color = labelColor), typography.bodyMedium.fontSize, DetailMinSize, shared = true))
         }
     }
     val filled = 270f * ring.fraction.coerceIn(0f, 1f)
@@ -187,7 +194,7 @@ private fun RingText(line: RingLine, size: TextUnit, wraps: Boolean) {
         textAlign = TextAlign.Center,
         maxLines = if (wraps) line.maxLines else 1,
         softWrap = wraps,
-        overflow = TextOverflow.Ellipsis,
+        overflow = TextOverflow.Clip,
     )
 }
 
@@ -237,7 +244,8 @@ private fun measureLine(measurer: TextMeasurer, line: RingLine, size: TextUnit):
 private fun fitSize(measurer: TextMeasurer, line: RingLine, width: Float): TextUnit {
     val steps = ((line.maxSize.value - line.minSize.value) / SizeStepSp).toInt().coerceAtLeast(0)
     fun sizeAt(step: Int) = (line.minSize.value + step * SizeStepSp).sp
-    fun fits(step: Int) = measureLine(measurer, line, sizeAt(step)).size.width <= width
+    // A couple of pixels spare: the Text composable rounds its width down and must not cut a letter.
+    fun fits(step: Int) = measureLine(measurer, line, sizeAt(step)).size.width <= width - FitSparePx
     if (fits(steps)) return line.maxSize
     var low = 0
     var high = steps - 1

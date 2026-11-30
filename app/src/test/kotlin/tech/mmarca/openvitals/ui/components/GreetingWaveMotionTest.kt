@@ -40,4 +40,11 @@ class GreetingWaveMotionTest {
         assertEquals(0f, waveOpen(0f), 1e-6f)
         assertEquals(1f, waveOpen(1f), 1e-4f)
     }
+
+    @Test fun `the wave stays out while the greeting holds the pill and enters once it has gone`() {
+        assertEquals(0f, wavesAfterGreeting(0f), 1e-6f)
+        assertEquals(0f, wavesAfterGreeting(GreetingOutEnd), 1e-6f)
+        assertTrue(wavesAfterGreeting(GreetingOutEnd + 1f) in 0.01f..0.99f)
+        assertEquals(1f, wavesAfterGreeting(GreetingOutEnd + WaveFillSeconds), 1e-6f)
+    }
 }

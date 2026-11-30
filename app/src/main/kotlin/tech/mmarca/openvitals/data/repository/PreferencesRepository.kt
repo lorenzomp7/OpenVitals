@@ -114,7 +114,7 @@ class PreferencesRepository @Inject constructor(
     private val _healthConnectSyncEnabled = MutableStateFlow(readHealthConnectSyncEnabled())
     private val _bodyEnergyCalibration = MutableStateFlow(readBodyEnergyCalibration())
     private val _caffeinePreferences = MutableStateFlow(readCaffeinePreferences())
-    private val _bodyProfile = MutableStateFlow(readBodyProfile())
+    private val _bodyProfile = MutableStateFlow(readBodyProfile()).also { tech.mmarca.openvitals.healthconnect.EstimatedBmr.update(it.value) }
     val unitSystemPreferenceFlow: StateFlow<UnitSystemPreference> = _unitSystemPreference.asStateFlow()
 
     /** The resolved system — never [UnitSystemPreference.SYSTEM]'s raw form. */
@@ -158,7 +158,7 @@ class PreferencesRepository @Inject constructor(
         _healthConnectSyncEnabled.value = readHealthConnectSyncEnabled()
         _bodyEnergyCalibration.value = readBodyEnergyCalibration()
         _caffeinePreferences.value = readCaffeinePreferences()
-        _bodyProfile.value = readBodyProfile()
+        _bodyProfile.value = readBodyProfile().also(tech.mmarca.openvitals.healthconnect.EstimatedBmr::update)
     }
 
     override var onboardingDone: Boolean
@@ -557,6 +557,7 @@ class PreferencesRepository @Inject constructor(
             normalized.sex?.let { putString(KEY_BODY_PROFILE_SEX, it.name) } ?: remove(KEY_BODY_PROFILE_SEX)
         }
         _bodyProfile.value = normalized
+        tech.mmarca.openvitals.healthconnect.EstimatedBmr.update(normalized)
     }
 
     override fun caffeinePreferences(): CaffeinePreferences = _caffeinePreferences.value

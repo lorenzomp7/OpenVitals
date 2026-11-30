@@ -82,6 +82,7 @@ internal fun DashboardHeader(
                 timeline,
                 windowWidth,
                 day = day,
+                greets = true,
                 onClick = onOpenDay,
                 width = toggleWidth,
                 modifier = Modifier.padding(horizontal = HeaderGap),

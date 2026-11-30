@@ -54,6 +54,20 @@ class ActivityDetailGeneralOrderTest {
     }
 
     @Test
+    fun statsAndLapsComeAfterEveryChart() {
+        val lastChart = ActivityDetailGeneralOrder.indexOfLast {
+            activityDetailSectionKind(it) == ActivityDetailSectionKind.LINE_CHART ||
+                activityDetailSectionKind(it) == ActivityDetailSectionKind.BARS
+        }
+        listOf(
+            MetricDetailSectionId.ACTIVITY_DETAIL_LAPS,
+            MetricDetailSectionId.ACTIVITY_DETAIL_SPLITS,
+            MetricDetailSectionId.ACTIVITY_DETAIL_ROUTE_ANALYSIS,
+            MetricDetailSectionId.ACTIVITY_DETAIL_RECORDS,
+        ).forEach { assertTrue(it.name, ActivityDetailGeneralOrder.indexOf(it) > lastChart) }
+    }
+
+    @Test
     fun theActivityChartsAreSortedInTheirOwnSlots() {
         val saved = listOf(
             MetricDetailSectionId.ACTIVITY_DETAIL_RECORDS,
