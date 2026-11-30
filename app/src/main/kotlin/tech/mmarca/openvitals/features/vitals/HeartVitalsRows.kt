@@ -111,8 +111,9 @@ internal fun <T> SimpleVitalsList(
     onDelete: ((T) -> Unit)? = null,
 ) {
     val sortedEntries = entries.sortedByDescending(time)
-    var visibleCount by remember(sortedEntries) {
-        mutableIntStateOf(sortedEntries.size.coerceAtMost(VitalsEntryPageSize))
+    // Saved, so opening a reading and coming back keeps every page already shown.
+    var visibleCount by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableIntStateOf(VitalsEntryPageSize)
     }
     val boundedVisibleCount = visibleCount.coerceAtMost(sortedEntries.size)
 

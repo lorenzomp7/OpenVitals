@@ -167,15 +167,15 @@ fun AmbientFluidBrand(
         // Reading the frame only in DrawScope invalidates this tiny canvas, not the screen composition.
         val seconds = if (animate) timeline.secondsAt(frameMillis) else ToggleRestSeconds
         val intro = if (animate) timeline.fillAt(frameMillis) else 1f
-        // The greeting holds the pill while the app opens, then gives way to the wave.
-        // It switches on and off like a cathode-ray television (GreetingCrtMotion).
-        val crt = if (greetingLayout != null && greetSince != null) {
-            greetingCrtAt((frameMillis - greetSince).coerceAtLeast(0L) / 1_000f)
+        // The greeting holds the pill while the app opens, then gives way to the wave. It comes
+        // and goes as the wave comes in: drawn out from the centre (GreetingWaveMotion).
+        val greet = if (greetingLayout != null && greetSince != null) {
+            greetingWaveAt((frameMillis - greetSince).coerceAtLeast(0L) / 1_000f)
         } else {
             null
         }
-        drawOpenVitalsToggle(seconds, intro * (1f - (crt?.presence ?: 0f)), FluidBorderWidth.toPx(), fills, colors, light)
-        if (greetingLayout != null && crt != null) {
+        drawOpenVitalsToggle(seconds, intro * (1f - (greet?.presence ?: 0f)), FluidBorderWidth.toPx(), fills, colors, light)
+        if (greetingLayout != null && greet != null) {
             // No sync light at the end any more, so the greeting centres in the whole pill.
             val room = size.width - size.height * 0.4f
             val topLeft = Offset(
@@ -192,29 +192,8 @@ fun AmbientFluidBrand(
                 start = topLeft,
                 end = topLeft + Offset(textWidth, textHeight),
             )
-            withTransform({ scale(crt.scaleX, crt.scaleY, pivot = centre) }) {
-                drawText(textLayoutResult = greetingLayout, brush = ink, alpha = crt.alpha, topLeft = topLeft)
-            }
-            if (crt.beam > 0f) {
-                // The electron beam: a white line where the picture is squeezed, glowing around.
-                val lineWidth = textWidth * crt.scaleX
-                val lineHeight = (textHeight * crt.scaleY).coerceAtLeast(2.dp.toPx())
-                val lineTopLeft = Offset(centre.x - lineWidth / 2f, centre.y - lineHeight / 2f)
-                val glow = lineHeight * 3f
-                drawRoundRect(
-                    brush = ink,
-                    topLeft = Offset(lineTopLeft.x, centre.y - glow / 2f),
-                    size = androidx.compose.ui.geometry.Size(lineWidth, glow),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(glow / 2f),
-                    alpha = 0.35f * crt.beam * crt.alpha,
-                )
-                drawRoundRect(
-                    color = Color.White,
-                    topLeft = lineTopLeft,
-                    size = androidx.compose.ui.geometry.Size(lineWidth, lineHeight),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(lineHeight / 2f),
-                    alpha = 0.9f * crt.beam * crt.alpha,
-                )
+            withTransform({ scale(greet.scaleX, greet.scaleY, pivot = centre) }) {
+                drawText(textLayoutResult = greetingLayout, brush = ink, alpha = greet.alpha, topLeft = topLeft)
             }
         }
     }
@@ -259,8 +238,19 @@ private val ToggleLobes = listOf(
     ToggleLobe(BrandGreen, center = 0.72f, width = 0.15f, up = 0.10f, down = 0.34f, speed = 0.8f, phase = 4.4f),
 )
 
-/** The share of the pill's height a lobe spans, above and below the thread, at 100 %. */
-private const val ToggleWaveSpan = 0.8f
+/**
+ * How far a lobe reaches above and below the thread: its taller side reaches [reach] at 100 %
+ * (and [goal] scales it), the other side keeps the lobe's own proportion. Neither side ever
+ * passes [reach], so the wave stays inside the pill's edge.
+ */
+internal fun toggleLobeReach(up: Float, down: Float, reach: Float, goal: Float): Pair<Float, Float> {
+    val taller = maxOf(up, down).takeIf { it > 0f } ?: return 0f to 0f
+    val scale = reach * goal.coerceIn(0f, 1f) / taller
+    return up * scale to down * scale
+}
+
+/** The room the wave keeps clear inside the pill's ring and its glow, in border widths. */
+private const val ToggleEdgeClearance = 6f
 
 /** Fixed sparkle seeds: position, drift, twinkle rate and tint, so every frame agrees. */
 private val ToggleSparks = List(14) { index ->
@@ -309,19 +299,19 @@ private fun DrawScope.drawOpenVitalsToggle(
     if (open > 0.02f) ToggleLobes.forEachIndexed { index, lobe ->
         val lobeColor = colors[index % colors.size].let { if (light) lerpColor(it, Color.Black, 0.1f) else it }
         // A lobe swells as far as its goal is met.
-        // Every lobe measures its goal on the same scale: at 100 % any of the four spans the
-        // pill's full wave height, whatever its shape; the lobe's own shape only decides how
-        // that height splits above and below the thread, and the breathing stays small.
+        // Every lobe measures its goal on the same scale: at 100 % its taller side reaches just
+        // inside the ring, whatever its shape; the shape only sets the other side, and the
+        // breathing only ever shrinks it.
         val goal = fills?.getOrNull(index)?.coerceIn(0f, 1f)?.let { 0.12f + 0.88f * it } ?: 1f
         val drift = sin(seconds * 0.35f * lobe.speed + lobe.phase) * 0.06f
         val cx = (0.5f + (lobe.center + drift - 0.5f) * open) * w
         val halfWidth = lobe.width * w * (0.4f + 0.6f * open)
-        val upShare = lobe.up / (lobe.up + lobe.down)
-        val span = ToggleWaveSpan * h * open * goal
+        // The ring is two border widths with a glow round it: the wave stops short of both.
+        val (fullUp, fullDown) = toggleLobeReach(lobe.up, lobe.down, mid - borderPx * ToggleEdgeClearance, goal * open)
         val breathUp = 0.9f + 0.1f * sin(seconds * lobe.speed * 1.6f + lobe.phase)
         val breathDown = 0.9f + 0.1f * sin(seconds * lobe.speed * 1.6f + lobe.phase + 1.6f)
-        val up = span * upShare * breathUp
-        val down = span * (1f - upShare) * breathDown
+        val up = fullUp * breathUp
+        val down = fullDown * breathDown
         val path = Path().apply {
             val steps = 28
             moveTo(cx - halfWidth * 2.2f, mid)

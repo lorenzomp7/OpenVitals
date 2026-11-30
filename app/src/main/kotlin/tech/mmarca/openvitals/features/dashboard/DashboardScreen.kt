@@ -115,7 +115,8 @@ fun DashboardScreen(
     )
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        viewModel.resumeCurrentDay()
+        // A period chosen on another screen comes back with the user; otherwise today resumes.
+        if (!viewModel.adoptSharedPeriod()) viewModel.resumeCurrentDay()
     }
     androidx.compose.runtime.LaunchedEffect(refreshRequest) {
         viewModel.onRefreshRequest(refreshRequest)

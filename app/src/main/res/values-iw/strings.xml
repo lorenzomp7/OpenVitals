@@ -253,6 +253,8 @@
     <string name="activity_elevation_source_terrarium">גובה ממודל השטח הפתוח Terrarium (AWS Open Data, ללא חשבון).</string>
     <string name="activity_elevation_source_combined">גובה משני מודלי שטח, Mapbox ו-Terrarium, שנבדקים זה מול זה.</string>
     <string name="activity_elevation_source_terrain_failed">גובה GPS, שסוטה: לא ניתן היה לטעון אף מודל שטח (אין חיבור). פתחו שוב את הפעילות כדי לנסות שוב.</string>
+    <string name="activity_elevation_source_loading">מודל השטח נטען; עד אז מוצג גובה ה-GPS.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">גובה ממודל השטח הפתוח Terrarium: השטח של Mapbox לא נטען הפעם (אין חיבור, או ש-Mapbox דחתה את הבקשה).</string>
     <string name="dashboard_detail_fat_mass">מסת שומן: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s ממשקל הגוף</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s מהצריכה</string>

@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.mindfulness
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -64,22 +65,25 @@ class MindfulnessViewModel @Inject constructor(
     private val reminders: MindfulnessReminderSettings,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
-    private val initialRange = periodPreferences.timeRangeFor(PeriodRangePreferenceKey.MINDFULNESS)
+    private val initialRange = sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.MINDFULNESS))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
     private val goalKey = MetricDailyGoalKey.MINDFULNESS_MINUTES
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.MINDFULNESS, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         MindfulnessUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
             sleepWindow = sleepWindowPreferences.sleepWindow,
             dailyGoalMinutes = goalKey.normalize(dailyGoalPreferences.dailyGoalFor(goalKey)),

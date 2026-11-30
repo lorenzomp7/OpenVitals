@@ -3935,6 +3935,8 @@
     <string name="activity_elevation_source_terrarium">Korkeus avoimesta Terrarium-maastomallista (AWS Open Data, ei tiliä).</string>
     <string name="activity_elevation_source_combined">Korkeus kahdesta maastomallista, Mapboxista ja Terrariumista, jotka tarkistavat toisensa.</string>
     <string name="activity_elevation_source_terrain_failed">GPS-korkeus, joka ajelehtii: mitään maastomallia ei voitu ladata (ei yhteyttä). Yritä uudelleen avaamalla aktiviteetti uudelleen.</string>
+    <string name="activity_elevation_source_loading">Maastomallia ladataan; siihen asti näytetään GPS-korkeus.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Korkeus avoimesta Terrarium-maastomallista: Mapboxin maasto ei latautunut tällä kertaa (ei yhteyttä tai Mapbox hylkäsi pyynnön).</string>
     <string name="dashboard_detail_fat_mass">Rasvamassa: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s kehon painosta</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s saannista</string>

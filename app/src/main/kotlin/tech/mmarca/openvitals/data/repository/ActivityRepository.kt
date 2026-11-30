@@ -38,6 +38,7 @@ import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
 import tech.mmarca.openvitals.data.repository.contract.CoMapsNavigationRepository
 import tech.mmarca.openvitals.data.repository.contract.SessionDistancePreferences
 import tech.mmarca.openvitals.domain.model.withRouteDistance
+import tech.mmarca.openvitals.domain.insights.activeKcalPerStep
 import tech.mmarca.openvitals.healthconnect.HealthConnectManager
 import tech.mmarca.openvitals.healthconnect.historyReadStart
 import java.time.Instant
@@ -237,6 +238,7 @@ class ActivityRepositoryImpl @Inject constructor(
             return emptyList()
         }
         val effectiveStart = hc.historyReadStart(start, end, granted)
+        val profile = preferencesRepository?.bodyProfile()
         return hc.readDailySteps(
             startDate = effectiveStart,
             endDate = end,
@@ -246,6 +248,8 @@ class ActivityRepositoryImpl @Inject constructor(
             includeFloors = readFloorsPermission in granted,
             includeActiveCalories = readActiveCaloriesPermission in granted,
             includeElevation = readElevationPermission in granted,
+            // Active calories count the steps too, as on the dashboard tile.
+            activeKcalPerStep = if (includeSteps) activeKcalPerStep(profile?.weightKg, profile?.heightCm) else null,
         )
     }
 

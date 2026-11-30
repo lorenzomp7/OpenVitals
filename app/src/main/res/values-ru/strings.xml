@@ -4004,6 +4004,8 @@
     <string name="activity_elevation_source_terrarium">Высота по открытой модели рельефа Terrarium (AWS Open Data, без учётной записи).</string>
     <string name="activity_elevation_source_combined">Высота по двум моделям рельефа, Mapbox и Terrarium, сверенным друг с другом.</string>
     <string name="activity_elevation_source_terrain_failed">Высота по GPS, которая дрейфует: не удалось загрузить ни одну модель рельефа (нет соединения). Откройте активность снова, чтобы повторить.</string>
+    <string name="activity_elevation_source_loading">Загружается модель рельефа; пока показана высота по GPS.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Высота по открытой модели рельефа Terrarium: рельеф Mapbox в этот раз не загрузился (нет соединения или Mapbox отклонил запрос).</string>
     <string name="dashboard_detail_fat_mass">Жировая масса: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s массы тела</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s потребления</string>

@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.body
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -73,22 +74,25 @@ class BodyViewModel @Inject constructor(
     private val periodPreferences: PeriodPreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
-    private val initialRange = periodPreferences.timeRangeFor(PeriodRangePreferenceKey.BODY)
+    private val initialRange = sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.BODY))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
 
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.BODY, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         BodyUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
         )
     )

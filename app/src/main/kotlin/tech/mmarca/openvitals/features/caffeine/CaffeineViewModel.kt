@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.caffeine
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -67,6 +68,7 @@ class CaffeineViewModel @Inject constructor(
     private val periodPreferences: PeriodPreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: SavedStateHandle = SavedStateHandle(),
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
     // The drink screen shares this model. It needs only its drink's day, and must not move the saved range.
@@ -74,17 +76,19 @@ class CaffeineViewModel @Inject constructor(
     private val initialRange = if (opensOneDrink) {
         TimeRange.DAY
     } else {
-        periodPreferences.timeRangeFor(PeriodRangePreferenceKey.CAFFEINE)
+        sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.CAFFEINE))
     }
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
 
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.CAFFEINE, range)
         },
+        // One drink's day is not a period the user chose: the other screens keep theirs.
+        onSelectionChanged = { if (!opensOneDrink) sharedPeriod.publish(it) },
     )
     private val _uiState = MutableStateFlow(
         CaffeineUiState(

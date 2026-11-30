@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.nutrition
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -63,25 +64,28 @@ class NutritionViewModel @Inject constructor(
     private val nutritionDisplayPreferences: NutritionDisplayPreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: SavedStateHandle,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
     /** The metric the route named; calories in when it named none. */
     private val selectedMetric = nutritionMetricFromRoute(savedStateHandle[METRIC_ID_ARG])
-    private val initialRange = periodPreferences.timeRangeFor(PeriodRangePreferenceKey.NUTRITION)
+    private val initialRange = sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.NUTRITION))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
     private val goalKey = selectedMetric.dailyGoalKey
     private var averageBasis = nutritionDisplayPreferences.nutritionAverageBasis
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.NUTRITION, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         NutritionUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
             dailyGoal = goalKey.normalize(dailyGoalPreferences.dailyGoalFor(goalKey)),
         )

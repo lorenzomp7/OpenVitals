@@ -64,4 +64,19 @@ class DashboardWorkoutHistoryTest {
         assertNull(history.state.value.error)
         assertEquals(1, history.state.value.workouts.size)
     }
+
+    @Test fun aReloadOfTheSameDayKeepsThePagesAlreadyShown() = runTest {
+        val history = DashboardWorkoutHistory { _, _ -> (1..25).map(::workout) }
+        val day = LocalDate.of(2026, 11, 10)
+        history.reset(day, revision = 1)
+        history.loadMore(); history.loadMore()
+        assertEquals(20, history.state.value.workouts.size)
+
+        history.reset(day, revision = 1)
+        assertEquals(20, history.state.value.workouts.size)
+
+        // An activity added or deleted since: the list is read again.
+        history.reset(day, revision = 2)
+        assertTrue(history.state.value.workouts.isEmpty())
+    }
 }

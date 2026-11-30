@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.activity
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -80,25 +81,27 @@ class ActivitiesViewModel @Inject constructor(
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
     private val returnCache: ActivitiesReturnCache = ActivitiesReturnCache(),
     private val healthRepository: tech.mmarca.openvitals.data.repository.contract.HealthRepository? = null,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
     private val goalKey = MetricDailyGoalKey.WORKOUT_MINUTES
     private val initialRange = savedStateHandle.get<String>("range")?.let {
         runCatching { TimeRange.valueOf(it) }.getOrNull()
-    } ?: periodPreferences.timeRangeFor(PeriodRangePreferenceKey.ACTIVITIES)
+    } ?: sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.ACTIVITIES))
     private val initialActivityWeekMode = periodPreferences.activityWeekMode
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialActivityWeekMode.toWeekPeriodMode(),
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.ACTIVITIES, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         ActivitiesUiState(
             selectedRange = initialRange,
-            selectedDate = savedStateHandle.selectedDayOrNull() ?: LocalDate.now(),
+            selectedDate = periodDriver.selection.selectedDate,
             activityWeekMode = initialActivityWeekMode,
             dailyGoalMinutes = goalKey.normalize(dailyGoalPreferences.dailyGoalFor(goalKey)),
         )
@@ -143,29 +146,29 @@ class ActivitiesViewModel @Inject constructor(
 
     fun selectRange(range: TimeRange) {
         applyPeriodSelection(periodDriver.selectRange(range))
-        load()
+        loadInternal(useCache = true)
     }
 
     fun previousPeriod() {
         applyPeriodSelection(periodDriver.previousPeriod())
-        load()
+        loadInternal(useCache = true)
     }
 
     fun nextPeriod() {
         periodDriver.nextPeriod()?.let { next ->
             applyPeriodSelection(next)
-            load()
+            loadInternal(useCache = true)
         }
     }
 
     fun selectDate(date: LocalDate) {
         applyPeriodSelection(periodDriver.selectDate(date))
-        load()
+        loadInternal(useCache = true)
     }
 
     fun selectDay(date: LocalDate) {
         applyPeriodSelection(periodDriver.selectDay(date))
-        load()
+        loadInternal(useCache = true)
     }
 
     fun resumeCurrentPeriod(refreshCurrent: Boolean = false) {

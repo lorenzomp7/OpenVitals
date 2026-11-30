@@ -1,5 +1,7 @@
 package tech.mmarca.openvitals.domain.insights
 
+import java.time.LocalDate
+
 /** The steps taken and the active energy recorded in one slice of time. */
 data class ActivityEnergyBucket(val steps: Long, val activeKcal: Double)
 
@@ -32,3 +34,15 @@ fun activeCaloriesWithSteps(buckets: List<ActivityEnergyBucket>, kcalPerStep: Do
     if (buckets.none { it.steps > 0 || it.activeKcal > 0.0 }) return null
     return buckets.sumOf { maxOf(it.activeKcal, it.steps * kcalPerStep) }
 }
+
+/**
+ * [activeCaloriesWithSteps] day by day: the slices grouped by the day each starts on. A day
+ * with neither steps nor active energy is left out.
+ */
+fun dailyActiveCaloriesWithSteps(
+    slices: List<Pair<LocalDate, ActivityEnergyBucket>>,
+    kcalPerStep: Double,
+): Map<LocalDate, Double> =
+    slices.groupBy({ it.first }, { it.second })
+        .mapNotNull { (day, buckets) -> activeCaloriesWithSteps(buckets, kcalPerStep)?.let { day to it } }
+        .toMap()

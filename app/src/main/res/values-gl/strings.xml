@@ -4006,6 +4006,8 @@ Se Acceder a rutas de exercicio non aparece no diálogo de acceso, abre os axust
     <string name="activity_elevation_source_terrarium">Altitude do modelo do terreo aberto Terrarium (AWS Open Data, sen conta).</string>
     <string name="activity_elevation_source_combined">Altitude de dous modelos do terreo, Mapbox e Terrarium, contrastados entre si.</string>
     <string name="activity_elevation_source_terrain_failed">Altitude GPS, que deriva: non se puido cargar ningún modelo do terreo (sen conexión). Volve abrir a actividade para tentalo de novo.</string>
+    <string name="activity_elevation_source_loading">Cargando o modelo do terreo; ata entón móstrase a altitude GPS.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Altitude do modelo de terreo aberto Terrarium: o terreo de Mapbox non se cargou esta vez (sen conexión ou Mapbox rexeitou a solicitude).</string>
     <string name="dashboard_detail_fat_mass">Masa graxa: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s do peso corporal</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s da inxestión</string>

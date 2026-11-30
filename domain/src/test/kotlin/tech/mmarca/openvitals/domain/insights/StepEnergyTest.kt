@@ -32,4 +32,22 @@ class StepEnergyTest {
     @Test fun `an unset profile falls back to an average adult`() {
         assertEquals(activeKcalPerStep(70.0, 175.0), activeKcalPerStep(null, null), 1e-9)
     }
+
+    @Test fun `each day counts its own steps and a day with nothing is left out`() {
+        val monday = java.time.LocalDate.of(2026, 11, 30)
+        val tuesday = monday.plusDays(1)
+        val wednesday = monday.plusDays(2)
+        val days = dailyActiveCaloriesWithSteps(
+            listOf(
+                monday to ActivityEnergyBucket(steps = 2_000, activeKcal = 0.0),
+                monday to ActivityEnergyBucket(steps = 0, activeKcal = 30.0),
+                tuesday to ActivityEnergyBucket(steps = 1_000, activeKcal = 200.0),
+                wednesday to ActivityEnergyBucket(steps = 0, activeKcal = 0.0),
+            ),
+            perStep,
+        )
+        assertEquals(2_000 * perStep + 30.0, days.getValue(monday), 0.01)
+        assertEquals(200.0, days.getValue(tuesday), 0.01)
+        assertNull(days[wednesday])
+    }
 }

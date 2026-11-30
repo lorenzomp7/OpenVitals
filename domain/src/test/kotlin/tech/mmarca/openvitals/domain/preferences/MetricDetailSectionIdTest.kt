@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.domain.preferences
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MetricDetailSectionIdTest {
@@ -41,6 +42,15 @@ class ActivityDetailGeneralOrderTest {
     fun everyActivityChartHasAPlace() {
         val activityCharts = MetricDetailSectionId.entries.filter { it.name.startsWith("ACTIVITY_DETAIL_") }
         assertEquals(activityCharts.toSet(), ActivityDetailGeneralOrder.toSet())
+    }
+
+    @Test
+    fun chartsOfOneKindFollowEachOther() {
+        val kinds = ActivityDetailGeneralOrder.map { activityDetailSectionKind(it) }
+        assertTrue(kinds.none { it == null })
+        // Each kind is one unbroken run: a kind never comes back once another has started.
+        val runs = kinds.zipWithNext().count { (a, b) -> a != b } + 1
+        assertEquals(ActivityDetailSectionKind.entries.size, runs)
     }
 
     @Test

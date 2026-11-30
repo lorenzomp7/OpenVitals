@@ -247,17 +247,11 @@ class HealthConnectManager @Inject constructor(
         includeFloors: Boolean = false,
         includeActiveCalories: Boolean = false,
         includeElevation: Boolean = false,
-    ): List<DailySteps> =
-        activityReader.readDailySteps(
-            startDate = startDate,
-            endDate = endDate,
-            includeSteps = includeSteps,
-            includeDistance = includeDistance,
-            includeWheelchairPushes = includeWheelchairPushes,
-            includeFloors = includeFloors,
-            includeActiveCalories = includeActiveCalories,
-            includeElevation = includeElevation,
-        )
+        activeKcalPerStep: Double? = null,
+    ): List<DailySteps> = activityReader.readDailySteps(
+        startDate, endDate, includeSteps, includeDistance, includeWheelchairPushes, includeFloors,
+        includeActiveCalories, includeElevation, activeKcalPerStep,
+    )
 
     suspend fun readWheelchairPushes(date: LocalDate): Long =
         activityReader.readWheelchairPushes(date)

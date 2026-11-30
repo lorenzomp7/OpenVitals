@@ -3,32 +3,39 @@ package tech.mmarca.openvitals.features.activity
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** In-memory presentation results so returning from the dashboard does not reread a year.
- * No Health Connect records are held. The key includes the query, profile, timezone and current grants.
- * After five minutes, a return displays the old result while revalidating. Pull-to-refresh bypasses it; deletion clears it. Only the last successful result is retained.
+/** In-memory presentation results so returning from the dashboard, or to a period already seen,
+ * does not reread it. No Health Connect records are held. The key includes the query, profile,
+ * timezone and current grants. After five minutes, a return displays the old result while
+ * revalidating. Pull-to-refresh bypasses it; deletion clears it. The last few periods are kept.
  */
 @Singleton
 class ActivitiesReturnCache @Inject constructor() {
-    private var key: String? = null
-    private var storedAt: Long = 0
-    private var storedRevision: Long = 0
-    private var result: ActivitiesLoadResult? = null
+    private class Entry(val result: ActivitiesLoadResult, val storedAt: Long, val revision: Long)
 
-    internal fun get(fingerprint: String): ActivitiesLoadResult? =
-        result.takeIf { key == fingerprint && storedRevision == revision }
+    private val entries = object : LinkedHashMap<String, Entry>(MaxPeriods, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?): Boolean = size > MaxPeriods
+    }
+    private var lastKey: String? = null
 
-    internal fun isFresh(): Boolean = System.nanoTime() - storedAt < 300_000_000_000L
-
-    internal fun put(fingerprint: String, value: ActivitiesLoadResult) {
-        storedRevision = revision
-        key = fingerprint
-        result = value
-        storedAt = System.nanoTime()
+    internal fun get(fingerprint: String): ActivitiesLoadResult? = synchronized(entries) {
+        entries[fingerprint]?.takeIf { it.revision == revision }?.also { lastKey = fingerprint }?.result
     }
 
-    fun clear() { key = null; result = null }
+    /** Whether the result [get] last returned is under five minutes old. */
+    internal fun isFresh(): Boolean = synchronized(entries) {
+        val entry = lastKey?.let(entries::get) ?: return false
+        System.nanoTime() - entry.storedAt < 300_000_000_000L
+    }
+
+    internal fun put(fingerprint: String, value: ActivitiesLoadResult) = synchronized(entries) {
+        entries[fingerprint] = Entry(value, System.nanoTime(), revision)
+        lastKey = fingerprint
+    }
+
+    fun clear() = synchronized(entries) { entries.clear(); lastKey = null }
 
     companion object {
+        private const val MaxPeriods = 8
         private var revision: Long = 0
         fun invalidateAll() { revision++ }
 

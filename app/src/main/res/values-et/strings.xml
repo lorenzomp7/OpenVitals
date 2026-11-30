@@ -3935,6 +3935,8 @@
     <string name="activity_elevation_source_terrarium">Kõrgus avatud maastikumudelist Terrarium (AWS Open Data, kontot pole vaja).</string>
     <string name="activity_elevation_source_combined">Kõrgus kahest maastikumudelist, Mapboxist ja Terrariumist, mis teineteist kontrollivad.</string>
     <string name="activity_elevation_source_terrain_failed">GPS-kõrgus, mis triivib: ühtegi maastikumudelit ei õnnestunud laadida (ühendus puudub). Uuesti proovimiseks ava tegevus uuesti.</string>
+    <string name="activity_elevation_source_loading">Maastikumudelit laaditakse; seni näidatakse GPS-i kõrgust.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Kõrgus avatud maastikumudelist Terrarium: Mapboxi maastik seekord ei laadinud (ühendus puudub või Mapbox keeldus päringust).</string>
     <string name="dashboard_detail_fat_mass">Rasvamass: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s kehakaalust</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s tarbitust</string>

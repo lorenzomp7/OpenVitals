@@ -14,6 +14,8 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import tech.mmarca.openvitals.core.performance.DispatcherProvider
@@ -24,12 +26,20 @@ import tech.mmarca.openvitals.features.activity.maps.MapboxTokenStore
 /**
  * Where a session's height profile came from. [GPS_MAPBOX_FAILED]: Mapbox is signed in but its
  * terrain could not be read (offline, a refused tile), so the GPS drew it; the footnote says so.
+ * [TERRAIN_LOADING]: the read has not ended yet. [TERRARIUM_MAPBOX_FAILED]: Mapbox is signed in
+ * but did not answer, so the open model drew it alone.
  * [TERRARIUM_TERRAIN]: the open Terrarium model alone. [COMBINED_TERRAIN]: Mapbox and Terrarium
  * read side by side, each correcting the other ([reconcileTerrain]). [GPS_TERRAIN_FAILED]: no
  * terrain model could be read (no connection), so the GPS drew it.
  */
 enum class RouteElevationSource {
     TERRAIN_TILES, MAPBOX_TERRAIN, TERRARIUM_TERRAIN, COMBINED_TERRAIN, GPS, GPS_MAPBOX_FAILED, GPS_TERRAIN_FAILED,
+
+    /** The terrain is still being read: the GPS draws meanwhile, and the footnote says so. */
+    TERRAIN_LOADING,
+
+    /** Mapbox is signed in but its tiles did not come this time; the Terrarium model drew it. */
+    TERRARIUM_MAPBOX_FAILED,
 }
 
 /**
@@ -63,7 +73,7 @@ class RouteTerrainElevation @Inject constructor(
             if (preferences.elevationCorrectionEnabled && tiles.hasTiles) {
                 val dem = points.map { tiles.elevationAt(it.latitude, it.longitude) }
                 if (dem.all { it != null }) {
-                    return@withContext RouteElevationSource.TERRAIN_TILES to smoothTerrain(dem.map { it!! })
+                    return@withContext RouteElevationSource.TERRAIN_TILES to smoothTerrainAlong(dem.map { it!! }, alongTrackMeters(points))
                 }
             }
             val token = MapboxTokenStore.read(context).takeIf { it.isNotBlank() }
@@ -74,18 +84,22 @@ class RouteTerrainElevation @Inject constructor(
                 val terrariumRead = async { runCatching { providerHeights(points, TerrainProvider.Terrarium) }.getOrNull() }
                 mapboxRead.await() to terrariumRead.await()
             }
+            val along = alongTrackMeters(points)
             when {
                 mapbox != null && terrarium != null ->
-                    RouteElevationSource.COMBINED_TERRAIN to smoothTerrain(reconcileTerrain(mapbox, terrarium))
-                mapbox != null -> RouteElevationSource.MAPBOX_TERRAIN to smoothTerrain(fillGaps(mapbox))
-                terrarium != null -> RouteElevationSource.TERRARIUM_TERRAIN to smoothTerrain(fillGaps(terrarium))
+                    RouteElevationSource.COMBINED_TERRAIN to smoothTerrainAlong(reconcileTerrain(mapbox, terrarium), along)
+                mapbox != null -> RouteElevationSource.MAPBOX_TERRAIN to smoothTerrainAlong(fillGaps(mapbox), along)
+                // The open model is coarser (thirty-metre cells in much of the world): a wider
+                // smoothing keeps its cell steps out of the profile.
+                terrarium != null -> (if (token != null) RouteElevationSource.TERRARIUM_MAPBOX_FAILED else RouteElevationSource.TERRARIUM_TERRAIN) to
+                    smoothTerrainAlong(fillGaps(terrarium), along, CoarseModelRadiusMeters)
                 token != null -> RouteElevationSource.GPS_MAPBOX_FAILED to null
                 else -> RouteElevationSource.GPS_TERRAIN_FAILED to null
             }
         }
 
     /** Each point's height from [provider], null where its tile did not come; null when too few did. */
-    private fun providerHeights(points: List<ExerciseRoutePoint>, provider: TerrainProvider): List<Double?>? {
+    private suspend fun providerHeights(points: List<ExerciseRoutePoint>, provider: TerrainProvider): List<Double?>? {
         // A long ride crosses more tiles than is reasonable at the finest zoom; a coarser
         // one still beats the GPS, so step out until the route fits rather than giving up.
         val (zoom, positions) = (TileZoom downTo MinTileZoom).asSequence()
@@ -95,7 +109,12 @@ class RouteTerrainElevation @Inject constructor(
         val keys = positions.flatMap { it.neighbours() }.distinct()
         // One tile that will not come is no reason to drop the others: the points on it are
         // filled between their neighbours, as long as most of the route was read.
-        val bitmaps = keys.mapNotNull { key -> tile(key, provider)?.let { key to it } }.toMap()
+        // A few tiles at a time: one after another, a ride's few dozen tiles kept the chart
+        // on the GPS for many seconds.
+        val gate = kotlinx.coroutines.sync.Semaphore(ParallelTiles)
+        val bitmaps = coroutineScope {
+            keys.map { key -> async { gate.withPermit { tile(key, provider)?.let { key to it } } } }.awaitAll()
+        }.filterNotNull().toMap()
         val heights = positions.map { position ->
             if (position.key in bitmaps) {
                 bilinear(position, zoom, bitmaps, provider)?.takeIf { it > LowestLandMeters }
@@ -231,6 +250,8 @@ class RouteTerrainElevation @Inject constructor(
         /** A long day's ride crosses a few dozen at the finest zoom; more steps out a zoom. */
         const val MaxTiles = 120
         const val TimeoutMillis = 10_000
+        /** Tiles downloaded at once from one provider. */
+        const val ParallelTiles = 6
         const val RetryDelayMillis = 500L
         /** The share of the route whose own tile must have been read. */
         const val MinCoveredShare = 0.8
@@ -252,6 +273,56 @@ internal fun smoothTerrain(heights: List<Double>, window: Int = 5): List<Double>
         var sum = 0.0
         for (i in from..to) sum += heights[i]
         sum / (to - from + 1)
+    }
+}
+
+/** How far along the route each point lies, from its start. */
+internal fun alongTrackMeters(points: List<ExerciseRoutePoint>): List<Double> {
+    var total = 0.0
+    return points.mapIndexed { index, point ->
+        if (index > 0) {
+            val previous = points[index - 1]
+            total += tech.mmarca.openvitals.core.geo.haversineMeters(
+                previous.latitude, previous.longitude, point.latitude, point.longitude,
+            )
+        }
+        total
+    }
+}
+
+/** The smoothing radius for Mapbox, the imported tiles or both models together. */
+internal const val FineModelRadiusMeters = 40.0
+
+/** The smoothing radius for the open Terrarium model alone, whose cells are coarser. */
+internal const val CoarseModelRadiusMeters = 90.0
+
+/**
+ * The heights smoothed by distance along the route, not by point count: a bell-shaped mean
+ * over [radiusMeters] either side. A count-based window was a few metres at a walk and far
+ * too short to take out a model's cell steps, which drew the profile as a staircase.
+ */
+internal fun smoothTerrainAlong(
+    heights: List<Double>,
+    alongMeters: List<Double>,
+    radiusMeters: Double = FineModelRadiusMeters,
+): List<Double> {
+    if (heights.size <= 2 || alongMeters.size != heights.size || radiusMeters <= 0.0) return smoothTerrain(heights)
+    val sigma = radiusMeters / 2.0
+    var from = 0
+    var to = 0
+    return heights.indices.map { index ->
+        val at = alongMeters[index]
+        while (alongMeters[from] < at - radiusMeters) from++
+        while (to + 1 < heights.size && alongMeters[to + 1] <= at + radiusMeters) to++
+        var weighted = 0.0
+        var weights = 0.0
+        for (i in from..to) {
+            val offset = (alongMeters[i] - at) / sigma
+            val weight = kotlin.math.exp(-0.5 * offset * offset)
+            weighted += heights[i] * weight
+            weights += weight
+        }
+        if (weights > 0.0) weighted / weights else heights[index]
     }
 }
 

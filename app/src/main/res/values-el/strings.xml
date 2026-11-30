@@ -602,6 +602,8 @@
     <string name="activity_elevation_source_terrarium">Υψόμετρο από το ανοιχτό μοντέλο εδάφους Terrarium (AWS Open Data, χωρίς λογαριασμό).</string>
     <string name="activity_elevation_source_combined">Υψόμετρο από δύο μοντέλα εδάφους, Mapbox και Terrarium, που ελέγχουν το ένα το άλλο.</string>
     <string name="activity_elevation_source_terrain_failed">Υψόμετρο GPS, που ολισθαίνει: δεν φορτώθηκε κανένα μοντέλο εδάφους (χωρίς σύνδεση). Ανοίξτε ξανά τη δραστηριότητα για νέα προσπάθεια.</string>
+    <string name="activity_elevation_source_loading">Φόρτωση του μοντέλου εδάφους· μέχρι τότε εμφανίζεται το υψόμετρο GPS.</string>
+    <string name="activity_elevation_source_terrarium_mapbox_failed">Υψόμετρο από το ανοιχτό μοντέλο εδάφους Terrarium: το έδαφος του Mapbox δεν φορτώθηκε αυτή τη φορά (χωρίς σύνδεση ή το Mapbox απέρριψε το αίτημα).</string>
     <string name="dashboard_detail_fat_mass">Λιπώδης μάζα: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s του σωματικού βάρους</string>
     <string name="dashboard_detail_macro_energy">%1$s, %2$s της πρόσληψης</string>

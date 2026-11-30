@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.activity
 
 import androidx.compose.runtime.Immutable
+import tech.mmarca.openvitals.core.presentation.SharedPeriodSelection
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -60,24 +61,27 @@ class ActivityViewModel @Inject constructor(
     private val calorieDisplayPreferences: CalorieDisplayPreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: SavedStateHandle,
+    private val sharedPeriod: SharedPeriodSelection = SharedPeriodSelection(),
 ) : ViewModel() {
 
     /** The metric the route named; steps when it named none. */
     private val selectedMetric = activityMetricFromRoute(savedStateHandle[METRIC_ID_ARG])
-    private val initialRange = periodPreferences.timeRangeFor(PeriodRangePreferenceKey.STEPS)
+    private val initialRange = sharedPeriod.rangeOr(periodPreferences.timeRangeFor(PeriodRangePreferenceKey.STEPS))
     private val initialWeekPeriodMode = periodPreferences.weekPeriodMode
     private val goalKey = selectedMetric.dailyGoalKey
     private val periodDriver = PeriodSelectionDriver(
         initialRange = initialRange,
-        initialDate = savedStateHandle.selectedDayOrNull() ?: java.time.LocalDate.now(),
+        initialDate = savedStateHandle.selectedDayOrNull() ?: sharedPeriod.dateOr(java.time.LocalDate.now()),
         initialWeekPeriodMode = initialWeekPeriodMode,
         onRangeSelected = { range ->
             periodPreferences.setTimeRangeFor(PeriodRangePreferenceKey.STEPS, range)
         },
+        onSelectionChanged = sharedPeriod::publish,
     )
     private val _uiState = MutableStateFlow(
         ActivityUiState(
             selectedRange = initialRange,
+            selectedDate = periodDriver.selection.selectedDate,
             weekPeriodMode = initialWeekPeriodMode,
             dailyGoal = goalKey.normalize(dailyGoalPreferences.dailyGoalFor(goalKey)),
         )
