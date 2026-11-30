@@ -4,7 +4,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import tech.mmarca.openvitals.domain.insights.basalMetabolicRateKcal
 import tech.mmarca.openvitals.domain.model.BmrEntry
-import tech.mmarca.openvitals.domain.model.BodyProfile
+import tech.mmarca.openvitals.domain.preferences.BodyProfile
 
 /**
  * The basal metabolic rate estimated from the body profile (Mifflin-St Jeor), for wherever
