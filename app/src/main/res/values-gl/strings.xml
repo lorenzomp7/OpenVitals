@@ -3900,9 +3900,9 @@ Se Acceder a rutas de exercicio non aparece no diálogo de acceso, abre os axust
     <string name="settings_backup_failed">Non se puideron transferir os axustes. Comproba o ficheiro e téntao de novo.</string>
     <string name="dashboard_details_title">Detalles</string>
     <string name="dashboard_details_help">Inclúe o valor principal. Os demais valores amósanse cando están dispoñibles.</string>
-    <string name="dashboard_cardio_today_points">Hoxe: %1$d puntos</string>
-    <string name="dashboard_period_goal">Obxectivo do período</string>
-    <string name="dashboard_nightly_goal">Obxectivo medio por noite</string>
+    <string name="dashboard_cardio_today_points">Hoxe: %1$d</string>
+    <string name="dashboard_period_goal">Obxectivo</string>
+    <string name="dashboard_nightly_goal">Obxectivo</string>
     <string name="dashboard_detail_goal">Obxectivo</string>
     <string name="dashboard_weekly_cardio_target">Obxectivo: %1$d</string>
     <string name="user_profile_view_photo">Ver</string>
@@ -4007,11 +4007,14 @@ Se Acceder a rutas de exercicio non aparece no diálogo de acceso, abre os axust
     <string name="activity_elevation_source_loading">Cargando o modelo do terreo; ata entón móstrase a altitude GPS.</string>
     <string name="dashboard_detail_fat_mass">Masa graxa: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s do peso corporal</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s da inxestión</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Total</string>
     <string name="dashboard_detail_label_active_calories">Activas</string>
     <string name="dashboard_detail_label_floors">Andares</string>
     <string name="dashboard_detail_label_avg_heart_rate">FC media</string>
-    <string name="dashboard_detail_label_respiratory_rate">Frec. resp.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Resp.</string>
+    <string name="dashboard_detail_label_resting_hr">FC repouso</string>
+    <string name="dashboard_detail_label_blood_pressure">PA</string>
+    <string name="dashboard_detail_label_blood_glucose">Glicosa</string>
     <string name="dashboard_detail_label_skin_temperature">Temp. pel</string>
 </resources>

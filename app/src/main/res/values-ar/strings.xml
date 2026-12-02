@@ -146,9 +146,9 @@
     <string name="settings_backup_failed">تعذر نقل الإعدادات. تحقق من الملف وحاول مجدداً.</string>
     <string name="dashboard_details_title">التفاصيل</string>
     <string name="dashboard_details_help">يتضمن القيمة الرئيسية. تظهر القيم الإضافية عند توفرها.</string>
-    <string name="dashboard_cardio_today_points">اليوم: %1$d نقطة</string>
-    <string name="dashboard_period_goal">هدف الفترة</string>
-    <string name="dashboard_nightly_goal">متوسط الهدف الليلي</string>
+    <string name="dashboard_cardio_today_points">اليوم: %1$d</string>
+    <string name="dashboard_period_goal">الهدف</string>
+    <string name="dashboard_nightly_goal">الهدف</string>
     <string name="dashboard_detail_goal">الهدف</string>
     <string name="dashboard_weekly_cardio_target">الهدف: %1$d</string>
     <string name="user_profile_view_photo">عرض</string>
@@ -253,11 +253,14 @@
     <string name="activity_elevation_source_loading">جارٍ تحميل نموذج التضاريس؛ يُعرض ارتفاع GPS حتى يصل.</string>
     <string name="dashboard_detail_fat_mass">كتلة الدهون: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s من وزن الجسم</string>
-    <string name="dashboard_detail_macro_energy">%1$s، %2$s من المتناول</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">الإجمالي</string>
     <string name="dashboard_detail_label_active_calories">النشطة</string>
     <string name="dashboard_detail_label_floors">الطوابق</string>
     <string name="dashboard_detail_label_avg_heart_rate">متوسط النبض</string>
-    <string name="dashboard_detail_label_respiratory_rate">معدل التنفس</string>
+    <string name="dashboard_detail_label_respiratory_rate">التنفس</string>
+    <string name="dashboard_detail_label_resting_hr">نبض الراحة</string>
+    <string name="dashboard_detail_label_blood_pressure">ضغط الدم</string>
+    <string name="dashboard_detail_label_blood_glucose">الجلوكوز</string>
     <string name="dashboard_detail_label_skin_temperature">حرارة الجلد</string>
 </resources>

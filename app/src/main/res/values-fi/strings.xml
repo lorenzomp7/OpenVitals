@@ -3829,9 +3829,9 @@
     <string name="settings_backup_failed">Siirto epäonnistui. Tarkista tiedosto ja yritä uudelleen.</string>
     <string name="dashboard_details_title">Tiedot</string>
     <string name="dashboard_details_help">Sisältää pääarvon. Muut arvot näytetään, kun ne ovat saatavilla.</string>
-    <string name="dashboard_cardio_today_points">Tänään: %1$d pistettä</string>
-    <string name="dashboard_period_goal">Tavoite valitulle ajanjaksolle</string>
-    <string name="dashboard_nightly_goal">Keskimääräinen yötavoite</string>
+    <string name="dashboard_cardio_today_points">Tänään: %1$d</string>
+    <string name="dashboard_period_goal">Tavoite</string>
+    <string name="dashboard_nightly_goal">Tavoite</string>
     <string name="dashboard_detail_goal">Tavoite</string>
     <string name="dashboard_weekly_cardio_target">Tavoite: %1$d</string>
     <string name="user_profile_view_photo">Näytä</string>
@@ -3936,11 +3936,14 @@
     <string name="activity_elevation_source_loading">Maastomallia ladataan; siihen asti näytetään GPS-korkeus.</string>
     <string name="dashboard_detail_fat_mass">Rasvamassa: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s kehon painosta</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s saannista</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Yhteensä</string>
     <string name="dashboard_detail_label_active_calories">Aktiiviset</string>
     <string name="dashboard_detail_label_floors">Kerrokset</string>
     <string name="dashboard_detail_label_avg_heart_rate">Keskisyke</string>
-    <string name="dashboard_detail_label_respiratory_rate">Hengitystiheys</string>
+    <string name="dashboard_detail_label_respiratory_rate">Hengitys</string>
+    <string name="dashboard_detail_label_resting_hr">Leposyke</string>
+    <string name="dashboard_detail_label_blood_pressure">VP</string>
+    <string name="dashboard_detail_label_blood_glucose">Glukoosi</string>
     <string name="dashboard_detail_label_skin_temperature">Ihon lämpö</string>
 </resources>

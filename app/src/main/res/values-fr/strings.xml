@@ -3863,9 +3863,9 @@
     <string name="settings_backup_failed">Transfert impossible. Vérifiez le fichier et réessayez.</string>
     <string name="dashboard_details_title">Détails</string>
     <string name="dashboard_details_help">Inclut la valeur principale. Les autres valeurs sont affichées si disponibles.</string>
-    <string name="dashboard_cardio_today_points">Aujourd’hui : %1$d points</string>
-    <string name="dashboard_period_goal">Objectif de la période</string>
-    <string name="dashboard_nightly_goal">Objectif moyen par nuit</string>
+    <string name="dashboard_cardio_today_points">Aujourd’hui : %1$d</string>
+    <string name="dashboard_period_goal">Objectif</string>
+    <string name="dashboard_nightly_goal">Objectif</string>
     <string name="dashboard_detail_goal">Objectif</string>
     <string name="dashboard_weekly_cardio_target">Objectif : %1$d</string>
     <string name="user_profile_view_photo">Afficher</string>
@@ -3970,11 +3970,14 @@
     <string name="activity_elevation_source_loading">Chargement du modèle de terrain ; l\'altitude GPS est affichée en attendant.</string>
     <string name="dashboard_detail_fat_mass">Masse grasse : %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s du poids corporel</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s de l\'apport</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Total</string>
     <string name="dashboard_detail_label_active_calories">Actives</string>
     <string name="dashboard_detail_label_floors">Étages</string>
     <string name="dashboard_detail_label_avg_heart_rate">FC moy.</string>
-    <string name="dashboard_detail_label_respiratory_rate">Fréq. resp.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Resp.</string>
+    <string name="dashboard_detail_label_resting_hr">FC repos</string>
+    <string name="dashboard_detail_label_blood_pressure">PA</string>
+    <string name="dashboard_detail_label_blood_glucose">Glycémie</string>
     <string name="dashboard_detail_label_skin_temperature">Temp. cutanée</string>
 </resources>

@@ -3898,9 +3898,9 @@
     <string name="settings_backup_failed">Не удалось перенести настройки. Проверьте файл и повторите попытку.</string>
     <string name="dashboard_details_title">Подробности</string>
     <string name="dashboard_details_help">Включает основное значение. Дополнительные значения показаны при наличии.</string>
-    <string name="dashboard_cardio_today_points">Сегодня: %1$d баллов</string>
-    <string name="dashboard_period_goal">Цель за период</string>
-    <string name="dashboard_nightly_goal">Средняя цель за ночь</string>
+    <string name="dashboard_cardio_today_points">Сегодня: %1$d</string>
+    <string name="dashboard_period_goal">Цель</string>
+    <string name="dashboard_nightly_goal">Цель</string>
     <string name="dashboard_detail_goal">Цель</string>
     <string name="dashboard_weekly_cardio_target">Цель: %1$d</string>
     <string name="user_profile_view_photo">Посмотреть</string>
@@ -4005,11 +4005,14 @@
     <string name="activity_elevation_source_loading">Загружается модель рельефа; пока показана высота по GPS.</string>
     <string name="dashboard_detail_fat_mass">Жировая масса: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s массы тела</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s потребления</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Всего</string>
     <string name="dashboard_detail_label_active_calories">Активные</string>
     <string name="dashboard_detail_label_floors">Этажи</string>
     <string name="dashboard_detail_label_avg_heart_rate">Ср. ЧСС</string>
-    <string name="dashboard_detail_label_respiratory_rate">Част. дых.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Дыхание</string>
+    <string name="dashboard_detail_label_resting_hr">ЧСС покоя</string>
+    <string name="dashboard_detail_label_blood_pressure">АД</string>
+    <string name="dashboard_detail_label_blood_glucose">Глюкоза</string>
     <string name="dashboard_detail_label_skin_temperature">Темп. кожи</string>
 </resources>

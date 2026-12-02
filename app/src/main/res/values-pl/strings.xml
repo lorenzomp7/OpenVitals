@@ -3897,9 +3897,9 @@
     <string name="settings_backup_failed">Nie udało się przenieść ustawień. Sprawdź plik i spróbuj ponownie.</string>
     <string name="dashboard_details_title">Szczegóły</string>
     <string name="dashboard_details_help">Obejmuje główną wartość. Dodatkowe wartości są wyświetlane, gdy są dostępne.</string>
-    <string name="dashboard_cardio_today_points">Dzisiaj: %1$d punktów</string>
-    <string name="dashboard_period_goal">Cel dla okresu</string>
-    <string name="dashboard_nightly_goal">Średni cel na noc</string>
+    <string name="dashboard_cardio_today_points">Dzisiaj: %1$d</string>
+    <string name="dashboard_period_goal">Cel</string>
+    <string name="dashboard_nightly_goal">Cel</string>
     <string name="dashboard_detail_goal">Cel</string>
     <string name="dashboard_weekly_cardio_target">Cel: %1$d</string>
     <string name="user_profile_view_photo">Wyświetl</string>
@@ -4004,11 +4004,14 @@
     <string name="activity_elevation_source_loading">Wczytywanie modelu terenu; do tego czasu widoczna jest wysokość z GPS.</string>
     <string name="dashboard_detail_fat_mass">Masa tłuszczu: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s masy ciała</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s spożycia</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Łącznie</string>
     <string name="dashboard_detail_label_active_calories">Aktywne</string>
     <string name="dashboard_detail_label_floors">Piętra</string>
     <string name="dashboard_detail_label_avg_heart_rate">Śr. tętno</string>
-    <string name="dashboard_detail_label_respiratory_rate">Częst. odd.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Oddech</string>
+    <string name="dashboard_detail_label_resting_hr">Tętno spocz.</string>
+    <string name="dashboard_detail_label_blood_pressure">CT</string>
+    <string name="dashboard_detail_label_blood_glucose">Glukoza</string>
     <string name="dashboard_detail_label_skin_temperature">Temp. skóry</string>
 </resources>

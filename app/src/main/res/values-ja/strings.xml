@@ -3897,9 +3897,9 @@
     <string name="settings_backup_failed">設定を転送できませんでした。ファイルを確認して再試行してください。</string>
     <string name="dashboard_details_title">詳細</string>
     <string name="dashboard_details_help">主な値を含みます。追加の値は利用可能な場合に表示されます。</string>
-    <string name="dashboard_cardio_today_points">今日：%1$d ポイント</string>
-    <string name="dashboard_period_goal">期間の目標</string>
-    <string name="dashboard_nightly_goal">1晩あたりの平均目標</string>
+    <string name="dashboard_cardio_today_points">今日：%1$d</string>
+    <string name="dashboard_period_goal">目標</string>
+    <string name="dashboard_nightly_goal">目標</string>
     <string name="dashboard_detail_goal">目標</string>
     <string name="dashboard_weekly_cardio_target">目標：%1$d</string>
     <string name="user_profile_view_photo">表示</string>
@@ -4004,11 +4004,14 @@
     <string name="activity_elevation_source_loading">地形モデルを読み込み中です。届くまで GPS の高度を表示しています。</string>
     <string name="dashboard_detail_fat_mass">体脂肪量: %1$s</string>
     <string name="dashboard_detail_share_of_weight">体重の %1$s</string>
-    <string name="dashboard_detail_macro_energy">%1$s、摂取の %2$s</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">合計</string>
     <string name="dashboard_detail_label_active_calories">アクティブ</string>
     <string name="dashboard_detail_label_floors">階数</string>
     <string name="dashboard_detail_label_avg_heart_rate">平均心拍</string>
-    <string name="dashboard_detail_label_respiratory_rate">呼吸数</string>
+    <string name="dashboard_detail_label_respiratory_rate">呼吸</string>
+    <string name="dashboard_detail_label_resting_hr">安静時心拍</string>
+    <string name="dashboard_detail_label_blood_pressure">血圧</string>
+    <string name="dashboard_detail_label_blood_glucose">血糖</string>
     <string name="dashboard_detail_label_skin_temperature">皮膚温</string>
 </resources>

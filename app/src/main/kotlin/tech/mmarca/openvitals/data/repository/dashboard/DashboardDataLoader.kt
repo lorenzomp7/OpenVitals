@@ -354,7 +354,7 @@ class DashboardDataLoader @Inject constructor(
             hc.readDailyHydration(date, date).firstOrNull()?.liters
         }
         val weight = readIfNeeded(
-            wantsAny(DashboardMetric.WEIGHT, DashboardMetric.BMI, DashboardMetric.FFMI),
+            wantsAny(DashboardMetric.WEIGHT, DashboardMetric.BMI, DashboardMetric.FFMI, DashboardMetric.LEAN_MASS, DashboardMetric.BONE_MASS, DashboardMetric.BODY_WATER_MASS),
             readWeightPermission,
             "weight",
         ) {
@@ -368,7 +368,7 @@ class DashboardDataLoader @Inject constructor(
             hc.readLatestHeightEntry()
         }
         val bodyFat = readIfNeeded(
-            wantsAny(DashboardMetric.BODY_FAT, DashboardMetric.FFMI),
+            wantsAny(DashboardMetric.BODY_FAT, DashboardMetric.FFMI, DashboardMetric.LEAN_MASS, DashboardMetric.BONE_MASS, DashboardMetric.BODY_WATER_MASS),
             readBodyFatPermission,
             "body fat",
         ) {
@@ -570,6 +570,8 @@ class DashboardDataLoader @Inject constructor(
             .timeBucketedAverageOrNull(time = { it.time }, value = { it.rmssdMs })
         val dayHrvBaselineRmssd = hrvBaseline?.await()
         val latestBodyFatPercent = bodyFat?.await()
+        // Where no device measured them, lean mass, bone and water are estimated (never written).
+        val composition = tech.mmarca.openvitals.healthconnect.EstimatedBmr.bodyComposition(latestWeight?.weightKg, latestBodyFatPercent)
         val overnightHrv = dayHrvRmssd?.let { rmssd ->
             dayHrvBaselineRmssd?.takeIf { it > 0.0 }?.let { baseline ->
                 OvernightHrvInput(rmssdMs = rmssd, baselineRmssdMs = baseline)
@@ -659,10 +661,10 @@ class DashboardDataLoader @Inject constructor(
                 null
             },
             bodyFatPercent = latestBodyFatPercent ?: 0.0,
-            leanMassKg = leanMass?.await(),
+            leanMassKg = leanMass?.await() ?: composition?.leanMassKg?.takeIf { wants(DashboardMetric.LEAN_MASS) },
             bmrKcal = bmr?.await() ?: tech.mmarca.openvitals.healthconnect.EstimatedBmr.kcalPerDay,
-            boneMassKg = boneMass?.await(),
-            bodyWaterMassKg = bodyWaterMass?.await(),
+            boneMassKg = boneMass?.await() ?: composition?.boneMassKg?.takeIf { wants(DashboardMetric.BONE_MASS) },
+            bodyWaterMassKg = bodyWaterMass?.await() ?: composition?.bodyWaterKg?.takeIf { wants(DashboardMetric.BODY_WATER_MASS) },
             avgHeartRateBpm = heartRate?.await() ?: 0,
             restingHeartRateBpm = restingHR?.await() ?: 0,
             restingHeartRateBaselineBpm = restingHRBaseline?.await(),
