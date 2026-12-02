@@ -26,6 +26,9 @@ class AmbientFluidBrandTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun brandMatchesTheActualStartWorkoutButton() {
+        // The toggle's wave never stops moving, so the clock is driven by hand: left to run,
+        // the test would wait for an idle that never comes and the capture would time out.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             OpenVitalsTheme {
                 CompositionLocalProvider(LocalReducedMotion provides true) {
@@ -37,6 +40,7 @@ class AmbientFluidBrandTest {
                 }
             }
         }
+        compose.mainClock.advanceTimeBy(FrameMillis * 4)
         val brand = compose.onNodeWithTag("ambient_fluid_brand").getUnclippedBoundsInRoot()
         val action = compose.onNodeWithTag("start_workout_action").getUnclippedBoundsInRoot()
         assertEquals((action.right - action.left).value, (brand.right - brand.left).value, 0.5f)
@@ -48,3 +52,5 @@ class AmbientFluidBrandTest {
         }
     }
 }
+
+private const val FrameMillis = 16L

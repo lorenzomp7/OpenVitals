@@ -12,6 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   # The full verification of this exact revision, run here because no pull request exists for it.
+  # Its emulator suite runs on a manual run (workflow_dispatch), not on a push.
   # It runs beside the build and the device checks instead of before them; the release is
   # published only once all of them have passed, as before, in about half the time.
   verify:
