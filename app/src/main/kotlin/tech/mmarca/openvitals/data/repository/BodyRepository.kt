@@ -307,8 +307,8 @@ class BodyRepositoryImpl @Inject constructor(
     }
 
     private suspend fun loadLatestLeanBodyMass(granted: Set<String>): Double? {
-        if (readLeanMassPermission !in granted) return null
-        return hc.readLatestLeanBodyMass()
+        val read = if (readLeanMassPermission in granted) hc.readLatestLeanBodyMass() else null
+        return read ?: latestComposition(granted)?.leanMassKg
     }
 
     override suspend fun loadLeanBodyMassEntries(start: LocalDate, end: LocalDate): List<LeanBodyMassEntry> {
@@ -321,11 +321,14 @@ class BodyRepositoryImpl @Inject constructor(
         end: LocalDate,
         granted: Set<String>,
     ): List<LeanBodyMassEntry> {
-        if (readLeanMassPermission !in granted) {
-            Log.w(TAG, "Skipping loadLeanBodyMassEntries missingCount=1")
-            return emptyList()
+        val read = if (readLeanMassPermission in granted) {
+            hc.readLeanBodyMassEntries(start.toInstant(), end.plusDays(1).toInstant())
+        } else {
+            emptyList()
         }
-        return hc.readLeanBodyMassEntries(start.toInstant(), end.plusDays(1).toInstant())
+        return read.ifEmpty {
+            estimatedComposition(start, end, granted).map { (time, it) -> LeanBodyMassEntry(time, it.leanMassKg, EstimateSource) }
+        }
     }
 
     override suspend fun loadLatestBMR(): Double? {
@@ -363,8 +366,8 @@ class BodyRepositoryImpl @Inject constructor(
     }
 
     private suspend fun loadLatestBoneMass(granted: Set<String>): Double? {
-        if (readBoneMassPermission !in granted) return null
-        return hc.readLatestBoneMass()
+        val read = if (readBoneMassPermission in granted) hc.readLatestBoneMass() else null
+        return read ?: latestComposition(granted)?.boneMassKg
     }
 
     override suspend fun loadBoneMassEntries(start: LocalDate, end: LocalDate): List<BoneMassEntry> {
@@ -377,11 +380,14 @@ class BodyRepositoryImpl @Inject constructor(
         end: LocalDate,
         granted: Set<String>,
     ): List<BoneMassEntry> {
-        if (readBoneMassPermission !in granted) {
-            Log.w(TAG, "Skipping loadBoneMassEntries missingCount=1")
-            return emptyList()
+        val read = if (readBoneMassPermission in granted) {
+            hc.readBoneMassEntries(start.toInstant(), end.plusDays(1).toInstant())
+        } else {
+            emptyList()
         }
-        return hc.readBoneMassEntries(start.toInstant(), end.plusDays(1).toInstant())
+        return read.ifEmpty {
+            estimatedComposition(start, end, granted).map { (time, it) -> BoneMassEntry(time, it.boneMassKg, EstimateSource) }
+        }
     }
 
     override suspend fun loadLatestBodyWaterMass(): Double? {
@@ -390,8 +396,8 @@ class BodyRepositoryImpl @Inject constructor(
     }
 
     private suspend fun loadLatestBodyWaterMass(granted: Set<String>): Double? {
-        if (readBodyWaterMassPermission !in granted) return null
-        return hc.readLatestBodyWaterMass()
+        val read = if (readBodyWaterMassPermission in granted) hc.readLatestBodyWaterMass() else null
+        return read ?: latestComposition(granted)?.bodyWaterKg
     }
 
     override suspend fun loadBodyWaterMassEntries(start: LocalDate, end: LocalDate): List<BodyWaterMassEntry> {
@@ -404,11 +410,37 @@ class BodyRepositoryImpl @Inject constructor(
         end: LocalDate,
         granted: Set<String>,
     ): List<BodyWaterMassEntry> {
-        if (readBodyWaterMassPermission !in granted) {
-            Log.w(TAG, "Skipping loadBodyWaterMassEntries missingCount=1")
-            return emptyList()
+        val read = if (readBodyWaterMassPermission in granted) {
+            hc.readBodyWaterMassEntries(start.toInstant(), end.plusDays(1).toInstant())
+        } else {
+            emptyList()
         }
-        return hc.readBodyWaterMassEntries(start.toInstant(), end.plusDays(1).toInstant())
+        return read.ifEmpty {
+            estimatedComposition(start, end, granted).map { (time, it) -> BodyWaterMassEntry(time, it.bodyWaterKg, EstimateSource) }
+        }
+    }
+
+    /** Today's lean mass, bone and water estimated from the latest weight and body fat. */
+    private suspend fun latestComposition(granted: Set<String>) =
+        tech.mmarca.openvitals.healthconnect.EstimatedBmr.bodyComposition(loadLatestWeight(granted), loadLatestBodyFat(granted))
+
+    /**
+     * Without readings, one estimate per weighing in the period, each from the body fat last
+     * measured before it (else the latest, else the profile's formulas).
+     */
+    private suspend fun estimatedComposition(
+        start: LocalDate,
+        end: LocalDate,
+        granted: Set<String>,
+    ): List<Pair<java.time.Instant, tech.mmarca.openvitals.domain.insights.LeanBoneWaterEstimate>> {
+        val weighings = loadWeightEntries(start, end, granted)
+        if (weighings.isEmpty()) return emptyList()
+        val fats = loadBodyFatEntries(start, end, granted).sortedBy { it.time }
+        val latestFat = loadLatestBodyFat(granted)
+        return weighings.sortedBy { it.time }.mapNotNull { weighing ->
+            val fat = fats.lastOrNull { !it.time.isAfter(weighing.time) }?.percent ?: latestFat
+            tech.mmarca.openvitals.healthconnect.EstimatedBmr.bodyComposition(weighing.weightKg, fat)?.let { weighing.time to it }
+        }
     }
 
     override suspend fun hasBodyWritePermission(type: BodyMeasurementType): Boolean =
@@ -481,3 +513,6 @@ enum class BodyPeriodMetric {
     BONE_MASS,
     BODY_WATER_MASS,
 }
+
+/** The source an estimated measurement carries: the app itself. */
+private const val EstimateSource = tech.mmarca.openvitals.healthconnect.EstimatedBmrSource

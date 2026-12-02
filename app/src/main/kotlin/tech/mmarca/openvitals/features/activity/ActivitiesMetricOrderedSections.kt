@@ -155,7 +155,9 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                         onShowMore = onShowMoreWorkouts,
                     )
                 }
-                if (state.activityTypeAggregates.isNotEmpty()) {
+                // While only the sessions are in, nothing else is drawn: the rest would grow under
+                // them and push the charts down as it came.
+                if (!state.sessionsOnly && state.activityTypeAggregates.isNotEmpty()) {
                     ActivityTypeAggregateStatsCard(
                         aggregates = state.activityTypeAggregates,
                         unitFormatter = unitFormatter,
@@ -166,7 +168,7 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
         }
         section(
             MetricDetailSectionId.ACTIVITY_KEY_METRICS,
-            sortedOverviewDays.isNotEmpty() && overviewTotals != null,
+            !state.sessionsOnly && sortedOverviewDays.isNotEmpty() && overviewTotals != null,
         ) {
             ActivityKeyMetricsSectionContent(
                 sortedDays = sortedOverviewDays,
@@ -182,7 +184,7 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                 onOpenHrv = onOpenHrv,
             )
         }
-        section(MetricDetailSectionId.PERIOD_CHART, state.workouts.isNotEmpty()) {
+        section(MetricDetailSectionId.PERIOD_CHART, !state.sessionsOnly && state.workouts.isNotEmpty()) {
             val values = state.workouts
                 .groupBy { it.startTime.atZone(ZoneId.systemDefault()).toLocalDate() }
                 .map { (date, dayWorkouts) ->
@@ -208,7 +210,7 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                 valueFormatter = { unitFormatter.minutes(it.roundToLong()).text },
             )
         }
-        section(MetricDetailSectionId.SELECTED_DAY_ENTRIES, selectedDate != null && state.workouts.isNotEmpty()) {
+        section(MetricDetailSectionId.SELECTED_DAY_ENTRIES, !state.sessionsOnly && selectedDate != null && state.workouts.isNotEmpty()) {
             selectedDate?.let { date ->
                 val zone = ZoneId.systemDefault()
                 PaginatedEntryList(
@@ -227,7 +229,7 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                 }
             }
         }
-        section(MetricDetailSectionId.DAILY_GOAL, state.workouts.isNotEmpty()) {
+        section(MetricDetailSectionId.DAILY_GOAL, !state.sessionsOnly && state.workouts.isNotEmpty()) {
             DailyGoalCard(
                 goal = unitFormatter.minutes(state.dailyGoalMinutes.roundToLong()),
                 progress = goalProgress,
@@ -238,7 +240,7 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                 modifier = activityMetricModifier(),
             )
         }
-        section(MetricDetailSectionId.STATISTICS, state.workouts.isNotEmpty()) {
+        section(MetricDetailSectionId.STATISTICS, !state.sessionsOnly && state.workouts.isNotEmpty()) {
             WorkoutStatisticsSectionContent(
                 state = state,
                 period = period,
@@ -246,7 +248,7 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                 unitFormatter = unitFormatter,
             )
         }
-        section(MetricDetailSectionId.METRIC_CONTEXT, hasGuidelineContext) {
+        section(MetricDetailSectionId.METRIC_CONTEXT, !state.sessionsOnly && hasGuidelineContext) {
             WorkoutGuidelineContextSectionContent(
                 workouts = state.workouts,
                 period = period,
@@ -254,13 +256,13 @@ internal fun LazyListScope.renderActivitiesOrderedContent(
                 unitFormatter = unitFormatter,
             )
         }
-        section(MetricDetailSectionId.CROSS_METRIC_INSIGHTS, hasCrossMetricInsight) {
+        section(MetricDetailSectionId.CROSS_METRIC_INSIGHTS, !state.sessionsOnly && hasCrossMetricInsight) {
             WorkoutRestingHrInsightSectionContent(
                 workouts = state.workouts,
                 restingHr = state.crossDailyRestingHR,
             )
         }
-        section(MetricDetailSectionId.DATA_CONFIDENCE, state.workouts.isNotEmpty() && period.start != period.end) {
+        section(MetricDetailSectionId.DATA_CONFIDENCE, !state.sessionsOnly && state.workouts.isNotEmpty() && period.start != period.end) {
             WorkoutDataConfidenceSectionContent(
                 workouts = state.workouts,
                 period = period,

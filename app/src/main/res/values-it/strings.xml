@@ -3860,11 +3860,11 @@
     <string name="settings_backup_failed">Trasferimento non riuscito. Controlla il file e riprova.</string>
     <string name="dashboard_details_title">Dettagli</string>
     <string name="dashboard_details_help">Include il valore principale. Gli altri valori vengono mostrati quando disponibili.</string>
-    <string name="dashboard_cardio_today_points">Oggi: %1$d punti</string>
+    <string name="dashboard_cardio_today_points">Oggi: %1$d</string>
     <string name="screenshot_bmi_preview">BMI: solo anteprima. OpenVitals ricava il BMI da peso e altezza.</string>
     <string name="screenshot_water_percent">La percentuale di acqua corporea viene convertita in kg usando il peso di questo screenshot.</string>
-    <string name="dashboard_period_goal">Obiettivo del periodo</string>
-    <string name="dashboard_nightly_goal">Obiettivo medio per notte</string>
+    <string name="dashboard_period_goal">Obiettivo</string>
+    <string name="dashboard_nightly_goal">Obiettivo</string>
     <string name="dashboard_detail_goal">Obiettivo</string>
     <string name="dashboard_weekly_cardio_target">Obiettivo: %1$d</string>
     <string name="user_profile_view_photo">Visualizza</string>
@@ -3969,11 +3969,14 @@
     <string name="activity_elevation_source_loading">Caricamento del modello del terreno: fino ad allora si vede l\'altitudine GPS.</string>
     <string name="dashboard_detail_fat_mass">Massa grassa: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s del peso</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s dell\'apporto</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Totali</string>
     <string name="dashboard_detail_label_active_calories">Attive</string>
     <string name="dashboard_detail_label_floors">Piani</string>
     <string name="dashboard_detail_label_avg_heart_rate">FC media</string>
-    <string name="dashboard_detail_label_respiratory_rate">Freq. resp.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Resp.</string>
+    <string name="dashboard_detail_label_resting_hr">FC riposo</string>
+    <string name="dashboard_detail_label_blood_pressure">PA</string>
+    <string name="dashboard_detail_label_blood_glucose">Glicemia</string>
     <string name="dashboard_detail_label_skin_temperature">Temp. cutanea</string>
 </resources>

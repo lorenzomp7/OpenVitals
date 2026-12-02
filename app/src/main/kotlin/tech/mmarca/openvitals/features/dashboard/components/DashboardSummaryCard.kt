@@ -132,7 +132,7 @@ internal fun DashboardSummaryCard(
                         minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                     )
                     if (subtitle.isNotBlank()) {
-                        AutoResizeText(
+                        FitOrHideText(
                             text = subtitle,
                             style = if (isHero) {
                                 MaterialTheme.typography.bodyMedium
@@ -140,8 +140,7 @@ internal fun DashboardSummaryCard(
                                 MaterialTheme.typography.labelSmall
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         )
                     }
                 }

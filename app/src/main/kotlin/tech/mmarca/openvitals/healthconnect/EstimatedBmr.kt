@@ -3,13 +3,15 @@ package tech.mmarca.openvitals.healthconnect
 import java.time.LocalDate
 import java.time.ZoneId
 import tech.mmarca.openvitals.domain.insights.basalMetabolicRateKcal
+import tech.mmarca.openvitals.domain.insights.estimateLeanBoneWater
 import tech.mmarca.openvitals.domain.model.BmrEntry
 import tech.mmarca.openvitals.domain.preferences.BodyProfile
 
 /**
- * The basal metabolic rate estimated from the body profile (Mifflin-St Jeor), for wherever
- * Health Connect holds no reading or OpenVitals may not read one: the app shows and counts the
- * estimate instead of nothing. It is never written to Health Connect.
+ * The basal metabolic rate (Mifflin-St Jeor) and the body's lean mass, bone and water
+ * estimated from the body profile, for wherever Health Connect holds no reading or OpenVitals
+ * may not read one: the app shows and counts the estimate instead of nothing. Never written
+ * to Health Connect.
  */
 object EstimatedBmr {
     /** Today's estimate, or null while the profile lacks sex, birth year, weight or height. */
@@ -17,10 +19,23 @@ object EstimatedBmr {
     var kcalPerDay: Double? = null
         private set
 
+    /** The body profile the estimates are drawn from. */
+    @Volatile
+    var profile: BodyProfile = BodyProfile()
+        private set
+
     /** Kept in step with the profile each time it is read or saved. */
     fun update(profile: BodyProfile) {
+        this.profile = profile
         kcalPerDay = profile.basalMetabolicRateKcal()
     }
+
+    /**
+     * Lean mass, bone and water where no device measured them, from [weightKg] (else the
+     * profile's) and [bodyFatPercent] when known, else the profile's height, age and sex.
+     */
+    fun bodyComposition(weightKg: Double?, bodyFatPercent: Double?) =
+        estimateLeanBoneWater(weightKg, bodyFatPercent, profile)
 
     /** One estimated entry a day from [start] to [end] (not past today), noon local time. */
     fun dailyEntries(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<BmrEntry> =

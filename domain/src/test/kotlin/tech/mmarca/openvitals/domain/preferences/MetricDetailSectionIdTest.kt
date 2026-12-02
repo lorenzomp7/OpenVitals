@@ -54,6 +54,12 @@ class ActivityDetailGeneralOrderTest {
     }
 
     @Test
+    fun trainingEffectFollowsTheSlopes() {
+        val gradient = ActivityDetailGeneralOrder.indexOf(MetricDetailSectionId.ACTIVITY_DETAIL_GRADIENT)
+        assertEquals(gradient + 1, ActivityDetailGeneralOrder.indexOf(MetricDetailSectionId.ACTIVITY_DETAIL_TRAINING_EFFECT))
+    }
+
+    @Test
     fun statsAndLapsComeAfterEveryChart() {
         val lastChart = ActivityDetailGeneralOrder.indexOfLast {
             activityDetailSectionKind(it) == ActivityDetailSectionKind.LINE_CHART ||

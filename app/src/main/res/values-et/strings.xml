@@ -3829,9 +3829,9 @@
     <string name="settings_backup_failed">Seadete edastamine ebaõnnestus. Kontrolli faili ja proovi uuesti.</string>
     <string name="dashboard_details_title">Üksikasjad</string>
     <string name="dashboard_details_help">Sisaldab põhiväärtust. Lisaväärtused kuvatakse, kui need on saadaval.</string>
-    <string name="dashboard_cardio_today_points">Täna: %1$d punkti</string>
-    <string name="dashboard_period_goal">Perioodi eesmärk</string>
-    <string name="dashboard_nightly_goal">Keskmine öine eesmärk</string>
+    <string name="dashboard_cardio_today_points">Täna: %1$d</string>
+    <string name="dashboard_period_goal">Eesmärk</string>
+    <string name="dashboard_nightly_goal">Eesmärk</string>
     <string name="dashboard_detail_goal">Eesmärk</string>
     <string name="dashboard_weekly_cardio_target">Eesmärk: %1$d</string>
     <string name="user_profile_view_photo">Vaata</string>
@@ -3936,11 +3936,14 @@
     <string name="activity_elevation_source_loading">Maastikumudelit laaditakse; seni näidatakse GPS-i kõrgust.</string>
     <string name="dashboard_detail_fat_mass">Rasvamass: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s kehakaalust</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s tarbitust</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Kokku</string>
     <string name="dashboard_detail_label_active_calories">Aktiivsed</string>
     <string name="dashboard_detail_label_floors">Korrused</string>
     <string name="dashboard_detail_label_avg_heart_rate">Kesk. pulss</string>
-    <string name="dashboard_detail_label_respiratory_rate">Hingamissag.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Hingam.</string>
+    <string name="dashboard_detail_label_resting_hr">Puhke-SL</string>
+    <string name="dashboard_detail_label_blood_pressure">VR</string>
+    <string name="dashboard_detail_label_blood_glucose">Glükoos</string>
     <string name="dashboard_detail_label_skin_temperature">Nahatemp.</string>
 </resources>

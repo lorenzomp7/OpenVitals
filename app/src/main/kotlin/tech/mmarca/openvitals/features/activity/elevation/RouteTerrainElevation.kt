@@ -15,7 +15,6 @@ import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.tan
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import tech.mmarca.openvitals.core.performance.DispatcherProvider
 import tech.mmarca.openvitals.data.repository.PreferencesRepository
@@ -66,9 +65,34 @@ class RouteTerrainElevation @Inject constructor(
      * drawn; where one leaps away from the other (a bridge, a building, a hole in a model) the
      * one that keeps to the route's run is kept. Either alone still beats the GPS.
      */
-    suspend fun altitudes(points: List<ExerciseRoutePoint>): Pair<RouteElevationSource, List<Double>?> =
+    suspend fun altitudes(points: List<ExerciseRoutePoint>): Pair<RouteElevationSource, List<Double>?> {
+        if (points.isEmpty()) return RouteElevationSource.GPS to null
+        // One read per route, whoever asks: opening the activity again joins the read already
+        // under way instead of starting a second one over the same tiles, and a finished read
+        // is kept, so coming back draws at once. Leaving the screen does not stop the read.
+        val key = routeKey(points)
+        reads[key]?.let { return it.await() }
+        val read = synchronized(reads) {
+            reads.getOrPut(key) { readScope.async { readAltitudes(points) } }
+        }
+        val result = read.await()
+        // A read that fell back to the GPS is not kept: the next opening tries again.
+        if (result.second == null) reads.remove(key, read)
+        synchronized(reads) { while (reads.size > KeptReads) reads.remove(reads.keys.first()) }
+        return result
+    }
+
+    private val readScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + dispatchers.io)
+    private val reads = java.util.Collections.synchronizedMap(LinkedHashMap<String, kotlinx.coroutines.Deferred<Pair<RouteElevationSource, List<Double>?>>>())
+
+    private fun routeKey(points: List<ExerciseRoutePoint>): String {
+        val first = points.first()
+        val last = points.last()
+        return "${points.size}:${first.time}:${first.latitude},${first.longitude}:${last.time}:${last.latitude},${last.longitude}"
+    }
+
+    private suspend fun readAltitudes(points: List<ExerciseRoutePoint>): Pair<RouteElevationSource, List<Double>?> =
         withContext(dispatchers.io) {
-            if (points.isEmpty()) return@withContext RouteElevationSource.GPS to null
             if (preferences.elevationCorrectionEnabled && tiles.hasTiles) {
                 val dem = points.map { tiles.elevationAt(it.latitude, it.longitude) }
                 if (dem.all { it != null }) {
@@ -76,12 +100,16 @@ class RouteTerrainElevation @Inject constructor(
                 }
             }
             val token = MapboxTokenStore.read(context).takeIf { it.isNotBlank() }
-            val (mapbox, terrarium) = coroutineScope {
-                val mapboxRead = async {
-                    token?.let { runCatching { providerHeights(points, TerrainProvider.mapbox(it)) }.getOrNull() }
-                }
-                val terrariumRead = async { runCatching { providerHeights(points, TerrainProvider.Terrarium) }.getOrNull() }
-                mapboxRead.await() to terrariumRead.await()
+            val mapboxRead = readScope.async {
+                token?.let { runCatching { providerHeights(points, TerrainProvider.mapbox(it)) }.getOrNull() }
+            }
+            val terrarium = runCatching { providerHeights(points, TerrainProvider.Terrarium) }.getOrNull()
+            // Terrarium in hand, Mapbox gets a short while more, not as long as it likes: a
+            // Mapbox that does not answer must not hold back a profile that is ready.
+            val mapbox = if (terrarium != null) {
+                kotlinx.coroutines.withTimeoutOrNull(MapboxGraceMillis) { mapboxRead.await() }
+            } else {
+                mapboxRead.await()
             }
             val along = alongTrackMeters(points)
             when {
@@ -109,16 +137,34 @@ class RouteTerrainElevation @Inject constructor(
         // Each tile is read for the few pixels the route needs and let go at once: holding
         // every decoded tile of both models at the same time can need far more memory than
         // a phone gives one app.
-        val corners = HashMap<Pair<Int, Int>, Double>()
-        // One tile after another, as Terrarium was read when it worked: tiles fetched several
-        // at a time left both models on the GPS.
-        for (key in keys) {
-            val bitmap = tile(key, provider) ?: continue
-            try {
-                readCorners(key, zoom, positions, bitmap, provider, corners)
-            } finally {
-                bitmap.recycle()
-            }
+        val corners = ConcurrentHashMap<Pair<Int, Int>, Double>()
+        // A few tiles at a time. Each tile goes to its own temporary file, so no two
+        // downloads ever write the same one (two reads of one route used to, and broke it).
+        val refused = java.util.concurrent.atomic.AtomicInteger()
+        val read = java.util.concurrent.atomic.AtomicInteger()
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(ParallelTiles)
+        try {
+            keys.map { key ->
+                pool.submit(
+                    Runnable {
+                        // A provider that turns away the first tiles it is asked for (a refused
+                        // account, a missing model) is given up rather than asked for every tile.
+                        if (read.get() == 0 && refused.get() >= RefusalsToGiveUp) return@Runnable
+                        when (val outcome = tile(key, provider)) {
+                            is TileOutcome.Read -> try {
+                                readCorners(key, zoom, positions, outcome.bitmap, provider, corners)
+                                read.incrementAndGet()
+                            } finally {
+                                outcome.bitmap.recycle()
+                            }
+                            TileOutcome.Refused -> refused.incrementAndGet()
+                            TileOutcome.Missed -> Unit
+                        }
+                    },
+                )
+            }.forEach { it.get() }
+        } finally {
+            pool.shutdownNow()
         }
         // One tile that will not come is no reason to drop the others: the points on it are
         // filled between their neighbours, as long as most of the route was read.
@@ -165,27 +211,40 @@ class RouteTerrainElevation @Inject constructor(
         }
     }
 
-    private fun tile(key: TileKey, provider: TerrainProvider): Bitmap? {
-        // One retry: a dropped connection is not a reason to draw the drifting GPS.
-        repeat(2) { attempt ->
-            runCatching { fetchTile(key, provider) }.getOrNull()?.let { return it }
-            if (attempt == 0) Thread.sleep(RetryDelayMillis)
-        }
-        return null
+    private sealed interface TileOutcome {
+        class Read(val bitmap: Bitmap) : TileOutcome
+        /** The server answered, and not with the tile (an error code, a refused account). */
+        data object Refused : TileOutcome
+        /** No answer (no connection, a timeout): worth one more try. */
+        data object Missed : TileOutcome
     }
 
-    private fun fetchTile(key: TileKey, provider: TerrainProvider): Bitmap? {
+    private fun tile(key: TileKey, provider: TerrainProvider): TileOutcome {
+        // One retry, for a dropped connection only: a refusal will not change on retrying.
+        repeat(2) { attempt ->
+            val outcome = runCatching { fetchTile(key, provider) }.getOrElse { TileOutcome.Missed }
+            if (outcome !is TileOutcome.Missed) return outcome
+            if (attempt == 0) Thread.sleep(RetryDelayMillis)
+        }
+        return TileOutcome.Missed
+    }
+
+    private fun fetchTile(key: TileKey, provider: TerrainProvider): TileOutcome {
         val file = File(cache, "${provider.cacheName}/${key.z}/${key.x}/${key.y}.png")
         if (!file.isFile) {
             val connection = URL(provider.url(key.z, key.x, key.y)).openConnection() as HttpURLConnection
             try {
                 connection.connectTimeout = TimeoutMillis
                 connection.readTimeout = TimeoutMillis
-                if (connection.responseCode != HttpURLConnection.HTTP_OK) return null
+                if (connection.responseCode != HttpURLConnection.HTTP_OK) return TileOutcome.Refused
                 file.parentFile?.mkdirs()
-                val partial = File(file.path + ".part")
-                connection.inputStream.use { input -> partial.outputStream().use { input.copyTo(it) } }
-                if (!partial.renameTo(file)) return null
+                val partial = File.createTempFile("${key.x}-${key.y}-", ".part", file.parentFile)
+                try {
+                    connection.inputStream.use { input -> partial.outputStream().use { input.copyTo(it) } }
+                    if (!partial.renameTo(file) && !file.isFile) return TileOutcome.Missed
+                } finally {
+                    partial.delete()
+                }
             } finally {
                 connection.disconnect()
             }
@@ -199,8 +258,11 @@ class RouteTerrainElevation @Inject constructor(
                 inPreferredColorSpace = android.graphics.ColorSpace.get(android.graphics.ColorSpace.Named.SRGB)
             },
         )
-        if (bitmap == null) file.delete()
-        return bitmap
+        if (bitmap == null) {
+            file.delete()
+            return TileOutcome.Missed
+        }
+        return TileOutcome.Read(bitmap)
     }
 
     /** A terrain model served as RGB-encoded PNG tiles in the Web Mercator grid. */
@@ -275,6 +337,14 @@ class RouteTerrainElevation @Inject constructor(
         /** A long day's ride crosses a few dozen at the finest zoom; more steps out a zoom. */
         const val MaxTiles = 120
         const val TimeoutMillis = 15_000
+        /** Tiles downloaded at the same time from one provider. */
+        const val ParallelTiles = 4
+        /** Tiles turned away, before any came, that make a provider be given up. */
+        const val RefusalsToGiveUp = 3
+        /** How long Mapbox may still take once the Terrarium profile is ready. */
+        const val MapboxGraceMillis = 5_000L
+        /** Routes whose terrain is kept after reading. */
+        const val KeptReads = 8
         const val RetryDelayMillis = 500L
         /** The share of the route whose own tile must have been read. */
         const val MinCoveredShare = 0.8

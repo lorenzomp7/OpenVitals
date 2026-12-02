@@ -57,7 +57,7 @@ jobs:
           if (( NEXT < 1070400000 )); then NEXT=1070400000; fi
           echo "OPENVITALS_VERSION_CODE=$NEXT" >> "$GITHUB_ENV"
           echo "code=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "OPENVITALS_VERSION_NAME=2.17.31-personal-claude" >> "$GITHUB_ENV"
+          echo "OPENVITALS_VERSION_NAME=2.17.32-personal-claude" >> "$GITHUB_ENV"
       - name: Build the signed personal update
         env:
           OPENVITALS_RELEASE_STORE_FILE: ${{ github.workspace }}/personal/personal.p12
@@ -147,23 +147,23 @@ jobs:
           cat > release-notes.md <<EOF
           Scarica **OpenVitals.apk** dagli allegati e aprilo sul telefono.
 
-          - Saluto all'apertura: il toggle parte vuoto, entra la scritta con lo stesso movimento d'entrata delle onde, esce, e solo dopo entrano le onde, una volta sola.
-          - Altitudine: le tessere del terreno si scaricano di nuovo una alla volta, come quando Terrarium funzionava; la nota sotto il grafico dice solo da dove viene l'altitudine mostrata (Terrarium, Mapbox, entrambi, tile importati o GPS).
-          - Dettaglio attività: prima tutti i grafici (linee, poi zone e pendenze), poi le statistiche e gli elenchi (analisi del percorso, intertempi, giri, record), infine i dettagli della sessione.
-          - Attività del periodo: le sessioni compaiono subito e si possono aprire; distanze, grafici e confronti si aggiungono appena letti.
-          - BMR: dove Health Connect non ha un valore, l'app usa la stima da sesso, anno di nascita, peso e altezza del profilo (in home, Calorie, Corpo e nel calcolo delle calorie totali). La stima non viene scritta in Health Connect.
-          - Toggle in home: valori e righe sotto non vanno più a capo e non finiscono con i puntini; il testo si rimpicciolisce finché entra.
+          - Altitudine: una sola lettura del terreno per attività, anche se la riapri mentre carica (prima ne partiva una nuova ogni volta e si rovinavano a vicenda); il risultato resta pronto per le aperture successive. Le tessere si scaricano quattro alla volta; Mapbox, se rifiuta le prime tessere, viene lasciato perdere e non fa più aspettare Terrarium.
+          - Dettaglio attività: Training effect subito dopo Gradient distribution.
+          - Attività del periodo: finché arrivano i dati compare solo l'elenco delle sessioni; tutto il resto compare insieme sotto, senza spostare niente.
+          - Toggle in home: testo di nuovo leggibile, etichette corte (Obiettivo, FC riposo, PA, Resp.); una riga che non ci sta viene tolta invece di rimpicciolirla o tagliarla; più spazio tra le scritte e l'anello.
+          - Massa magra, ossea e acqua corporea: dove Health Connect non ha un valore, l'app li stima dal peso e dal grasso corporeo (o, senza grasso, da altezza, peso, età e sesso). Non vengono scritti in Health Connect.
+          - Modifica della schermata principale: sotto i toggle restano solo le ultime 3 attività.
 
           Questa versione aggiorna l'installazione personale compatibile di OpenVitals senza disinstallarla. La revisione ha superato la verifica completa (verify) in questa stessa esecuzione; package e firma coincidono con l'APK pubblicato precedente; installazione, aggiornamento, avvio e import screenshot sono verificati su Android 15.
 
-          Versione: **2.17.31-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
+          Versione: **2.17.32-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
           Sorgenti: https://github.com/$GH_REPO/commit/$GITHUB_SHA
           Compilazione e verifica aggiornamento: https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release already exists; keeping the published APK unchanged."
           else
-            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.31 · main_claude" --notes-file release-notes.md --latest
+            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.32 · main_claude" --notes-file release-notes.md --latest
           fi
       - uses: actions/checkout@v5
         with:

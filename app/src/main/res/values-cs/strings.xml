@@ -3897,9 +3897,9 @@
     <string name="settings_backup_failed">Přenos se nezdařil. Zkontrolujte soubor a zkuste to znovu.</string>
     <string name="dashboard_details_title">Podrobnosti</string>
     <string name="dashboard_details_help">Zahrnuje hlavní hodnotu. Další hodnoty se zobrazí, pokud jsou dostupné.</string>
-    <string name="dashboard_cardio_today_points">Dnes: %1$d bodů</string>
-    <string name="dashboard_period_goal">Cíl za období</string>
-    <string name="dashboard_nightly_goal">Průměrný noční cíl</string>
+    <string name="dashboard_cardio_today_points">Dnes: %1$d</string>
+    <string name="dashboard_period_goal">Cíl</string>
+    <string name="dashboard_nightly_goal">Cíl</string>
     <string name="dashboard_detail_goal">Cíl</string>
     <string name="dashboard_weekly_cardio_target">Cíl: %1$d</string>
     <string name="user_profile_view_photo">Zobrazit</string>
@@ -4004,11 +4004,14 @@
     <string name="activity_elevation_source_loading">Načítá se model terénu; do té doby se zobrazuje výška z GPS.</string>
     <string name="dashboard_detail_fat_mass">Tuková hmota: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s tělesné hmotnosti</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s příjmu</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Celkem</string>
     <string name="dashboard_detail_label_active_calories">Aktivní</string>
     <string name="dashboard_detail_label_floors">Patra</string>
     <string name="dashboard_detail_label_avg_heart_rate">Prům. TF</string>
-    <string name="dashboard_detail_label_respiratory_rate">Dech. frekv.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Dech</string>
+    <string name="dashboard_detail_label_resting_hr">Klid. TF</string>
+    <string name="dashboard_detail_label_blood_pressure">TK</string>
+    <string name="dashboard_detail_label_blood_glucose">Glukóza</string>
     <string name="dashboard_detail_label_skin_temperature">Tepl. kůže</string>
 </resources>

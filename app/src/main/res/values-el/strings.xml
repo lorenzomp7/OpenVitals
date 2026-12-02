@@ -496,9 +496,9 @@
     <string name="settings_backup_failed">Η μεταφορά απέτυχε. Ελέγξτε το αρχείο και δοκιμάστε ξανά.</string>
     <string name="dashboard_details_title">Λεπτομέρειες</string>
     <string name="dashboard_details_help">Περιλαμβάνει την κύρια τιμή. Οι πρόσθετες τιμές εμφανίζονται όταν είναι διαθέσιμες.</string>
-    <string name="dashboard_cardio_today_points">Σήμερα: %1$d βαθμοί</string>
-    <string name="dashboard_period_goal">Στόχος περιόδου</string>
-    <string name="dashboard_nightly_goal">Μέσος στόχος ανά νύχτα</string>
+    <string name="dashboard_cardio_today_points">Σήμερα: %1$d</string>
+    <string name="dashboard_period_goal">Στόχος</string>
+    <string name="dashboard_nightly_goal">Στόχος</string>
     <string name="dashboard_detail_goal">Στόχος</string>
     <string name="dashboard_weekly_cardio_target">Στόχος: %1$d</string>
     <string name="user_profile_view_photo">Προβολή</string>
@@ -603,11 +603,14 @@
     <string name="activity_elevation_source_loading">Φόρτωση του μοντέλου εδάφους· μέχρι τότε εμφανίζεται το υψόμετρο GPS.</string>
     <string name="dashboard_detail_fat_mass">Λιπώδης μάζα: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s του σωματικού βάρους</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s της πρόσληψης</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">Σύνολο</string>
     <string name="dashboard_detail_label_active_calories">Ενεργές</string>
     <string name="dashboard_detail_label_floors">Όροφοι</string>
     <string name="dashboard_detail_label_avg_heart_rate">Μέσοι παλμοί</string>
-    <string name="dashboard_detail_label_respiratory_rate">Ρυθμ. αναπν.</string>
+    <string name="dashboard_detail_label_respiratory_rate">Αναπν.</string>
+    <string name="dashboard_detail_label_resting_hr">Καρδ. ηρεμίας</string>
+    <string name="dashboard_detail_label_blood_pressure">ΑΠ</string>
+    <string name="dashboard_detail_label_blood_glucose">Γλυκόζη</string>
     <string name="dashboard_detail_label_skin_temperature">Θερμ. δέρματος</string>
 </resources>

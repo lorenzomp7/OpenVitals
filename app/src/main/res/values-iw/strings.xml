@@ -147,9 +147,9 @@
     <string name="settings_backup_failed">העברת ההגדרות נכשלה. יש לבדוק את הקובץ ולנסות שוב.</string>
     <string name="dashboard_details_title">פרטים</string>
     <string name="dashboard_details_help">כולל את הערך הראשי. ערכים נוספים מוצגים כאשר הם זמינים.</string>
-    <string name="dashboard_cardio_today_points">היום: %1$d נקודות</string>
-    <string name="dashboard_period_goal">יעד לתקופה</string>
-    <string name="dashboard_nightly_goal">יעד ממוצע ללילה</string>
+    <string name="dashboard_cardio_today_points">היום: %1$d</string>
+    <string name="dashboard_period_goal">יעד</string>
+    <string name="dashboard_nightly_goal">יעד</string>
     <string name="dashboard_detail_goal">יעד</string>
     <string name="dashboard_weekly_cardio_target">יעד: %1$d</string>
     <string name="user_profile_view_photo">הצגה</string>
@@ -254,11 +254,14 @@
     <string name="activity_elevation_source_loading">מודל השטח נטען; עד אז מוצג גובה ה-GPS.</string>
     <string name="dashboard_detail_fat_mass">מסת שומן: %1$s</string>
     <string name="dashboard_detail_share_of_weight">%1$s ממשקל הגוף</string>
-    <string name="dashboard_detail_macro_energy">%1$s, %2$s מהצריכה</string>
+    <string name="dashboard_detail_macro_energy">%1$s · %2$s</string>
     <string name="dashboard_detail_label_total_calories">סה״כ</string>
     <string name="dashboard_detail_label_active_calories">פעילות</string>
     <string name="dashboard_detail_label_floors">קומות</string>
     <string name="dashboard_detail_label_avg_heart_rate">דופק ממוצע</string>
-    <string name="dashboard_detail_label_respiratory_rate">קצב נשימה</string>
+    <string name="dashboard_detail_label_respiratory_rate">נשימה</string>
+    <string name="dashboard_detail_label_resting_hr">דופק מנוחה</string>
+    <string name="dashboard_detail_label_blood_pressure">לחץ דם</string>
+    <string name="dashboard_detail_label_blood_glucose">סוכר</string>
     <string name="dashboard_detail_label_skin_temperature">טמפ׳ עור</string>
 </resources>

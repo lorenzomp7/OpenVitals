@@ -330,7 +330,9 @@ internal fun DashboardContent(
                         // The selected day first, then back through the days before it.
                         val ofDay = dashboardActivitiesForDay(data)
                         val shown = ofDay.map { it.id }.toSet()
-                        ofDay + earlierWorkouts.filterNot { it.id in shown }
+                        val all = ofDay + earlierWorkouts.filterNot { it.id in shown }
+                        // Arranging the tiles needs no year of sessions under them: the latest few.
+                        if (isEditingDashboard) all.take(EditingWorkoutCount) else all
                     },
                     isLoading = awaitingSelectedDay,
                     zone = zone,
@@ -342,7 +344,7 @@ internal fun DashboardContent(
                     onRequestDeleteActivity = { workout -> activityPendingDelete = workout },
                 )
 
-                if (historyState != null && !awaitingSelectedDay) {
+                if (historyState != null && !awaitingSelectedDay && !isEditingDashboard) {
                     item(key = "activity_history_control") {
                         DashboardWorkoutHistoryControl(historyState, onLoadMoreWorkouts)
                     }
@@ -364,3 +366,6 @@ internal fun DashboardContent(
         }
     }
 }
+
+/** The sessions left under the tiles while they are being arranged. */
+private const val EditingWorkoutCount = 3

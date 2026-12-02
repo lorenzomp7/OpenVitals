@@ -171,12 +171,10 @@ internal fun MetricStatCard(
                         minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                     )
                     if (message == null && subtitle != null) {
-                        AutoResizeText(
+                        FitOrHideText(
                             text = subtitle,
                             style = MaterialTheme.typography.labelSmall,
                             color = subtitleColor,
-                            maxLines = 1,
-                            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                         )
                     }
                 }

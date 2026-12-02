@@ -52,6 +52,8 @@ import kotlinx.coroutines.withContext
 @Immutable
 data class ActivitiesUiState(
     val isLoading: Boolean = true,
+    /** Only the period's sessions are in yet: the list is drawn, nothing under it. */
+    val sessionsOnly: Boolean = false,
     val selectedRange: TimeRange = TimeRange.WEEK,
     val selectedDate: LocalDate = LocalDate.now(),
     val activityWeekMode: ActivityWeekMode = ActivityWeekMode.MONDAY_TO_SUNDAY,
@@ -341,6 +343,7 @@ class ActivitiesViewModel @Inject constructor(
         )
         _uiState.value = _uiState.value.copy(isLoading = false, selectedDate = date)
             .withLoadedResult(firstLook, _uiState.value.selectedActivityType)
+            .copy(sessionsOnly = true)
     }
 
     private fun ActivitiesUiState.withLoadedResult(
@@ -349,6 +352,7 @@ class ActivitiesViewModel @Inject constructor(
     ): ActivitiesUiState {
         val filtered = result.filteredBy(selectedActivityType)
         return copy(
+            sessionsOnly = false,
             selectedActivityType = selectedActivityType,
             availableActivityTypes = result.availableActivityTypes(),
             workouts = filtered.workouts,

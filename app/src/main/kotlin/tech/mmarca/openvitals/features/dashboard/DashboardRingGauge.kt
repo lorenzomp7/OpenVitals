@@ -75,18 +75,21 @@ internal fun ringLineTops(heights: List<Float>): List<Float> {
 }
 
 /** Room left between the text and the inner edge of the ring's track. */
-private val RingTextMargin: Dp = 4.dp
+private val RingTextMargin: Dp = 12.dp
 
 /**
- * The smallest a toggle's text may shrink to. Low on purpose: a line in a toggle never wraps
- * and never ends in an ellipsis, it gets smaller instead.
+ * The smallest a toggle's text may shrink to and still be read. A line that does not fit
+ * even then is left out: a line in a toggle never wraps and never ends in an ellipsis.
  */
-internal val ToggleTextFloor: TextUnit = 6.sp
+internal val ToggleTextFloor: TextUnit = 11.sp
+
+/** The smallest the reading itself may shrink to. */
+private val ToggleValueFloor: TextUnit = 16.sp
 
 private const val SizeStepSp = 0.5f
 private const val FitSparePx = 2f
 
-/** Under this a detail is hard to read: it goes on two lines instead of shrinking further. */
+/** Under this a detail is hard to read: it is left out instead of shrinking further. */
 private val DetailMinSize: TextUnit = ToggleTextFloor
 
 private class RingLine(
@@ -105,7 +108,8 @@ private class RingLineLayout(val size: TextUnit, val top: Float, val width: Int,
  * A four-space tile's ring: the reading and the [details] inside it, the title under its
  * open bottom across the tile's width. Each line inside is as wide as the ring is at its
  * height, and the details share one size, the largest at which all of them fit. Every line
- * stays on one line and whole: it shrinks rather than wrapping or ending in an ellipsis.
+ * stays on one line, whole and readable: a detail that would have to shrink below
+ * [ToggleTextFloor] is left out rather than wrapped, cut or ended in an ellipsis.
  */
 @Composable
 internal fun DashboardRingGauge(
@@ -127,7 +131,7 @@ internal fun DashboardRingGauge(
                 ring.value,
                 typography.headlineMedium.copy(color = valueColor, fontWeight = FontWeight.Bold),
                 typography.headlineMedium.fontSize,
-                ToggleTextFloor,
+                ToggleValueFloor,
                 shared = false,
             ),
         )
@@ -160,13 +164,13 @@ internal fun DashboardRingGauge(
         val geometry = dashboardRingGeometry(width.toFloat(), height.toFloat(), strokePx, labelHeight)
         val hole = geometry.radius - strokePx / 2f - RingTextMargin.toPx()
         if (hole <= 0f) return@SubcomposeLayout layout(width, height) {}
-        val laid = layoutRingLines(measurer, inside, hole)
+        val (kept, laid) = keepFittingLines(measurer, inside, hole)
         val titleSize = fitSize(measurer, title, width.toFloat())
         val titlePlaceable = subcompose("title") {
             RingText(title, titleSize, wraps = false)
         }.first().measure(Constraints(maxWidth = width))
         val placeables = subcompose("inside") {
-            inside.forEachIndexed { index, line -> RingText(line, laid[index].size, laid[index].wraps) }
+            kept.forEachIndexed { index, line -> RingText(line, laid[index].size, laid[index].wraps) }
         }.mapIndexed { index, measurable ->
             measurable.measure(Constraints(maxWidth = laid.getOrNull(index)?.width ?: width))
         }
@@ -196,6 +200,21 @@ private fun RingText(line: RingLine, size: TextUnit, wraps: Boolean) {
         softWrap = wraps,
         overflow = TextOverflow.Clip,
     )
+}
+
+/**
+ * The lines laid out, less the details that would not fit at their smallest readable size:
+ * the last such detail goes first, then the rest are laid out again with the room it left.
+ */
+private fun keepFittingLines(measurer: TextMeasurer, lines: List<RingLine>, hole: Float): Pair<List<RingLine>, List<RingLineLayout>> {
+    var kept = lines
+    while (true) {
+        val laid = layoutRingLines(measurer, kept, hole)
+        val misfit = kept.indices.lastOrNull { index ->
+            kept[index].shared && measureLine(measurer, kept[index], laid[index].size).size.width > laid[index].width - FitSparePx
+        } ?: return kept to laid
+        kept = kept.filterIndexed { index, _ -> index != misfit }
+    }
 }
 
 private fun layoutRingLines(measurer: TextMeasurer, lines: List<RingLine>, hole: Float): List<RingLineLayout> {
