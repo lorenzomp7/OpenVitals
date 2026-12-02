@@ -35,7 +35,8 @@ class MapboxAccountCardTest {
             }
         }
         val signIn = context.getString(R.string.mapbox_sign_in)
-        val remove = context.getString(R.string.action_remove)
+        // Connected, the card offers "touch to disconnect" in place of a remove button.
+        val remove = context.getString(R.string.settings_online_maps_touch_to_disconnect)
         composeRule.waitUntil(10_000) { composeRule.onAllNodes(hasText(signIn)).fetchSemanticsNodes().isNotEmpty() }
         composeRule.onNodeWithText(signIn).assertIsDisplayed()
         MapboxTokenStore.save(context, "pk.fixture.signature")

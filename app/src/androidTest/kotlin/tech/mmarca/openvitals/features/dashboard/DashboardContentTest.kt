@@ -13,6 +13,9 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -55,10 +58,23 @@ class DashboardContentTest {
     @Test
     fun editModeEntersAndExitsWithoutLosingTheGrid() {
         var editToggles = 0
-        var editing = false
+        var editing by mutableStateOf(false)
+        // The header's toggle keeps moving: the clock is advanced by hand, not waited on.
+        composeRule.mainClock.autoAdvance = false
         composeRule.setContent {
             OpenVitalsTheme {
                 val data = dashboardFixtureData()
+                // The edit button lives in the header above the content, as on the screen.
+                androidx.compose.foundation.layout.Column {
+                DashboardHeader(
+                    timeline = tech.mmarca.openvitals.ui.components.rememberFluidBrandTimeline(),
+                    photo = null,
+                    onOpenProfile = {},
+                    onOpenAchievements = {},
+                    onOpenSettings = {},
+                    isEditingDashboard = editing,
+                    onToggleDashboardEdit = { editToggles++ },
+                )
                 DashboardContent(
                     data = data,
                     display = DashboardPresentationMapper.build(
@@ -88,12 +104,14 @@ class DashboardContentTest {
                     onStartActivity = {},
                     onToggleDashboardEdit = { editToggles++ },
                 )
+                }
             }
         }
 
+        composeRule.mainClock.advanceTimeBy(64L)
         composeRule.onNodeWithContentDescription("Edit summary").performClick()
         composeRule.runOnIdle { editing = true }
-        composeRule.waitForIdle()
+        composeRule.mainClock.advanceTimeBy(500L)
 
         assertEquals(1, editToggles)
         // The grid survives the mode change.
