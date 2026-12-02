@@ -432,7 +432,7 @@ class BodyRepositoryImpl @Inject constructor(
         start: LocalDate,
         end: LocalDate,
         granted: Set<String>,
-    ): List<Pair<java.time.Instant, tech.mmarca.openvitals.domain.insights.BodyCompositionEstimate>> {
+    ): List<Pair<java.time.Instant, tech.mmarca.openvitals.domain.insights.LeanBoneWaterEstimate>> {
         val weighings = loadWeightEntries(start, end, granted)
         if (weighings.isEmpty()) return emptyList()
         val fats = loadBodyFatEntries(start, end, granted).sortedBy { it.time }

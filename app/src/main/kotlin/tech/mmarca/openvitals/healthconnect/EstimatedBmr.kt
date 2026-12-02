@@ -3,7 +3,7 @@ package tech.mmarca.openvitals.healthconnect
 import java.time.LocalDate
 import java.time.ZoneId
 import tech.mmarca.openvitals.domain.insights.basalMetabolicRateKcal
-import tech.mmarca.openvitals.domain.insights.estimateBodyComposition
+import tech.mmarca.openvitals.domain.insights.estimateLeanBoneWater
 import tech.mmarca.openvitals.domain.model.BmrEntry
 import tech.mmarca.openvitals.domain.preferences.BodyProfile
 
@@ -35,7 +35,7 @@ object EstimatedBmr {
      * profile's) and [bodyFatPercent] when known, else the profile's height, age and sex.
      */
     fun bodyComposition(weightKg: Double?, bodyFatPercent: Double?) =
-        estimateBodyComposition(weightKg, bodyFatPercent, profile)
+        estimateLeanBoneWater(weightKg, bodyFatPercent, profile)
 
     /** One estimated entry a day from [start] to [end] (not past today), noon local time. */
     fun dailyEntries(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<BmrEntry> =
