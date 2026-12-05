@@ -574,12 +574,13 @@ class DashboardViewModelTest {
         dashboardViewModel(loader, prefs)
 
         // Dispatch order is the only priority signal: the pass asked for first fills in first.
+        // A quoted reading that shares its tile's records rides in that tile's pass.
         val first = listOf(
-            setOf(DashboardMetric.SLEEP),
+            setOf(DashboardMetric.SLEEP, DashboardMetric.HRV),
             setOf(DashboardMetric.STEPS),
             setOf(DashboardMetric.HYDRATION),
             setOf(DashboardMetric.DISTANCE),
-            setOf(DashboardMetric.WEIGHT),
+            setOf(DashboardMetric.WEIGHT, DashboardMetric.BODY_FAT, DashboardMetric.BMI),
             // Then the toggle's goals the tiles did not already ask for.
             setOf(DashboardMetric.ACTIVE_CALORIES),
             setOf(DashboardMetric.WORKOUT),
@@ -623,16 +624,16 @@ class DashboardViewModelTest {
                 setOf(DashboardMetric.CALORIES_OUT),
                 setOf(DashboardMetric.ACTIVE_CALORIES),
                 setOf(DashboardMetric.FLOORS),
-                setOf(DashboardMetric.SLEEP),
+                setOf(DashboardMetric.SLEEP, DashboardMetric.HRV),
                 setOf(DashboardMetric.HYDRATION),
-                setOf(DashboardMetric.WEIGHT),
+                setOf(DashboardMetric.WEIGHT, DashboardMetric.BODY_FAT, DashboardMetric.BMI),
                 setOf(DashboardMetric.AVG_HEART_RATE),
                 // The toggle's workout, which no tile here asked for.
                 setOf(DashboardMetric.WORKOUT),
             )
         assertEquals(placedPasses, queries.map { it.visibleMetrics }.take(placedPasses.size))
-        // Then one pass for each reading a detail quotes that no tile here asked for.
-        assertTrue(queries.drop(placedPasses.size).all { it.visibleMetrics.size == 1 })
+        // Then the readings the details quote that no pass above already read.
+        assertTrue(queries.drop(placedPasses.size).none { query -> query.visibleMetrics.any { it in placedPasses.flatten() } })
         assertEquals(
             listOf(setOf(DashboardMetric.WEEKLY_CARDIO_LOAD)),
             queries.filter { it.includeWeeklyTrainingSignals }.map { it.visibleMetrics },
