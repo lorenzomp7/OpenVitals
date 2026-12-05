@@ -5,10 +5,18 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      emulator:
+        description: Run the emulator suite as well, whatever the event.
+        type: boolean
+        default: false
 permissions:
   contents: read
+# The workflow's name keeps a release's own verification apart from the push run on the
+# same branch: in a called workflow github.workflow is the caller's, so the two no longer
+# share a group and neither cancels the other. A newer push still cancels the older run.
 concurrency:
-  group: verify-${{ github.head_ref || github.ref_name }}
+  group: verify-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 defaults:
   run:
@@ -45,7 +53,7 @@ jobs:
             domain/build/reports/tests/
   emulator:
     # Verify the consolidated personal branch on a device as well as in unit tests.
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'main_claude' || startsWith(github.head_ref, 'modifica_') || contains(github.event.head_commit.message, '[shots]')
+    if: inputs.emulator || github.event_name == 'workflow_dispatch' || github.head_ref == 'main_claude' || startsWith(github.head_ref, 'modifica_') || contains(github.event.head_commit.message, '[shots]')
     needs: app-test
     runs-on: ubuntu-26.04
     timeout-minutes: 20
