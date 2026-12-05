@@ -58,7 +58,7 @@ jobs:
           if (( NEXT < 1070400000 )); then NEXT=1070400000; fi
           echo "OPENVITALS_VERSION_CODE=$NEXT" >> "$GITHUB_ENV"
           echo "code=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "OPENVITALS_VERSION_NAME=2.17.32-personal-claude" >> "$GITHUB_ENV"
+          echo "OPENVITALS_VERSION_NAME=2.17.33-personal-claude" >> "$GITHUB_ENV"
       - name: Build the signed personal update
         env:
           OPENVITALS_RELEASE_STORE_FILE: ${{ github.workspace }}/personal/personal.p12
@@ -148,23 +148,21 @@ jobs:
           cat > release-notes.md <<EOF
           Scarica **OpenVitals.apk** dagli allegati e aprilo sul telefono.
 
-          - Altitudine: una sola lettura del terreno per attività, anche se la riapri mentre carica (prima ne partiva una nuova ogni volta e si rovinavano a vicenda); il risultato resta pronto per le aperture successive. Le tessere si scaricano quattro alla volta; Mapbox, se rifiuta le prime tessere, viene lasciato perdere e non fa più aspettare Terrarium.
-          - Dettaglio attività: Training effect subito dopo Gradient distribution.
-          - Attività del periodo: finché arrivano i dati compare solo l'elenco delle sessioni; tutto il resto compare insieme sotto, senza spostare niente.
-          - Toggle in home: testo di nuovo leggibile, etichette corte (Obiettivo, FC riposo, PA, Resp.); una riga che non ci sta viene tolta invece di rimpicciolirla o tagliarla; più spazio tra le scritte e l'anello.
-          - Massa magra, ossea e acqua corporea: dove Health Connect non ha un valore, l'app li stima dal peso e dal grasso corporeo (o, senza grasso, da altezza, peso, età e sesso). Non vengono scritti in Health Connect.
-          - Modifica della schermata principale: sotto i toggle restano solo le ultime 3 attività.
+          - Anelli in home: il nome sotto l'anello (Steps, Sleep, Weekly cardio…) è più in basso, staccato dalle due estremità dell'anello; dentro l'anello c'è di nuovo più spazio per le scritte.
+          - Dettagli dei toggle: un toggle impostato a 3 valori ne mostra davvero 3 (la lettura e due righe). Se una riga non ci sta, al suo posto va la successiva invece di lasciare il vuoto; le letture citate nei dettagli (distanza, calorie attive, massa magra, peso…) vengono lette anche se il loro toggle non è in home. Vale anche per i toggle da due spazi, che prima mostravano una sola riga.
+          - Scritte come "Tap to browse" (Medical records) non perdono più l'ultima lettera: si rimpiccioliscono quanto serve per stare intere nell'anello.
+          - Weekly cardio con periodo settimana, mese o anno: il numero è il totale dei punti del periodo, l'obiettivo è quello settimanale per le settimane del periodo (circa 4,3 per un mese); niente più riga "Today".
 
           Questa versione aggiorna l'installazione personale compatibile di OpenVitals senza disinstallarla. La revisione ha superato la verifica completa (verify) in questa stessa esecuzione; package e firma coincidono con l'APK pubblicato precedente; installazione, aggiornamento, avvio e import screenshot sono verificati su Android 15.
 
-          Versione: **2.17.32-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
+          Versione: **2.17.33-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
           Sorgenti: https://github.com/$GH_REPO/commit/$GITHUB_SHA
           Compilazione e verifica aggiornamento: https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release already exists; keeping the published APK unchanged."
           else
-            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.32 · main_claude" --notes-file release-notes.md --latest
+            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.33 · main_claude" --notes-file release-notes.md --latest
           fi
       - uses: actions/checkout@v5
         with:

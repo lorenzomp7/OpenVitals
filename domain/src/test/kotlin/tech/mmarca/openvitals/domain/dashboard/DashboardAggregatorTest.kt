@@ -102,4 +102,11 @@ class DashboardAggregatorTest {
         // 120 over 3 days paces to 280 for the week: the ratio stays near daysElapsed/7.
         assertEquals(DashboardWeeklyCardioLoadTargetSource.CURRENT_PACE, target?.source)
     }
+
+    @Test fun `a month's cardio goal is the weekly goal for each of its weeks`() {
+        assertEquals(105, DashboardAggregator.periodCardioTarget(weeklyTarget = 105, days = 7))
+        // 30 days hold 4.3 weeks: 105 × 30 / 7 = 450.
+        assertEquals(450, DashboardAggregator.periodCardioTarget(weeklyTarget = 105, days = 30))
+        assertEquals(420, DashboardAggregator.periodCardioTarget(weeklyTarget = 105, days = 28))
+    }
 }

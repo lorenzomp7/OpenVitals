@@ -38,6 +38,19 @@ class DashboardPeriodLoaderTest {
         coVerify(exactly = 0) { hc.readDailySteps(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
+    @Test fun `the cardio load adds up the selected period, not the week of its last day`() = runTest {
+        val wanted = setOf(DashboardMetric.WEEKLY_CARDIO_LOAD)
+        val granted = wanted.flatMap { MetricReadPermissions.forMetric(it, false) }.toSet()
+        every { hc.managedPermissions } returns granted
+        val month = DatePeriod(LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30))
+        var snapshotQuery: DashboardQuery? = null
+        DashboardPeriodLoader(hc).load(
+            DashboardQuery(date = month.start, period = month, visibleMetrics = wanted), granted,
+        ) { query -> snapshotQuery = query; DashboardData(date = query.date) }
+        assertEquals(month, snapshotQuery?.cardioPeriod)
+        assertNull(snapshotQuery?.period)
+    }
+
     @Test fun `missing permission is reported without reading the range`() = runTest {
         val wanted = setOf(DashboardMetric.STEPS)
         val permission = MetricReadPermissions.forMetric(DashboardMetric.STEPS, false)

@@ -67,7 +67,8 @@ internal fun dashboardWidgetDetails(
         // The ring already says 438; the line under it says what it runs to, not "438 of 470".
         DashboardWidgetId.WEEKLY_CARDIO_LOAD, DashboardWidgetId.CARDIO_LOAD -> model.weeklyCardioLoad?.let { load ->
             add(stringResource(R.string.dashboard_weekly_cardio_target, load.targetScore))
-            add(stringResource(R.string.dashboard_cardio_today_points, load.todayScore))
+            // A week, a month or a year has no "today": the ring holds the period's points.
+            if (!display.isPeriod) add(stringResource(R.string.dashboard_cardio_today_points, load.todayScore))
         }
         DashboardWidgetId.CYCLE -> (model.cycle as? CycleWidgetDisplay.RecordedDay)?.let { recorded ->
             add(cycleSecondaryLineText(recorded.secondary, DateTimeFormatterProvider().mediumDate()))
@@ -146,6 +147,19 @@ internal fun dashboardRelatedWidgetIds(id: DashboardWidgetId): List<DashboardWid
         W.OPENWATCH -> listOf(W.STEPS, W.RESTING_HEART_RATE, W.AVG_HEART_RATE)
         W.WORKOUT -> emptyList()
     }
+
+/**
+ * The readings the [placed] tiles' details quote, read even when their own tiles are not
+ * placed: the first few of each tile's related readings, enough for a tile set to three
+ * values to fill its lines on most days. Only plain Health Connect readings: a related
+ * tile with its own pipeline (body energy, the watch) is not loaded for one line.
+ */
+internal fun dashboardDetailReads(placed: List<DashboardWidgetId>): List<DashboardWidgetId> =
+    placed.flatMap { id ->
+        dashboardRelatedWidgetIds(id).filter { it.toDashboardMetricOrNull() != null }.take(RelatedReadsPerTile)
+    }.distinct()
+
+private const val RelatedReadsPerTile = 3
 
 /** Short for the table above. */
 private typealias W = DashboardWidgetId

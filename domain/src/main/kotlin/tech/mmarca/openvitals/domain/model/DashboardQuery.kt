@@ -12,6 +12,8 @@ data class DashboardQuery(
     val includeHistoricalBaselines: Boolean = true,
     val includeWeeklyTrainingSignals: Boolean = true,
     val period: tech.mmarca.openvitals.core.period.DatePeriod? = null,
+    /** The days the cardio load adds up; null is the week of [date]. */
+    val cardioPeriod: tech.mmarca.openvitals.core.period.DatePeriod? = null,
 )
 
 enum class DashboardMetric {

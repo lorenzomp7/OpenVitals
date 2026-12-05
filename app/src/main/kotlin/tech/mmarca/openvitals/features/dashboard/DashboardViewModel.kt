@@ -699,8 +699,9 @@ class DashboardViewModel @Inject constructor(
         rebuildDisplay()
     }
 
-    /** The placed tiles and, after them, the toggle's goals: what a load reads. */
-    private fun loadedDashboardWidgets() = (_uiState.value.dashboardWidgets + DayGoalWidgets).distinct()
+    /** The placed tiles, the toggle's goals, then the readings the tiles' details quote: what a load reads. */
+    private fun loadedDashboardWidgets() = _uiState.value.dashboardWidgets.let { placed ->
+        (placed + DayGoalWidgets + dashboardDetailReads(placed)).distinct() }
 
     fun toggleDashboardEdit() {
         if (_uiState.value.isEditingDashboard) return

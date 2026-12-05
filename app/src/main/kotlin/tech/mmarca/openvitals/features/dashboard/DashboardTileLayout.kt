@@ -267,13 +267,14 @@ internal fun DashboardSizedTile(spec: DashboardWidgetSpec, size: DashboardTileSi
     if (ring == null) { spec.content(Modifier.fillMaxSize()); return }
     when (size) {
         DashboardTileSize.SMALL -> DashboardSmallTile(ring)
+        // The reading is the first value; the details fill the rest from every candidate that fits.
         DashboardTileSize.MEDIUM -> MetricStatCard(
             title = ring.title, value = DisplayValue(ring.value, ""), icon = ring.icon,
             accentColor = ring.accentColor, modifier = Modifier.fillMaxSize(),
-            trailing = spec.trailing,
-            subtitle = spec.details.take(dashboardDetailCount(size, spec.detailCount) - 1).joinToString("\n").ifBlank { null }, onClick = ring.onClick,
+            trailing = spec.trailing, details = spec.details,
+            detailCount = dashboardDetailCount(size, spec.detailCount) - 1, onClick = ring.onClick,
         )
-        DashboardTileSize.LARGE -> DashboardLargeTile(ring, spec.details.take(dashboardDetailCount(size, spec.detailCount) - 1))
+        DashboardTileSize.LARGE -> DashboardLargeTile(ring, spec.details, dashboardDetailCount(size, spec.detailCount) - 1)
     }
 }
 
@@ -316,7 +317,7 @@ private fun DashboardSmallTile(ring: DashboardHeroRing) {
 
 /** Four spaces: the number inside its ring, for a widget that has no ring drawing of its own. */
 @Composable
-private fun DashboardLargeTile(ring: DashboardHeroRing, details: List<String>) {
+private fun DashboardLargeTile(ring: DashboardHeroRing, details: List<String>, detailCount: Int) {
     val colors = dashboardTileColors(ring.accentColor)
     OpenVitalsCard(
         modifier = Modifier.fillMaxSize(),
@@ -327,6 +328,7 @@ private fun DashboardLargeTile(ring: DashboardHeroRing, details: List<String>) {
         DashboardRingGauge(
             ring = ring,
             details = details,
+            detailCount = detailCount,
             trackColor = colors.ringTrack,
             ringColor = colors.ring,
             labelColor = colors.icon,

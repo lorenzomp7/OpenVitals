@@ -73,6 +73,10 @@ object DashboardAggregator {
         )
     }
 
+    /** The cardio goal for [days] days: the weekly goal for each week they hold, so a month is about 4.3 weeks. */
+    fun periodCardioTarget(weeklyTarget: Int, days: Int): Int =
+        if (days == 7) weeklyTarget else (weeklyTarget * days / 7.0).roundCardioTarget()
+
     fun List<CardioLoadEstimate>.weeklyCardioConfidence(): CardioLoadConfidence {
         val tracked = filter { it.score > 0 && it.confidence != CardioLoadConfidence.NO_DATA }
         return when {

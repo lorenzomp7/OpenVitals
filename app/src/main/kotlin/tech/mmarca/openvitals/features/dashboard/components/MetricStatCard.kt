@@ -97,6 +97,9 @@ internal fun MetricStatCard(
     message: String? = null,
     subtitle: String? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    /** Lines under the reading, most telling first: the first [detailCount] that fit are drawn. */
+    details: List<String> = emptyList(),
+    detailCount: Int = 0,
     showTitle: Boolean = true,
     progressFraction: Float? = null,
     /** Optional action pinned to the tile's trailing edge (the watch's sync). */
@@ -170,9 +173,12 @@ internal fun MetricStatCard(
                         maxLines = 1,
                         minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
                     )
-                    if (message == null && subtitle != null) {
-                        FitOrHideText(
-                            text = subtitle,
+                    if (message == null) {
+                        // Each line on its own: a hidden line makes room for the next candidate.
+                        val lines = details.ifEmpty { subtitle?.lines().orEmpty() }
+                        FitOrHideLines(
+                            candidates = lines,
+                            count = if (details.isEmpty()) lines.size else detailCount,
                             style = MaterialTheme.typography.labelSmall,
                             color = subtitleColor,
                         )
