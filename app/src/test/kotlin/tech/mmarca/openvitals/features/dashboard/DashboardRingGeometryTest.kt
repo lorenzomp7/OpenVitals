@@ -42,6 +42,23 @@ class DashboardRingGeometryTest {
         assertEquals(75f, geometry.radius, 0.01f)
     }
 
+    @Test fun `the title sits clear of the ring's ends`() {
+        val stroke = 10f
+        val label = 20f
+        val gap = 8f
+        val geometry = dashboardRingGeometry(width = 160f, height = 200f, stroke = stroke, labelHeight = label, labelGap = gap)
+        val endsBottom = geometry.centerY + geometry.radius * sin45 + stroke / 2f
+        assertEquals(endsBottom + gap, geometry.labelTop, 0.01f)
+        val drawnTop = geometry.centerY - geometry.radius - stroke / 2f
+        assertEquals(200f - (geometry.labelTop + label), drawnTop, 0.01f)
+    }
+
+    @Test fun `a tile too short for the gap makes the ring smaller, not the gap`() {
+        val geometry = dashboardRingGeometry(width = 160f, height = 160f, stroke = 10f, labelHeight = 20f, labelGap = 8f)
+        assertEquals((160f - 10f - 28f) / (1f + sin45), geometry.radius, 0.01f)
+        assertTrue(geometry.labelTop + 20f <= 160.01f)
+    }
+
     @Test fun `a tall title band shrinks the ring to keep it inside the tile`() {
         val geometry = dashboardRingGeometry(width = 160f, height = 160f, stroke = 10f, labelHeight = 40f)
         assertEquals((160f - 10f - 40f) / (1f + sin45), geometry.radius, 0.01f)

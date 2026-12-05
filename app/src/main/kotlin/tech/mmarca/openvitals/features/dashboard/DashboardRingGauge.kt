@@ -34,7 +34,7 @@ private const val RingOpening = 0.70710677f
 
 /**
  * Where a 270° ring is drawn in its tile, and how big. The title goes in the band under
- * the ring's open bottom, from [labelTop] down.
+ * the ring's open bottom, from [labelTop] down, clear of the ring's two ends.
  */
 internal data class DashboardRingGeometry(val centerX: Float, val centerY: Float, val radius: Float, val labelTop: Float)
 
@@ -44,16 +44,23 @@ internal data class DashboardRingGeometry(val centerX: Float, val centerY: Float
  * the full circle left it high in its tile with an empty band below, which now holds the
  * title at the tile's full width.
  */
-internal fun dashboardRingGeometry(width: Float, height: Float, stroke: Float, labelHeight: Float = 0f): DashboardRingGeometry {
-    val radius = min((width - stroke) / 2f, (height - stroke - labelHeight) / (1f + RingOpening)).coerceAtLeast(0f)
-    val drawnHeight = radius * (1f + RingOpening) + stroke + labelHeight
+internal fun dashboardRingGeometry(
+    width: Float,
+    height: Float,
+    stroke: Float,
+    labelHeight: Float = 0f,
+    labelGap: Float = 0f,
+): DashboardRingGeometry {
+    val band = if (labelHeight > 0f) labelHeight + labelGap else 0f
+    val radius = min((width - stroke) / 2f, (height - stroke - band) / (1f + RingOpening)).coerceAtLeast(0f)
+    val drawnHeight = radius * (1f + RingOpening) + stroke + band
     val top = (height - drawnHeight) / 2f
     val centerY = top + stroke / 2f + radius
     return DashboardRingGeometry(
         centerX = width / 2f,
         centerY = centerY,
         radius = radius,
-        labelTop = centerY + radius * RingOpening + stroke / 2f,
+        labelTop = centerY + radius * RingOpening + stroke / 2f + if (labelHeight > 0f) labelGap else 0f,
     )
 }
 
@@ -75,7 +82,10 @@ internal fun ringLineTops(heights: List<Float>): List<Float> {
 }
 
 /** Room left between the text and the inner edge of the ring's track. */
-private val RingTextMargin: Dp = 12.dp
+private val RingTextMargin: Dp = 4.dp
+
+/** Room between the bottom of the ring's two ends and the title under them. */
+private val RingTitleGap: Dp = 8.dp
 
 /**
  * The smallest a toggle's text may shrink to and still be read. A line that does not fit
@@ -83,8 +93,8 @@ private val RingTextMargin: Dp = 12.dp
  */
 internal val ToggleTextFloor: TextUnit = 11.sp
 
-/** The smallest the reading itself may shrink to. */
-private val ToggleValueFloor: TextUnit = 16.sp
+/** The smallest the reading itself may shrink to: a word such as "Tap to browse" shrinks rather than lose a letter. */
+private val ToggleValueFloor: TextUnit = 12.sp
 
 private const val SizeStepSp = 0.5f
 private const val FitSparePx = 2f
@@ -105,16 +115,18 @@ private class RingLine(
 private class RingLineLayout(val size: TextUnit, val top: Float, val width: Int, val wraps: Boolean)
 
 /**
- * A four-space tile's ring: the reading and the [details] inside it, the title under its
- * open bottom across the tile's width. Each line inside is as wide as the ring is at its
- * height, and the details share one size, the largest at which all of them fit. Every line
- * stays on one line, whole and readable: a detail that would have to shrink below
- * [ToggleTextFloor] is left out rather than wrapped, cut or ended in an ellipsis.
+ * A four-space tile's ring: the reading and up to [detailCount] of the [details] inside it,
+ * the title under its open bottom across the tile's width. Each line inside is as wide as
+ * the ring is at its height, and the details share one size, the largest at which all of
+ * them fit. Every line stays on one line, whole and readable: a detail that would have to
+ * shrink below [ToggleTextFloor] is left out rather than wrapped, cut or ended in an
+ * ellipsis, and the next of [details] takes its place.
  */
 @Composable
 internal fun DashboardRingGauge(
     ring: DashboardHeroRing,
     details: List<String>,
+    detailCount: Int,
     trackColor: Color,
     ringColor: Color,
     labelColor: Color,
@@ -125,19 +137,15 @@ internal fun DashboardRingGauge(
     val typography = MaterialTheme.typography
     val valueColor = MaterialTheme.colorScheme.onSurface
     val title = RingLine(ring.title, typography.titleSmall.copy(color = labelColor), typography.titleSmall.fontSize, ToggleTextFloor, shared = false)
-    val inside = buildList {
-        add(
-            RingLine(
-                ring.value,
-                typography.headlineMedium.copy(color = valueColor, fontWeight = FontWeight.Bold),
-                typography.headlineMedium.fontSize,
-                ToggleValueFloor,
-                shared = false,
-            ),
-        )
-        details.forEach {
-            add(RingLine(it, typography.bodyMedium.copy(color = labelColor), typography.bodyMedium.fontSize, DetailMinSize, shared = true))
-        }
+    val reading = RingLine(
+        ring.value,
+        typography.headlineMedium.copy(color = valueColor, fontWeight = FontWeight.Bold),
+        typography.headlineMedium.fontSize,
+        ToggleValueFloor,
+        shared = false,
+    )
+    val candidates = details.filter { it.isNotBlank() }.map {
+        RingLine(it, typography.bodyMedium.copy(color = labelColor), typography.bodyMedium.fontSize, DetailMinSize, shared = true)
     }
     val filled = 270f * ring.fraction.coerceIn(0f, 1f)
     SubcomposeLayout(
@@ -146,7 +154,7 @@ internal fun DashboardRingGauge(
             .drawBehind {
                 val strokePx = stroke.toPx()
                 val labelHeight = measureLine(measurer, title, title.maxSize).size.height.toFloat()
-                val geometry = dashboardRingGeometry(size.width, size.height, strokePx, labelHeight)
+                val geometry = dashboardRingGeometry(size.width, size.height, strokePx, labelHeight, RingTitleGap.toPx())
                 if (geometry.radius <= 0f) return@drawBehind
                 val arcStyle = Stroke(width = strokePx, cap = StrokeCap.Round)
                 val topLeft = Offset(geometry.centerX - geometry.radius, geometry.centerY - geometry.radius)
@@ -161,10 +169,10 @@ internal fun DashboardRingGauge(
         val height = constraints.maxHeight
         val strokePx = stroke.toPx()
         val labelHeight = measureLine(measurer, title, title.maxSize).size.height.toFloat()
-        val geometry = dashboardRingGeometry(width.toFloat(), height.toFloat(), strokePx, labelHeight)
+        val geometry = dashboardRingGeometry(width.toFloat(), height.toFloat(), strokePx, labelHeight, RingTitleGap.toPx())
         val hole = geometry.radius - strokePx / 2f - RingTextMargin.toPx()
         if (hole <= 0f) return@SubcomposeLayout layout(width, height) {}
-        val (kept, laid) = keepFittingLines(measurer, inside, hole)
+        val (kept, laid) = keepFittingLines(measurer, reading, candidates, detailCount, hole)
         val titleSize = fitSize(measurer, title, width.toFloat())
         val titlePlaceable = subcompose("title") {
             RingText(title, titleSize, wraps = false)
@@ -203,17 +211,26 @@ private fun RingText(line: RingLine, size: TextUnit, wraps: Boolean) {
 }
 
 /**
- * The lines laid out, less the details that would not fit at their smallest readable size:
- * the last such detail goes first, then the rest are laid out again with the room it left.
+ * The reading and up to [count] details laid out. A detail that would not fit at its
+ * smallest readable size is dropped, the last such one first, and the next candidate not
+ * yet tried takes its place; the lines are then laid out again.
  */
-private fun keepFittingLines(measurer: TextMeasurer, lines: List<RingLine>, hole: Float): Pair<List<RingLine>, List<RingLineLayout>> {
-    var kept = lines
+private fun keepFittingLines(
+    measurer: TextMeasurer,
+    reading: RingLine,
+    candidates: List<RingLine>,
+    count: Int,
+    hole: Float,
+): Pair<List<RingLine>, List<RingLineLayout>> {
+    var chosen = candidates.take(count.coerceAtLeast(0))
+    var nextCandidate = chosen.size
     while (true) {
+        val kept = listOf(reading) + chosen
         val laid = layoutRingLines(measurer, kept, hole)
         val misfit = kept.indices.lastOrNull { index ->
             kept[index].shared && measureLine(measurer, kept[index], laid[index].size).size.width > laid[index].width - FitSparePx
         } ?: return kept to laid
-        kept = kept.filterIndexed { index, _ -> index != misfit }
+        chosen = chosen.filterIndexed { index, _ -> index != misfit - 1 } + listOfNotNull(candidates.getOrNull(nextCandidate++))
     }
 }
 
@@ -221,8 +238,8 @@ private fun layoutRingLines(measurer: TextMeasurer, lines: List<RingLine>, hole:
     var sizes = lines.map { it.maxSize }
     var wraps = lines.map { false }
     var widths = lines.map { 2f * hole }
-    // Two passes: smaller text makes a shorter block, whose lines then sit where the ring is wider.
-    repeat(2) {
+    // Smaller text makes a shorter block, whose lines then sit where the ring is wider.
+    repeat(LayoutPasses) {
         val heights = lines.mapIndexed { index, line -> lineHeight(measurer, line, sizes[index], wraps[index], widths[index]) }
         widths = ringLineTops(heights).mapIndexed { index, top -> 2f * insideRingHalfWidth(hole, top, top + heights[index]) }
         val fitted = lines.mapIndexed { index, line -> fitSize(measurer, line, widths[index]) }
@@ -232,12 +249,39 @@ private fun layoutRingLines(measurer: TextMeasurer, lines: List<RingLine>, hole:
         val sharedSize = lines.indices.filter { lines[it].shared }.minOfOrNull { fitted[it].value }
         sizes = lines.mapIndexed { index, line -> if (line.shared && sharedSize != null) sharedSize.sp else fitted[index] }
     }
+    // The last pass may leave a line sized for a slightly wider spot than the one it ends in:
+    // shrink it to the width it has. Shrinking only shortens the block, so every line ends
+    // where the ring is at least as wide.
+    repeat(LayoutPasses) {
+        val heights = lines.mapIndexed { index, line -> lineHeight(measurer, line, sizes[index], wraps[index], widths[index]) }
+        widths = ringLineTops(heights).mapIndexed { index, top -> 2f * insideRingHalfWidth(hole, top, top + heights[index]) }
+        val fitted = lines.mapIndexed { index, line ->
+            if (wraps[index]) sizes[index] else minOf(sizes[index].value, fitSize(measurer, line, widths[index]).value).sp
+        }
+        val sharedSize = lines.indices.filter { lines[it].shared }.minOfOrNull { fitted[it].value }
+        val refitted = lines.mapIndexed { index, line -> if (line.shared && sharedSize != null) sharedSize.sp else fitted[index] }
+        if (refitted == sizes) return finalLayout(measurer, lines, sizes, wraps, widths, hole)
+        sizes = refitted
+    }
+    return finalLayout(measurer, lines, sizes, wraps, widths, hole)
+}
+
+private fun finalLayout(
+    measurer: TextMeasurer,
+    lines: List<RingLine>,
+    sizes: List<TextUnit>,
+    wraps: List<Boolean>,
+    widths: List<Float>,
+    hole: Float,
+): List<RingLineLayout> {
     val heights = lines.mapIndexed { index, line -> lineHeight(measurer, line, sizes[index], wraps[index], widths[index]) }
     return ringLineTops(heights).mapIndexed { index, top ->
         val width = 2f * insideRingHalfWidth(hole, top, top + heights[index])
         RingLineLayout(sizes[index], top, width.roundToInt().coerceAtLeast(0), wraps[index])
     }
 }
+
+private const val LayoutPasses = 4
 
 private fun lineHeight(measurer: TextMeasurer, line: RingLine, size: TextUnit, wraps: Boolean, width: Float): Float =
     if (wraps) {

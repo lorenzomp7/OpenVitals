@@ -25,7 +25,7 @@ internal class DashboardPeriodLoader(
         val snapshotMetrics = permitted - rangeMetrics
         val base = if (snapshotMetrics.isEmpty()) DashboardData(date = period.end)
             else loadDay(query.copy(date = period.end, period = null, visibleMetrics = snapshotMetrics,
-                includeHistoricalBaselines = false))
+                includeHistoricalBaselines = false, cardioPeriod = period))
         var totals = readTotals(query.copy(visibleMetrics = permitted), base)
         // The period's active calories count the steps too, slice by slice.
         if (DashboardMetric.ACTIVE_CALORIES in wanted) {

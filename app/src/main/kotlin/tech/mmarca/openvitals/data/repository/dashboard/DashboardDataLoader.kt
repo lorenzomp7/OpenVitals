@@ -487,7 +487,7 @@ class DashboardDataLoader @Inject constructor(
                     readDashboardWeeklyTrainingSignals(
                         date = date,
                         activityWeekMode = activityWeekMode,
-                        granted = granted,
+                        granted = granted, cardioPeriod = query.cardioPeriod,
                     )
                 }
             }
@@ -822,8 +822,10 @@ class DashboardDataLoader @Inject constructor(
         date: LocalDate,
         activityWeekMode: ActivityWeekMode,
         granted: Set<String>,
+        cardioPeriod: tech.mmarca.openvitals.core.period.DatePeriod? = null,
     ): DashboardWeeklyTrainingSignals {
-        val currentPeriod = DashboardAggregator.cardioLoadPeriod(date, activityWeekMode)
+        // A month or a year adds up its own days; a day view reads its week.
+        val currentPeriod = cardioPeriod ?: DashboardAggregator.cardioLoadPeriod(date, activityWeekMode)
         val rangeStart = currentPeriod.start.minusDays(DashboardCardioLoadHistoryPeriods * 7)
         val rangeEnd = currentPeriod.end
         val zone = ZoneId.systemDefault()
@@ -895,7 +897,7 @@ class DashboardDataLoader @Inject constructor(
                 .map { day -> cardioEstimatesByDate[day] ?: CardioLoadEstimate.NoData }
                 .toList()
             val currentScore = currentPeriodEstimates.sumOf { it.score }
-            val todayScore = cardioEstimatesByDate[date]?.score ?: 0
+            val todayScore = if (cardioPeriod != null) 0 else cardioEstimatesByDate[date]?.score ?: 0
             // Only weeks scored with the current yardstick form the baseline.
             val previousPeriodScores = DashboardAggregator.comparablePreviousWeekScores(
                 currentWeek = currentPeriodEstimates,
@@ -915,7 +917,7 @@ class DashboardDataLoader @Inject constructor(
             val cardioLoad = target?.let {
                 DashboardWeeklyCardioLoad(
                     currentScore = currentScore,
-                    targetScore = it.score,
+                    targetScore = DashboardAggregator.periodCardioTarget(it.score, cardioTargetDays),
                     todayScore = todayScore,
                     confidence = currentPeriodEstimates.weeklyCardioConfidence(),
                     targetSource = it.source,

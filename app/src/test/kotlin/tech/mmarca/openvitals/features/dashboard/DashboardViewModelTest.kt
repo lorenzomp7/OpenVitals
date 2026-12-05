@@ -439,11 +439,13 @@ class DashboardViewModelTest {
         val state = vm.uiState.value
         assertFalse(state.isLoading)
         assertNotNull(state.data)
-        // The toggle's goals load with the placed tiles, placed or not.
+        // The toggle's goals load with the placed tiles, placed or not, and so do the readings their details quote.
+        val placed = listOf(DashboardWidgetId.STEPS, DashboardWidgetId.DISTANCE)
         assertEquals(
-            setOf(DashboardWidgetId.STEPS, DashboardWidgetId.DISTANCE) + DayGoalWidgets,
+            placed.toSet() + DayGoalWidgets + dashboardDetailReads(placed),
             state.loadingWidgets,
         )
+        assertTrue(DashboardWidgetId.FLOORS in state.loadingWidgets)
         assertTrue(state.display.widgets[DashboardWidgetId.STEPS]?.isLoading ?: false)
         gate.complete(Unit)
     }
@@ -572,19 +574,19 @@ class DashboardViewModelTest {
         dashboardViewModel(loader, prefs)
 
         // Dispatch order is the only priority signal: the pass asked for first fills in first.
-        assertEquals(
-            listOf(
-                setOf(DashboardMetric.SLEEP),
-                setOf(DashboardMetric.STEPS),
-                setOf(DashboardMetric.HYDRATION),
-                setOf(DashboardMetric.DISTANCE),
-                setOf(DashboardMetric.WEIGHT),
-                // Then the toggle's goals the tiles did not already ask for.
-                setOf(DashboardMetric.ACTIVE_CALORIES),
-                setOf(DashboardMetric.WORKOUT),
-            ),
-            queries.map { it.visibleMetrics },
+        val first = listOf(
+            setOf(DashboardMetric.SLEEP),
+            setOf(DashboardMetric.STEPS),
+            setOf(DashboardMetric.HYDRATION),
+            setOf(DashboardMetric.DISTANCE),
+            setOf(DashboardMetric.WEIGHT),
+            // Then the toggle's goals the tiles did not already ask for.
+            setOf(DashboardMetric.ACTIVE_CALORIES),
+            setOf(DashboardMetric.WORKOUT),
         )
+        assertEquals(first, queries.map { it.visibleMetrics }.take(first.size))
+        // Last, the readings the tiles' details quote.
+        assertTrue(setOf(DashboardMetric.FLOORS) in queries.map { it.visibleMetrics }.drop(first.size))
     }
 
     @Test fun `every configured widget metric gets its own load pass`() = runTest {
@@ -613,7 +615,7 @@ class DashboardViewModelTest {
         advanceUntilIdle()
 
         // One pass per metric, no tile waits on another. Only weekly cardio pays for the fourteen-day walk.
-        assertEquals(
+        val placedPasses =
             listOf(
                 setOf(DashboardMetric.STEPS),
                 setOf(DashboardMetric.WEEKLY_CARDIO_LOAD),
@@ -627,9 +629,10 @@ class DashboardViewModelTest {
                 setOf(DashboardMetric.AVG_HEART_RATE),
                 // The toggle's workout, which no tile here asked for.
                 setOf(DashboardMetric.WORKOUT),
-            ),
-            queries.map { it.visibleMetrics },
-        )
+            )
+        assertEquals(placedPasses, queries.map { it.visibleMetrics }.take(placedPasses.size))
+        // Then one pass for each reading a detail quotes that no tile here asked for.
+        assertTrue(queries.drop(placedPasses.size).all { it.visibleMetrics.size == 1 })
         assertEquals(
             listOf(setOf(DashboardMetric.WEEKLY_CARDIO_LOAD)),
             queries.filter { it.includeWeeklyTrainingSignals }.map { it.visibleMetrics },
