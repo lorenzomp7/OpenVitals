@@ -199,14 +199,26 @@ private fun HeroLabel(
             // A number with its unit shrinks to fit beside the arc instead of being cut.
             minFontSize = HeroValueFloor,
         )
+        // A name too long for its side goes on to a second line, not cut short with dots.
         AutoResizeText(
             text = ring.title,
             style = if (large) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
             color = color,
-            maxLines = 1,
-                            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
+            textAlign = heroTitleAlign(alignment),
+            maxLines = HeroTitleMaxLines,
+            minFontSize = tech.mmarca.openvitals.features.dashboard.ToggleTextFloor,
         )
     }
+}
+
+/** A ring's name may take two lines before it shrinks. */
+internal const val HeroTitleMaxLines = 2
+
+/** The lines of a wrapped name line up with the number above them. */
+internal fun heroTitleAlign(alignment: Alignment.Horizontal): TextAlign = when (alignment) {
+    Alignment.End -> TextAlign.End
+    Alignment.Start -> TextAlign.Start
+    else -> TextAlign.Center
 }
 
 private class HeroRing(

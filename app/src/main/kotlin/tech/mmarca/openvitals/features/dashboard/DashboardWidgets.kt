@@ -162,6 +162,21 @@ private val DashboardCompactWidgetHeight = 82.dp
 @Composable
 internal fun dashboardWidgetRowHeight(): androidx.compose.ui.unit.Dp =
     DashboardCompactWidgetHeight * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+
+/**
+ * One row of tiles as the dashboard lays them out. The edit sheet adds only its controls
+ * on top, so a tile keeps the height its text was fitted to while it is edited.
+ */
+@Composable
+internal fun dashboardTileRowHeight(): androidx.compose.ui.unit.Dp = dashboardWidgetRowHeight() + Spacing.md
+
+/** The row of size, count and remove buttons over a tile in the edit sheet. */
+internal val DashboardEditControlsHeight = tech.mmarca.openvitals.ui.theme.LayoutMetrics.minTouchTarget
+
+/** A row of the edit sheet: the dashboard's row with the tile's controls on top. */
+internal fun dashboardEditRowHeight(tileRowHeight: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp =
+    tileRowHeight + DashboardEditControlsHeight
+
 private val DashboardWidgetGridSpacing = 12.dp
 private val DashboardWidgetHorizontalPadding = DashboardScreenPadding
 private val DashboardWidgetSectionPadding = 8.dp
@@ -230,8 +245,7 @@ internal fun DashboardWidgetGrid(
         rowsPerPage = pagedRows,
     )
     if (placements.isEmpty()) return
-    val rowHeight = (dashboardWidgetRowHeight() + Spacing.md)
-        .let { if (isEditingDashboard) it + tech.mmarca.openvitals.ui.theme.LayoutMetrics.minTouchTarget else it }
+    val rowHeight = dashboardTileRowHeight().let { if (isEditingDashboard) dashboardEditRowHeight(it) else it }
     val gridModifier = modifier.fillMaxWidth().padding(
         start = DashboardWidgetHorizontalPadding, end = DashboardWidgetHorizontalPadding,
         top = topPadding, bottom = bottomPadding,
@@ -418,7 +432,7 @@ internal fun DashboardWidgetTile(
     ) {
         AnimatedContent(
             targetState = spec.id,
-            modifier = Modifier.fillMaxSize().padding(top = if (isEditingDashboard) 48.dp else 0.dp),
+            modifier = Modifier.fillMaxSize().padding(top = if (isEditingDashboard) DashboardEditControlsHeight else 0.dp),
             label = "DashboardWidgetSwap",
         ) { widgetId ->
             val displayedSpec = specsById[widgetId] ?: spec

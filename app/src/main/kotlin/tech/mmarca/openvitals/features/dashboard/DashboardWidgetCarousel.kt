@@ -2,7 +2,6 @@ package tech.mmarca.openvitals.features.dashboard
 
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.wrapContentSize
-import tech.mmarca.openvitals.ui.theme.Spacing
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -323,7 +322,7 @@ internal fun DashboardWidgetCarousel(
                     specsById = specsById,
                     sizes = widgetSizes,
                     paged = pagedLayout,
-                    rowHeight = dashboardWidgetRowHeight() + Spacing.md,
+                    rowHeight = dashboardTileRowHeight(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(

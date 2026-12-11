@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.zIndex
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.features.dashboard.components.dashboardTileColors
-import tech.mmarca.openvitals.ui.theme.LayoutMetrics
 import tech.mmarca.openvitals.ui.theme.Spacing
 
 /** Where a ring tile lands in the hero. */
@@ -219,7 +218,8 @@ internal fun DashboardReorderableEditGrid(
         }
     }
 
-    val rowHeight = dashboardWidgetRowHeight() + LayoutMetrics.minTouchTarget
+    // The tile below its controls is as tall as on the dashboard: its text was fitted to that.
+    val rowHeight = dashboardEditRowHeight(dashboardTileRowHeight())
     Layout(
         modifier = modifier.then(
             androidx.compose.ui.Modifier.onGloballyPositioned { gridTopInWindow = it.positionInWindow().y },
