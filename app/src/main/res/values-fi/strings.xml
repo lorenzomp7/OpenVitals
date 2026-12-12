@@ -3834,6 +3834,9 @@
     <string name="dashboard_nightly_goal">Tavoite</string>
     <string name="dashboard_detail_goal">Tavoite</string>
     <string name="dashboard_weekly_cardio_target">Tavoite: %1$d</string>
+    <string name="weekly_cardio_goal">Viikon kardiotavoite</string>
+    <string name="cd_decrease_weekly_cardio_goal">Pienennä viikon kardiotavoitetta</string>
+    <string name="cd_increase_weekly_cardio_goal">Suurenna viikon kardiotavoitetta</string>
     <string name="user_profile_view_photo">Näytä</string>
     <string name="user_profile_change_photo">Vaihda</string>
     <string name="dashboard_save_changes">Tallennetaanko koontinäytön muutokset?</string>

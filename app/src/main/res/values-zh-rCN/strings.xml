@@ -3835,6 +3835,9 @@
     <string name="dashboard_nightly_goal">目标</string>
     <string name="dashboard_detail_goal">目标</string>
     <string name="dashboard_weekly_cardio_target">目标：%1$d</string>
+    <string name="weekly_cardio_goal">每周有氧目标</string>
+    <string name="cd_decrease_weekly_cardio_goal">降低每周有氧目标</string>
+    <string name="cd_increase_weekly_cardio_goal">提高每周有氧目标</string>
     <string name="user_profile_view_photo">查看</string>
     <string name="user_profile_change_photo">更换</string>
     <string name="dashboard_save_changes">保存仪表板更改？</string>

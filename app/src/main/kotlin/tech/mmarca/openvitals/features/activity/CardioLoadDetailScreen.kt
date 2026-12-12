@@ -78,6 +78,8 @@ fun CardioLoadDetailScreen(
             state.error != null && state.days.isEmpty() -> ErrorMessage(state.error?.resolve() ?: stringResource(R.string.unknown_error))
             else -> CardioLoadDetailContent(
                 day = state.today,
+                weeklyGoal = state.weeklyCardioGoal,
+                onChangeWeeklyGoal = viewModel::changeWeeklyCardioGoal,
                 unitFormatter = unitFormatter,
             )
         }
@@ -87,6 +89,8 @@ fun CardioLoadDetailScreen(
 @Composable
 private fun CardioLoadDetailContent(
     day: ActivityOverviewDay,
+    weeklyGoal: Double,
+    onChangeWeeklyGoal: (Int) -> Unit,
     unitFormatter: UnitFormatter,
 ) {
     var showCalculation by rememberSaveable { mutableStateOf(false) }
@@ -105,6 +109,14 @@ private fun CardioLoadDetailContent(
                 CardioLoadSummaryCard(
                     day = day,
                     unitFormatter = unitFormatter,
+                    modifier = detailCardModifier(),
+                )
+            }
+            item {
+                WeeklyCardioGoalCard(
+                    goal = weeklyGoal,
+                    unitFormatter = unitFormatter,
+                    onChangeGoal = onChangeWeeklyGoal,
                     modifier = detailCardModifier(),
                 )
             }

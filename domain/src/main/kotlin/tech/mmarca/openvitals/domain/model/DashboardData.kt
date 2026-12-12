@@ -278,16 +278,22 @@ fun DashboardData.mergeLoaded(other: DashboardData): DashboardData =
         metricSourcePackages = metricSourcePackages + other.metricSourcePackages,
     )
 
+/**
+ * @property targetScore the share of the goal due by the last day read so far: readiness and
+ * stress compare the load with it, so a Tuesday is not read as far behind.
+ * @property goalScore the whole period's goal, which the toggle shows and measures against.
+ */
 data class DashboardWeeklyCardioLoad(
     val currentScore: Int,
     val targetScore: Int,
     val todayScore: Int,
     val confidence: CardioLoadConfidence,
     val targetSource: DashboardWeeklyCardioLoadTargetSource,
+    val goalScore: Int = targetScore,
 ) {
     val progressFraction: Float
-        get() = if (targetScore > 0) {
-            (currentScore / targetScore.toFloat()).coerceIn(0f, 1f)
+        get() = if (goalScore > 0) {
+            (currentScore / goalScore.toFloat()).coerceIn(0f, 1f)
         } else {
             0f
         }
@@ -296,8 +302,8 @@ data class DashboardWeeklyCardioLoad(
         get() = (progressFraction * 100f).roundToInt()
 
     val todayProgressPercent: Int
-        get() = if (targetScore > 0) {
-            (todayScore * 100.0 / targetScore).roundToInt().coerceAtLeast(0)
+        get() = if (goalScore > 0) {
+            (todayScore * 100.0 / goalScore).roundToInt().coerceAtLeast(0)
         } else {
             0
         }
@@ -306,6 +312,9 @@ data class DashboardWeeklyCardioLoad(
 enum class DashboardWeeklyCardioLoadTargetSource {
     RECENT_HISTORY,
     CURRENT_PACE,
+
+    /** The weekly goal the user set. */
+    USER_GOAL,
 }
 
 data class DashboardWeeklyIntensityMinutes(

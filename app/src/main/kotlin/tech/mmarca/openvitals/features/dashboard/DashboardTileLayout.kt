@@ -188,7 +188,7 @@ internal fun DashboardPackedTiles(
         }
         if (pages.size > 1) {
             Row(
-                modifier = Modifier.padding(top = 10.dp),
+                modifier = Modifier.padding(top = DashboardItemGap),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 repeat(pages.size) { index ->

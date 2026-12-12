@@ -1,6 +1,7 @@
 package tech.mmarca.openvitals.features.dashboard
 
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 import tech.mmarca.openvitals.core.period.DatePeriod
 import tech.mmarca.openvitals.core.period.PeriodSelection
 import tech.mmarca.openvitals.core.period.periodFor
@@ -33,5 +34,8 @@ internal fun DashboardDailyGoals.forPeriod(period: DatePeriod?): DashboardDailyG
         carbsGrams = carbsGrams * days,
         fatGrams = fatGrams * days,
         mindfulnessMinutes = mindfulnessMinutes * days,
+        // The weekly goal for each week the period holds, as the loader counts it.
+        weeklyCardioLoad = tech.mmarca.openvitals.domain.dashboard.DashboardAggregator
+            .periodCardioTarget(weeklyCardioLoad.roundToInt(), days.toInt()).toDouble(),
     )
 }

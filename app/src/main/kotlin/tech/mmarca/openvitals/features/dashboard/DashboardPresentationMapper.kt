@@ -112,14 +112,14 @@ object DashboardPresentationMapper {
         DashboardWidgetId.WEEKLY_CARDIO_LOAD -> weeklyCardioLoadWidget(
             id = widgetId,
             style = DashboardWidgetStyle.CIRCLE,
-            weeklyCardioLoad = data.weeklyCardioLoad,
+            weeklyCardioLoad = data.weeklyCardioLoad?.copy(goalScore = dailyGoals.weeklyCardioLoad.roundToInt()),
             hasRecentHistory = DashboardMetric.WEEKLY_CARDIO_LOAD in data.recentHistoryMetrics,
             isLoading = isLoading,
         )
         DashboardWidgetId.CARDIO_LOAD -> weeklyCardioLoadWidget(
             id = widgetId,
             style = DashboardWidgetStyle.PILL,
-            weeklyCardioLoad = data.weeklyCardioLoad,
+            weeklyCardioLoad = data.weeklyCardioLoad?.copy(goalScore = dailyGoals.weeklyCardioLoad.roundToInt()),
             hasRecentHistory = DashboardMetric.WEEKLY_CARDIO_LOAD in data.recentHistoryMetrics,
             isLoading = isLoading,
         )

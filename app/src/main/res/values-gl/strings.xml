@@ -3905,6 +3905,9 @@ Se Acceder a rutas de exercicio non aparece no diálogo de acceso, abre os axust
     <string name="dashboard_nightly_goal">Obxectivo</string>
     <string name="dashboard_detail_goal">Obxectivo</string>
     <string name="dashboard_weekly_cardio_target">Obxectivo: %1$d</string>
+    <string name="weekly_cardio_goal">Obxectivo semanal de cardio</string>
+    <string name="cd_decrease_weekly_cardio_goal">Reducir o obxectivo semanal de cardio</string>
+    <string name="cd_increase_weekly_cardio_goal">Aumentar o obxectivo semanal de cardio</string>
     <string name="user_profile_view_photo">Ver</string>
     <string name="user_profile_change_photo">Cambiar</string>
     <string name="dashboard_save_changes">Gardar os cambios do panel?</string>

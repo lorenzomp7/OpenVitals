@@ -17,6 +17,7 @@ import org.junit.Test
 import tech.mmarca.openvitals.core.period.PeriodLoadQuery
 import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.domain.model.BmrEntry
+import tech.mmarca.openvitals.domain.model.CaloriesBurnedSource
 import tech.mmarca.openvitals.domain.model.DailyNutrition
 import tech.mmarca.openvitals.domain.model.DailySteps
 import tech.mmarca.openvitals.domain.query.ActivityPeriodData
@@ -60,7 +61,7 @@ class CaloriesViewModelTest {
         }
 
     @Test
-    fun `initial load combines total active and BMR data`() = runTest {
+    fun `initial load totals each day as its BMR plus its active calories`() = runTest {
         val nutrition = listOf(DailyNutrition(today, hydrationLiters = 0.0, caloriesBurnedKcal = 2_100.0))
         val steps = listOf(DailySteps(today, steps = 0L, distanceMeters = 0.0, activeCaloriesKcal = 520.0))
         val bmr = listOf(BmrEntry(time = Instant.ofEpochSecond(1_000), kcalPerDay = 1_720.0, source = "test"))
@@ -77,7 +78,9 @@ class CaloriesViewModelTest {
         val state = vm.uiState.value
         assertFalse(state.isLoading)
         assertNull(state.error)
-        assertEquals(nutrition, state.nutrition)
+        // 1,720 kcal of BMR plus 520 active, not the 2,100 Health Connect gave.
+        assertEquals(2_240.0, state.nutrition.single().caloriesBurnedKcal, 0.01)
+        assertEquals(CaloriesBurnedSource.ESTIMATED_ACTIVE_AND_BMR, state.nutrition.single().caloriesBurnedSource)
         assertEquals(steps, state.dailySteps)
         assertEquals(bmr, state.bmrEntries)
         assertEquals(1_720.0, state.latestBmrEntry?.kcalPerDay ?: 0.0, 0.01)

@@ -46,4 +46,5 @@ internal fun PreferencesRepository.dashboardDailyGoals(): DashboardDailyGoals =
         carbsGrams = dailyGoalFor(MetricDailyGoalKey.CARBS_GRAMS),
         fatGrams = dailyGoalFor(MetricDailyGoalKey.FAT_GRAMS),
         mindfulnessMinutes = dailyGoalFor(MetricDailyGoalKey.MINDFULNESS_MINUTES),
+        weeklyCardioLoad = dailyGoalFor(MetricDailyGoalKey.WEEKLY_CARDIO_LOAD),
     )

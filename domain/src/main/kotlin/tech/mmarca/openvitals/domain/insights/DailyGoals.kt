@@ -30,7 +30,10 @@ enum class MetricDailyGoalKey(
     CALORIES_IN_KCAL("goal_calories_in_kcal", 2_000.0, 500.0, 6_000.0, 50.0, DailyGoalDirection.AT_MOST),
     PROTEIN_GRAMS("goal_protein_grams", 50.0, 5.0, 300.0, 5.0),
     CARBS_GRAMS("goal_carbs_grams", 275.0, 25.0, 800.0, 25.0, DailyGoalDirection.AT_MOST),
-    FAT_GRAMS("goal_fat_grams", 70.0, 5.0, 300.0, 5.0, DailyGoalDirection.AT_MOST);
+    FAT_GRAMS("goal_fat_grams", 70.0, 5.0, 300.0, 5.0, DailyGoalDirection.AT_MOST),
+
+    /** A week's goal, not a day's: the cardio load the week should reach, set by the user. */
+    WEEKLY_CARDIO_LOAD("goal_weekly_cardio_load", 1_000.0, 50.0, 10_000.0, 50.0);
 
     fun normalize(value: Double): Double =
         value.coerceIn(minValue, maxValue)

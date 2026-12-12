@@ -3902,6 +3902,9 @@
     <string name="dashboard_nightly_goal">目標</string>
     <string name="dashboard_detail_goal">目標</string>
     <string name="dashboard_weekly_cardio_target">目標：%1$d</string>
+    <string name="weekly_cardio_goal">週間カーディオ目標</string>
+    <string name="cd_decrease_weekly_cardio_goal">週間カーディオ目標を下げる</string>
+    <string name="cd_increase_weekly_cardio_goal">週間カーディオ目標を上げる</string>
     <string name="user_profile_view_photo">表示</string>
     <string name="user_profile_change_photo">変更</string>
     <string name="dashboard_save_changes">ダッシュボードの変更を保存しますか？</string>

@@ -28,6 +28,7 @@ import tech.mmarca.openvitals.domain.model.ActivityProgressPoint
 import tech.mmarca.openvitals.domain.model.BmrEntry
 import tech.mmarca.openvitals.domain.model.DailyNutrition
 import tech.mmarca.openvitals.domain.model.DailySteps
+import tech.mmarca.openvitals.domain.model.withTotalsFromBmrAndActive
 import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
 import tech.mmarca.openvitals.data.repository.contract.BodyRepository
 import tech.mmarca.openvitals.data.repository.contract.CalorieDisplayPreferences
@@ -187,7 +188,7 @@ class CaloriesViewModel @Inject constructor(
                     dailySteps = activity.dailySteps,
                     previousDailySteps = activity.previousDailySteps,
                     baselineDailySteps = activity.baselineDailySteps,
-                    nutrition = activity.nutrition,
+                    nutrition = caloriesFromBmrAndActive(activity.nutrition, activity.dailySteps, bmr, latestBmr),
                     previousNutrition = activity.previousNutrition,
                     baselineNutrition = activity.baselineNutrition,
                     bmrEntries = bmr,
@@ -203,6 +204,24 @@ class CaloriesViewModel @Inject constructor(
                     error = it.toScreenError(),
                 )
             }
+        }
+    }
+
+    /**
+     * Each day's total is its BMR plus its active calories (steps and activities), the numbers
+     * the screen shows beside it. The BMR of a day is the last reading up to it, else the latest.
+     */
+    private fun caloriesFromBmrAndActive(
+        nutrition: List<DailyNutrition>,
+        dailySteps: List<DailySteps>,
+        bmrEntries: List<BmrEntry>,
+        latestBmrKcal: Double?,
+    ): List<DailyNutrition> {
+        val zone = java.time.ZoneId.systemDefault()
+        val active = dailySteps.mapNotNull { day -> day.activeCaloriesKcal?.let { day.date to it } }.toMap()
+        return nutrition.withTotalsFromBmrAndActive(active, LocalDate.now(zone)) { date ->
+            bmrEntries.filter { !it.time.atZone(zone).toLocalDate().isAfter(date) }
+                .maxByOrNull { it.time }?.kcalPerDay ?: latestBmrKcal
         }
     }
 

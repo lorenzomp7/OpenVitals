@@ -902,6 +902,7 @@ class DashboardViewModelTest {
             MetricDailyGoalKey.CARBS_GRAMS to 300.0,
             MetricDailyGoalKey.FAT_GRAMS to 80.0,
             MetricDailyGoalKey.MINDFULNESS_MINUTES to 20.0,
+            MetricDailyGoalKey.WEEKLY_CARDIO_LOAD to 1_400.0,
         )
         // No stored value may equal the default, or a constant would pass anyway.
         assertEquals(
@@ -934,6 +935,7 @@ class DashboardViewModelTest {
                 carbsGrams = 300.0,
                 fatGrams = 80.0,
                 mindfulnessMinutes = 20.0,
+                weeklyCardioLoad = 1_400.0,
             ),
             goals,
         )

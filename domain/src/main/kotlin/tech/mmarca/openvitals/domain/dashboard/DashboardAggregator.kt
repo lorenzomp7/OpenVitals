@@ -17,7 +17,6 @@ import tech.mmarca.openvitals.domain.insights.IntensityWorkoutInput
 import tech.mmarca.openvitals.domain.model.CaloriesBurnedSource
 import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.model.DashboardMetric
-import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoadTargetSource
 import tech.mmarca.openvitals.domain.model.ExerciseData
 import tech.mmarca.openvitals.domain.preferences.ActivityWeekMode
 import tech.mmarca.openvitals.domain.preferences.toWeekPeriodMode
@@ -34,44 +33,6 @@ object DashboardAggregator {
             today = date,
             weekPeriodMode = activityWeekMode.toWeekPeriodMode(),
         )
-
-    /**
-     * The previous weeks that may form the cardio-target baseline: those
-     * scored with the same yardstick. A TRIMP week against movement-fallback
-     * weeks read as thousands of percent over target.
-     */
-    fun comparablePreviousWeekScores(
-        currentWeek: List<CardioLoadEstimate>,
-        previousWeeks: List<List<CardioLoadEstimate>>,
-    ): List<Int> {
-        val currentUsesTrimp = currentWeek.any { it.usedTrimp }
-        return previousWeeks
-            .filter { week -> week.any { it.usedTrimp } == currentUsesTrimp }
-            .map { week -> week.sumOf { it.score } }
-    }
-
-    /** Weekly cardio load target: the median of comparable earlier weeks, else the current pace. App heuristic, no published source. */
-    fun weeklyCardioTarget(
-        currentScore: Int,
-        daysElapsed: Int,
-        previousWeekScores: List<Int>,
-    ): WeeklyCardioTarget? {
-        val previousBaseline = previousWeekScores
-            .filter { it > 0 }
-            .medianDoubleOrNull()
-        if (previousBaseline != null) {
-            return WeeklyCardioTarget(
-                score = previousBaseline.roundCardioTarget(),
-                source = DashboardWeeklyCardioLoadTargetSource.RECENT_HISTORY,
-            )
-        }
-
-        if (currentScore <= 0 || daysElapsed <= 0) return null
-        return WeeklyCardioTarget(
-            score = (currentScore * 7.0 / daysElapsed).roundCardioTarget(),
-            source = DashboardWeeklyCardioLoadTargetSource.CURRENT_PACE,
-        )
-    }
 
     /** The cardio goal for [days] days: the weekly goal for each week they hold, so a month is about 4.3 weeks. */
     fun periodCardioTarget(weeklyTarget: Int, days: Int): Int =
@@ -215,8 +176,3 @@ object DashboardAggregator {
     fun Double.roundCardioTarget(): Int =
         ((this / 5.0).roundToInt() * 5).coerceAtLeast(5)
 }
-
-data class WeeklyCardioTarget(
-    val score: Int,
-    val source: DashboardWeeklyCardioLoadTargetSource,
-)

@@ -74,7 +74,7 @@ internal fun dashboardActivitiesForDay(data: DashboardData): List<ExerciseData> 
 
 private val DashboardScrollTopPadding = 0.dp
 private val DashboardScrollBottomPadding = 24.dp
-private val DashboardQuickActionsTopPadding = 14.dp
+private val DashboardQuickActionsTopPadding = DashboardItemGap
 
 @Composable
 internal fun DashboardContent(
@@ -298,7 +298,7 @@ internal fun DashboardContent(
                                 DashboardQuickActions(
                                     onOpenLog = onOpenLog,
                                     onStartActivity = onStartActivity,
-                                    // 14dp under the rings; the divider carries its own air.
+                                    // One item gap under the rings.
                                     modifier = Modifier.padding(
                                         start = DashboardScreenPadding,
                                         end = DashboardScreenPadding,
@@ -322,7 +322,6 @@ internal fun DashboardContent(
                 // The sensor-status card is absent: the top-bar battery action is the entry point.
 
                 dashboardActivitiesToday(
-                    selectedDate = data.date,
                     // The old day's workouts must not sit under the new day's date.
                     workouts = if (awaitingSelectedDay) {
                         emptyList()

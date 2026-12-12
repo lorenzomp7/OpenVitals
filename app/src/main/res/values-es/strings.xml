@@ -3868,6 +3868,9 @@
     <string name="dashboard_nightly_goal">Objetivo</string>
     <string name="dashboard_detail_goal">Objetivo</string>
     <string name="dashboard_weekly_cardio_target">Objetivo: %1$d</string>
+    <string name="weekly_cardio_goal">Objetivo cardio semanal</string>
+    <string name="cd_decrease_weekly_cardio_goal">Reducir el objetivo cardio semanal</string>
+    <string name="cd_increase_weekly_cardio_goal">Aumentar el objetivo cardio semanal</string>
     <string name="user_profile_view_photo">Ver</string>
     <string name="user_profile_change_photo">Cambiar</string>
     <string name="dashboard_save_changes">¿Guardar los cambios del panel?</string>

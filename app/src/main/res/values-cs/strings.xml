@@ -3902,6 +3902,9 @@
     <string name="dashboard_nightly_goal">Cíl</string>
     <string name="dashboard_detail_goal">Cíl</string>
     <string name="dashboard_weekly_cardio_target">Cíl: %1$d</string>
+    <string name="weekly_cardio_goal">Týdenní cíl kardia</string>
+    <string name="cd_decrease_weekly_cardio_goal">Snížit týdenní cíl kardia</string>
+    <string name="cd_increase_weekly_cardio_goal">Zvýšit týdenní cíl kardia</string>
     <string name="user_profile_view_photo">Zobrazit</string>
     <string name="user_profile_change_photo">Změnit</string>
     <string name="dashboard_save_changes">Uložit změny hlavní obrazovky?</string>

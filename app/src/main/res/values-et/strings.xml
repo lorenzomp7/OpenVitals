@@ -3834,6 +3834,9 @@
     <string name="dashboard_nightly_goal">Eesmärk</string>
     <string name="dashboard_detail_goal">Eesmärk</string>
     <string name="dashboard_weekly_cardio_target">Eesmärk: %1$d</string>
+    <string name="weekly_cardio_goal">Nädala kardioeesmärk</string>
+    <string name="cd_decrease_weekly_cardio_goal">Vähenda nädala kardioeesmärki</string>
+    <string name="cd_increase_weekly_cardio_goal">Suurenda nädala kardioeesmärki</string>
     <string name="user_profile_view_photo">Vaata</string>
     <string name="user_profile_change_photo">Muuda</string>
     <string name="dashboard_save_changes">Kas salvestada töölaua muudatused?</string>

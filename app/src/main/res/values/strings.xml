@@ -3906,6 +3906,9 @@
     <string name="dashboard_nightly_goal">Goal</string>
     <string name="dashboard_detail_goal">Goal</string>
     <string name="dashboard_weekly_cardio_target">Goal: %1$d</string>
+    <string name="weekly_cardio_goal">Weekly cardio goal</string>
+    <string name="cd_decrease_weekly_cardio_goal">Decrease weekly cardio goal</string>
+    <string name="cd_increase_weekly_cardio_goal">Increase weekly cardio goal</string>
     <string name="user_profile_view_photo">View</string>
     <string name="user_profile_change_photo">Change</string>
     <string name="dashboard_save_changes">Save dashboard changes?</string>

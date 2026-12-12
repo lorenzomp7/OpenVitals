@@ -3902,6 +3902,9 @@
     <string name="dashboard_nightly_goal">Cel</string>
     <string name="dashboard_detail_goal">Cel</string>
     <string name="dashboard_weekly_cardio_target">Cel: %1$d</string>
+    <string name="weekly_cardio_goal">Tygodniowy cel cardio</string>
+    <string name="cd_decrease_weekly_cardio_goal">Zmniejsz tygodniowy cel cardio</string>
+    <string name="cd_increase_weekly_cardio_goal">Zwiększ tygodniowy cel cardio</string>
     <string name="user_profile_view_photo">Wyświetl</string>
     <string name="user_profile_change_photo">Zmień</string>
     <string name="dashboard_save_changes">Zapisać zmiany pulpitu?</string>

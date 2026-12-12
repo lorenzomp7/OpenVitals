@@ -29,6 +29,8 @@ import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
 import tech.mmarca.openvitals.data.repository.contract.BodyProfilePreferences
 import tech.mmarca.openvitals.data.repository.contract.HeartRepository
 import tech.mmarca.openvitals.data.repository.contract.CalorieDisplayPreferences
+import tech.mmarca.openvitals.data.repository.contract.DailyGoalPreferences
+import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import tech.mmarca.openvitals.data.repository.contract.PeriodPreferences
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import java.time.LocalDate
@@ -77,6 +79,7 @@ data class ActivityOverviewUiState(
     val selectedDate: LocalDate = LocalDate.now(),
     val days: List<ActivityOverviewDay> = emptyList(),
     val activityWeekMode: ActivityWeekMode = ActivityWeekMode.MONDAY_TO_SUNDAY,
+    val weeklyCardioGoal: Double = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD.defaultValue,
     val error: ScreenError? = null,
 ) {
     val today: ActivityOverviewDay
@@ -99,6 +102,7 @@ class ActivityOverviewViewModel @Inject constructor(
     private val periodPreferences: PeriodPreferences,
     private val calorieDisplayPreferences: CalorieDisplayPreferences,
     private val bodyProfilePreferences: BodyProfilePreferences,
+    private val dailyGoalPreferences: DailyGoalPreferences,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
 ) : ViewModel() {
@@ -108,6 +112,7 @@ class ActivityOverviewViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         ActivityOverviewUiState(
             activityWeekMode = periodPreferences.activityWeekMode,
+            weeklyCardioGoal = dailyGoalPreferences.dailyGoalFor(MetricDailyGoalKey.WEEKLY_CARDIO_LOAD),
         )
     )
     val uiState: StateFlow<ActivityOverviewUiState> = _uiState.asStateFlow()
@@ -134,6 +139,14 @@ class ActivityOverviewViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /** Moves the weekly cardio goal by [steps] of its step; the dashboard reads it on return. */
+    fun changeWeeklyCardioGoal(steps: Int) {
+        val key = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD
+        val goal = key.normalize(_uiState.value.weeklyCardioGoal + steps * key.step)
+        dailyGoalPreferences.setDailyGoalFor(key, goal)
+        _uiState.value = _uiState.value.copy(weeklyCardioGoal = goal)
     }
 
     fun load(today: LocalDate = LocalDate.now()) {

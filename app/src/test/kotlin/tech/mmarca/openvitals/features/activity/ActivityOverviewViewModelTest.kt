@@ -28,6 +28,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
+import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import org.junit.Test
 
 class ActivityOverviewViewModelTest {
@@ -47,6 +48,7 @@ class ActivityOverviewViewModelTest {
         periodPreferences = preferences,
         calorieDisplayPreferences = preferences,
         bodyProfilePreferences = preferences,
+        dailyGoalPreferences = preferences,
         dispatchers = mainDispatcherRule.dispatcherProvider,
         savedStateHandle = SavedStateHandle(),
     )
@@ -69,6 +71,19 @@ class ActivityOverviewViewModelTest {
         coEvery { repo.loadDailyHRV(any(), any()) } returns hrv
         coEvery { repo.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) } returns heartRateSamples
         coEvery { repo.loadDailyRestingHR(any(), any()) } returns restingHeartRate
+    }
+
+    @Test
+    fun `the weekly cardio goal is a fixed number the user steps up and down`() = runTest {
+        val preferences = FakePreferences()
+        val vm = overviewViewModel(activityRepo(), heartRepo(), preferences)
+        val key = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD
+
+        vm.changeWeeklyCardioGoal(2)
+
+        val expected = key.defaultValue + 2 * key.step
+        assertEquals(expected, vm.uiState.value.weeklyCardioGoal, 0.001)
+        assertEquals(expected, preferences.dailyGoalFor(key), 0.001)
     }
 
     @Test

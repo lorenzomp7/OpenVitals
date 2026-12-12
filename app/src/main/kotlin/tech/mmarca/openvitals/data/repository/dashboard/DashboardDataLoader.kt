@@ -63,6 +63,7 @@ import tech.mmarca.openvitals.domain.model.DashboardMetric
 import tech.mmarca.openvitals.domain.model.DashboardQuery
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoad
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoadTargetSource
+import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyIntensityMinutes
 import tech.mmarca.openvitals.domain.model.CaloriesBurnedSource
 import tech.mmarca.openvitals.domain.model.DailySteps
@@ -298,7 +299,7 @@ class DashboardDataLoader @Inject constructor(
         }
         // The steps count as well, slice by slice, so a day of walking is not zero.
         val activeCalories = if (
-            wants(DashboardMetric.ACTIVE_CALORIES) &&
+            wantsAny(DashboardMetric.ACTIVE_CALORIES, DashboardMetric.CALORIES_OUT) &&
             (readActiveCaloriesPermission in granted || readStepsPermission in granted)
         ) {
             async {
@@ -377,7 +378,7 @@ class DashboardDataLoader @Inject constructor(
         val leanMass = readIfNeeded(wants(DashboardMetric.LEAN_MASS), readLeanMassPermission, "lean mass") {
             hc.readLatestLeanBodyMass()
         }
-        val bmr = readIfNeeded(wants(DashboardMetric.BMR), readBmrPermission, "BMR") {
+        val bmr = readIfNeeded(wantsAny(DashboardMetric.BMR, DashboardMetric.CALORIES_OUT), readBmrPermission, "BMR") {
             hc.readLatestBMR()
         }
         val boneMass = readIfNeeded(wants(DashboardMetric.BONE_MASS), readBoneMassPermission, "bone mass") {
@@ -561,7 +562,7 @@ class DashboardDataLoader @Inject constructor(
         val latestWeight = weight?.await()
         val latestHeight = height?.await()
         val dailyMacros = macros?.await()
-        val caloriesBurned = calories?.await()
+        val caloriesBurned = dashboardCaloriesOut(wants(DashboardMetric.CALORIES_OUT), date, bmr?.await(), activeCalories?.await(), calories?.await())
         val dayWorkouts = workouts?.await().orEmpty()
         val dashboardSleep = sleep?.await()
         val trainingSignals = weeklyTrainingSignals?.await()
@@ -863,7 +864,7 @@ class DashboardDataLoader @Inject constructor(
             val bodyProfile = preferencesRepository?.bodyProfile()?.normalized(date)
             val ageYears = bodyProfile?.ageYears(date)
             val explicitMaxHeartRate = bodyProfile?.maxHeartRateBpm?.toLong()
-            datesInRange(rangeStart, rangeEnd).forEach { day ->
+            datesInRange(currentPeriod.start, currentPeriod.end).forEach { day ->
                 val activityWindows = workouts.cardioLoadWindows(day, zone)
                 val cardioLoad = calculateCardioLoad(
                     steps = stepsByDate[day],
@@ -898,31 +899,19 @@ class DashboardDataLoader @Inject constructor(
                 .toList()
             val currentScore = currentPeriodEstimates.sumOf { it.score }
             val todayScore = if (cardioPeriod != null) 0 else cardioEstimatesByDate[date]?.score ?: 0
-            // Only weeks scored with the current yardstick form the baseline.
-            val previousPeriodScores = DashboardAggregator.comparablePreviousWeekScores(
-                currentWeek = currentPeriodEstimates,
-                previousWeeks = (1L..DashboardCardioLoadHistoryPeriods).map { periodsAgo ->
-                    val periodStart = currentPeriod.start.minusDays(periodsAgo * 7)
-                    datesInRange(periodStart, periodStart.plusDays(6)).map { day ->
-                        cardioEstimatesByDate[day] ?: CardioLoadEstimate.NoData
-                    }.toList()
-                },
-            )
             val cardioTargetDays = ChronoUnit.DAYS.between(currentPeriod.start, currentPeriod.end).toInt() + 1
-            val target = DashboardAggregator.weeklyCardioTarget(
+            // The goal is the user's, for the whole week; a month or a year adds up its weeks.
+            val weeklyGoal = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD
+                .let { key -> preferencesRepository?.dailyGoalFor(key) ?: key.defaultValue }.roundToInt()
+            val dueSoFar = DashboardAggregator.periodCardioTarget(weeklyGoal, cardioTargetDays)
+            val cardioLoad = DashboardWeeklyCardioLoad(
                 currentScore = currentScore,
-                daysElapsed = cardioTargetDays,
-                previousWeekScores = previousPeriodScores,
+                targetScore = dueSoFar,
+                goalScore = if (cardioPeriod == null) weeklyGoal else dueSoFar,
+                todayScore = todayScore,
+                confidence = currentPeriodEstimates.weeklyCardioConfidence(),
+                targetSource = DashboardWeeklyCardioLoadTargetSource.USER_GOAL,
             )
-            val cardioLoad = target?.let {
-                DashboardWeeklyCardioLoad(
-                    currentScore = currentScore,
-                    targetScore = DashboardAggregator.periodCardioTarget(it.score, cardioTargetDays),
-                    todayScore = todayScore,
-                    confidence = currentPeriodEstimates.weeklyCardioConfidence(),
-                    targetSource = it.source,
-                )
-            }
             val currentIntensityEstimates = currentPeriodDays
                 .map { day -> intensityEstimatesByDate[day] ?: IntensityMinutesEstimate.NoData }
             val intensityMinutes = DashboardWeeklyIntensityMinutes(

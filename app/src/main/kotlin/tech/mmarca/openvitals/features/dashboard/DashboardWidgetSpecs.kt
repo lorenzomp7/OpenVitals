@@ -655,7 +655,7 @@ internal fun MutableList<DashboardWidgetSpec>.addWeeklyCardioLoadMetric(
                     label = stringResource(
                         R.string.dashboard_weekly_cardio_load_progress,
                         weeklyCardioLoad.currentScore,
-                        weeklyCardioLoad.targetScore,
+                        weeklyCardioLoad.goalScore,
                     ),
                 )
                 if (style == DashboardWidgetStyle.CIRCLE) {

@@ -1,5 +1,7 @@
 package tech.mmarca.openvitals.data.repository
 
+import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoadTargetSource
+import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
 import android.util.Log
 import androidx.health.connect.client.permission.HealthPermission
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
@@ -387,6 +389,34 @@ class DashboardDataLoaderTest {
         }
     }
 
+    @Test fun `loadDashboard totals calories as the basal rate plus the active calories`() = runTest {
+        val date = LocalDate.of(2026, 12, 10)
+        val hc = grantingHc(granted = setOf(totalCaloriesPermission, stepsPermission, bmrPermission))
+        // Health Connect's own sum, below the basal rate: the tile must not show it.
+        coEvery {
+            hc.readDailyNutrition(date, date, includeHydration = false, includeEstimatedCalories = false)
+        } returns listOf(
+            DailyNutrition(
+                date = date,
+                hydrationLiters = 0.0,
+                caloriesBurnedKcal = 1_534.0,
+                caloriesBurnedSource = CaloriesBurnedSource.RECORDED_TOTAL,
+            ),
+        )
+        coEvery { hc.readActiveCaloriesWithSteps(any(), any(), any(), any(), any()) } returns 50.0
+        coEvery { hc.readLatestBMR() } returns 1_635.0
+
+        val data = dashboardDataLoader(hc).loadDashboard(
+            DashboardQuery(
+                date = date,
+                visibleMetrics = setOf(DashboardMetric.CALORIES_OUT),
+            )
+        )
+
+        assertEquals(1_685.0, data.caloriesKcal, 0.01)
+        assertEquals(CaloriesBurnedSource.ESTIMATED_ACTIVE_AND_BMR, data.caloriesKcalSource)
+    }
+
     @Test fun `loadDashboard reads caffeine from daily macros when requested`() = runTest {
         val date = LocalDate.of(2026, 6, 5)
         val hc = grantingHc(granted = setOf(nutritionPermission))
@@ -573,6 +603,38 @@ class DashboardDataLoaderTest {
                 includeElevation = false,
             )
         }
+    }
+
+    @Test fun `weekly cardio goal is the whole week's goal, not the share of the days gone`() = runTest {
+        // A Wednesday: three days of a Monday-to-Sunday week have gone.
+        val date = LocalDate.of(2026, 6, 3)
+        val hc = grantingHc(granted = setOf(stepsPermission, distancePermission))
+        coEvery {
+            hc.readDailySteps(
+                startDate = any(),
+                endDate = any(),
+                includeDistance = any(),
+                includeFloors = any(),
+                includeActiveCalories = any(),
+                includeElevation = any(),
+            )
+        } returns (0..2).map { offset ->
+            DailySteps(date = date.minusDays(offset.toLong()), steps = 3_000L, distanceMeters = 0.0)
+        }
+
+        val load = dashboardDataLoader(hc).loadDashboard(
+            DashboardQuery(
+                date = date,
+                activityWeekMode = ActivityWeekMode.MONDAY_TO_SUNDAY,
+                visibleMetrics = setOf(DashboardMetric.WEEKLY_CARDIO_LOAD),
+            )
+        ).weeklyCardioLoad
+
+        val goal = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD.defaultValue.toInt()
+        assertEquals(goal, load?.goalScore)
+        // Readiness still compares the load with the share due by Wednesday: 3/7 of the goal.
+        assertEquals(430, load?.targetScore)
+        assertEquals(DashboardWeeklyCardioLoadTargetSource.USER_GOAL, load?.targetSource)
     }
 
     @Test fun `weekly cardio load reads the daily series without distance when only steps are granted`() = runTest {

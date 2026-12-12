@@ -501,6 +501,9 @@
     <string name="dashboard_nightly_goal">Στόχος</string>
     <string name="dashboard_detail_goal">Στόχος</string>
     <string name="dashboard_weekly_cardio_target">Στόχος: %1$d</string>
+    <string name="weekly_cardio_goal">Εβδομαδιαίος στόχος καρδιο</string>
+    <string name="cd_decrease_weekly_cardio_goal">Μείωση εβδομαδιαίου στόχου καρδιο</string>
+    <string name="cd_increase_weekly_cardio_goal">Αύξηση εβδομαδιαίου στόχου καρδιο</string>
     <string name="user_profile_view_photo">Προβολή</string>
     <string name="user_profile_change_photo">Αλλαγή</string>
     <string name="dashboard_save_changes">Αποθήκευση αλλαγών στον πίνακα ελέγχου;</string>

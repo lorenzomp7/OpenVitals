@@ -66,7 +66,7 @@ internal fun dashboardWidgetDetails(
         DashboardWidgetId.BLOOD_PRESSURE -> add(facts.bloodPressureCategory?.let { bloodPressureCategoryText(it) })
         // The ring already says 438; the line under it says what it runs to, not "438 of 470".
         DashboardWidgetId.WEEKLY_CARDIO_LOAD, DashboardWidgetId.CARDIO_LOAD -> model.weeklyCardioLoad?.let { load ->
-            add(stringResource(R.string.dashboard_weekly_cardio_target, load.targetScore))
+            add(stringResource(R.string.dashboard_weekly_cardio_target, load.goalScore))
             // A week, a month or a year has no "today": the ring holds the period's points.
             if (!display.isPeriod) add(stringResource(R.string.dashboard_cardio_today_points, load.todayScore))
         }

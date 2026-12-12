@@ -40,7 +40,8 @@ private val DashboardHeroSectionBottomPadding = 0.dp
 private val DashboardGridTopPadding = DashboardSectionGap
 /** Tall enough for the rings and the reflection under them. */
 private val DashboardHeroRingHeight = 222.dp
-private val DashboardHeroTopPadding = 6.dp
+// The date row leaves about 2 dp of air under its arrows: with it, one item gap.
+private val DashboardHeroTopPadding = DashboardItemGap - 2.dp
 private const val DashboardHeroRingCount = 3
 
 @Composable

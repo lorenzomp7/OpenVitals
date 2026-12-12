@@ -644,7 +644,7 @@ internal fun DashboardData.toSnapshot(
                     value = context.getString(
                         R.string.dashboard_weekly_cardio_load_progress,
                         load.currentScore,
-                        load.targetScore,
+                        load.goalScore,
                     ),
                     unit = "",
                 )

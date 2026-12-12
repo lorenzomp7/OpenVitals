@@ -93,4 +93,6 @@ data class DashboardDailyGoals(
     val carbsGrams: Double = MetricDailyGoalKey.CARBS_GRAMS.defaultValue,
     val fatGrams: Double = MetricDailyGoalKey.FAT_GRAMS.defaultValue,
     val mindfulnessMinutes: Double = MetricDailyGoalKey.MINDFULNESS_MINUTES.defaultValue,
+    /** A week's goal, not a day's. */
+    val weeklyCardioLoad: Double = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD.defaultValue,
 )

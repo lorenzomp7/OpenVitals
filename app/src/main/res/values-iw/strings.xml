@@ -152,6 +152,9 @@
     <string name="dashboard_nightly_goal">יעד</string>
     <string name="dashboard_detail_goal">יעד</string>
     <string name="dashboard_weekly_cardio_target">יעד: %1$d</string>
+    <string name="weekly_cardio_goal">יעד קרדיו שבועי</string>
+    <string name="cd_decrease_weekly_cardio_goal">הקטנת יעד הקרדיו השבועי</string>
+    <string name="cd_increase_weekly_cardio_goal">הגדלת יעד הקרדיו השבועי</string>
     <string name="user_profile_view_photo">הצגה</string>
     <string name="user_profile_change_photo">שינוי</string>
     <string name="dashboard_save_changes">לשמור את השינויים בלוח הבקרה?</string>

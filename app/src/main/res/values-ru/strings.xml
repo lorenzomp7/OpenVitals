@@ -3903,6 +3903,9 @@
     <string name="dashboard_nightly_goal">Цель</string>
     <string name="dashboard_detail_goal">Цель</string>
     <string name="dashboard_weekly_cardio_target">Цель: %1$d</string>
+    <string name="weekly_cardio_goal">Недельная цель кардио</string>
+    <string name="cd_decrease_weekly_cardio_goal">Уменьшить недельную цель кардио</string>
+    <string name="cd_increase_weekly_cardio_goal">Увеличить недельную цель кардио</string>
     <string name="user_profile_view_photo">Посмотреть</string>
     <string name="user_profile_change_photo">Изменить</string>
     <string name="dashboard_save_changes">Сохранить изменения панели?</string>

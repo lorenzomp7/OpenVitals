@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import tech.mmarca.openvitals.ui.theme.Spacing
 import kotlinx.coroutines.launch
 import tech.mmarca.openvitals.R
@@ -44,9 +43,15 @@ import tech.mmarca.openvitals.ui.components.MetricCardPlaceholder
 import tech.mmarca.openvitals.ui.theme.WorkoutColor
 import java.time.ZoneId
 
+/** Every day's activities open with their date, the first day's too: the list reads one way. */
+internal fun workoutDayHeading(
+    index: Int,
+    day: java.time.LocalDate,
+    previousDay: java.time.LocalDate?,
+): java.time.LocalDate? = day.takeIf { index == 0 || it != previousDay }
+
 internal fun LazyListScope.dashboardActivitiesToday(
     workouts: List<ExerciseData>,
-    selectedDate: java.time.LocalDate? = null,
     isLoading: Boolean = false,
     zone: ZoneId,
     unitFormatter: UnitFormatter,
@@ -68,10 +73,11 @@ internal fun LazyListScope.dashboardActivitiesToday(
             key = { index -> workouts[index].id.ifBlank { "workout_$index" } },
         ) { index ->
             val workout = workouts[index]
-            // A date heading where the list crosses into another day.
-            val day = workout.startTime.atZone(zone).toLocalDate()
-            val previousDay = workouts.getOrNull(index - 1)?.startTime?.atZone(zone)?.toLocalDate()
-            val dayHeading = day.takeIf { (index > 0 && it != previousDay) || (index == 0 && selectedDate != null && it != selectedDate) }
+            val dayHeading = workoutDayHeading(
+                index = index,
+                day = workout.startTime.atZone(zone).toLocalDate(),
+                previousDay = workouts.getOrNull(index - 1)?.startTime?.atZone(zone)?.toLocalDate(),
+            )
             val editable = workout.isOpenVitalsEntry && workout.id.isNotBlank()
             val openAction = workout.id.takeIf { it.isNotBlank() }?.let { activityId ->
                 { onOpenActivity(activityId) }
@@ -97,10 +103,12 @@ internal fun LazyListScope.dashboardActivitiesToday(
                     text = dateTimeFormatterProvider.mediumDate().format(dayHeading),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // With the 6 dp a card or the bar leaves below it, one item gap above the
+                    // date; the card's own 6 dp below keeps the date with its activities.
                     modifier = Modifier.padding(
                         start = DashboardScreenPadding,
                         end = DashboardScreenPadding,
-                        top = 10.dp,
+                        top = DashboardItemGap / 2,
                     ),
                 )
             }
@@ -109,7 +117,7 @@ internal fun LazyListScope.dashboardActivitiesToday(
                     onDelete = { onRequestDeleteActivity(workout) },
                     modifier = Modifier.padding(
                         horizontal = DashboardScreenPadding,
-                        vertical = 6.dp,
+                        vertical = DashboardItemGap / 2,
                     ),
                 ) {
                     cardContent(Modifier)
@@ -118,7 +126,7 @@ internal fun LazyListScope.dashboardActivitiesToday(
                 cardContent(
                     Modifier.padding(
                         horizontal = DashboardScreenPadding,
-                        vertical = 6.dp,
+                        vertical = DashboardItemGap / 2,
                     )
                 )
             }
@@ -134,7 +142,7 @@ internal fun LazyListScope.dashboardActivitiesToday(
                 ),
                 modifier = Modifier.padding(
                     horizontal = DashboardScreenPadding,
-                    vertical = 6.dp,
+                    vertical = DashboardItemGap / 2,
                 ),
                 showHeader = false,
                 onClick = onOpenActivities,
@@ -201,7 +209,7 @@ private fun DashboardActivitiesSectionHeader(
     recentKinds: List<Int>,
     onClick: () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = DashboardScreenPadding, end = DashboardScreenPadding, top = DashboardSectionGap, bottom = Spacing.md / 2)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = DashboardScreenPadding, end = DashboardScreenPadding, top = DashboardSectionGap, bottom = DashboardItemGap / 2)) {
         // The pill pads its content by Spacing.md each side; the left half is the left column less that.
         val column = (maxWidth - DashboardTileGap) / 2 - Spacing.md
         val rest = maxWidth - Spacing.md * 2 - column
