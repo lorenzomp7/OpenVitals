@@ -31,6 +31,8 @@ import tech.mmarca.openvitals.data.repository.contract.HeartRepository
 import tech.mmarca.openvitals.data.repository.contract.CalorieDisplayPreferences
 import tech.mmarca.openvitals.data.repository.contract.DailyGoalPreferences
 import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
+import tech.mmarca.openvitals.domain.insights.cardioLoadReferenceWindow
+import tech.mmarca.openvitals.domain.insights.cardioLoadRestingBaseline
 import tech.mmarca.openvitals.data.repository.contract.PeriodPreferences
 import tech.mmarca.openvitals.navigation.selectedDayOrNull
 import java.time.LocalDate
@@ -206,6 +208,15 @@ class ActivityOverviewViewModel @Inject constructor(
         val heartRateSamples = async { heartRepository.loadHeartRateSamples(start, end) }
         val restingHeartRate = async { heartRepository.loadDailyRestingHR(start, end) }
         val hrv = async { heartRepository.loadDailyHRV(start, end) }
+        // The peak of the thirty days the dashboard reads too, whatever span this load covers.
+        val maxHeartRate = async {
+            val zone = ZoneId.systemDefault()
+            val window = cardioLoadReferenceWindow(end)
+            heartRepository.loadMaxHeartRate(
+                window.start.atStartOfDay(zone).toInstant(),
+                window.endInclusive.plusDays(1).atStartOfDay(zone).toInstant(),
+            )
+        }
         ActivityOverviewLoadResult(
             steps = steps.await(),
             nutrition = nutrition.await(),
@@ -213,6 +224,7 @@ class ActivityOverviewViewModel @Inject constructor(
             heartRateSamples = heartRateSamples.await(),
             restingHeartRate = restingHeartRate.await(),
             hrv = hrv.await(),
+            maxHeartRate = maxHeartRate.await(),
         )
     }
 
@@ -223,6 +235,7 @@ class ActivityOverviewViewModel @Inject constructor(
         val heartRateSamples: List<HeartRateSample>,
         val restingHeartRate: List<DailyRestingHR>,
         val hrv: List<DailyHrv>,
+        val maxHeartRate: Long?,
     )
 
     private fun ActivityOverviewLoadResult.toDays(
@@ -238,10 +251,8 @@ class ActivityOverviewViewModel @Inject constructor(
             .sortedBy { it.time }
             .groupBy { it.time.atZone(zone).toLocalDate() }
         val restingHeartRateByDate = restingHeartRate.associateBy { it.date }
-        val baselineRestingHeartRate = restingHeartRate
-            .map { it.bpm }
-            .medianOrNull()
-        val observedMaxHeartRate = heartRateSamples.maxOfOrNull { it.beatsPerMinute }
+        val baselineRestingHeartRate = cardioLoadRestingBaseline(restingHeartRate.associate { it.date to it.bpm }, end)
+        val observedMaxHeartRate = maxHeartRate ?: heartRateSamples.maxOfOrNull { it.beatsPerMinute }
         return generateSequence(start) { date ->
             date.plusDays(1).takeUnless { it.isAfter(end) }
         }.map { date ->
@@ -273,12 +284,6 @@ class ActivityOverviewViewModel @Inject constructor(
             )
         }.toList()
     }
-}
-
-private fun List<Long>.medianOrNull(): Long? {
-    if (isEmpty()) return null
-    val sorted = sorted()
-    return sorted[sorted.lastIndex / 2]
 }
 
 private fun List<ExerciseData>.overlapping(date: LocalDate, zone: ZoneId): List<ExerciseData> {

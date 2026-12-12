@@ -702,6 +702,7 @@ class DashboardDataLoaderTest {
             )
         }
         coEvery { hc.readHeartRateSamplesForInsights(any(), any()) } returns emptyList()
+        coEvery { hc.readMaxHeartRate(any(), any()) } returns null
         coEvery { hc.readExerciseSessions(any(), any()) } returns emptyList()
         coEvery { hc.readDailyRestingHR(any(), any()) } returns emptyList()
         dashboardDataLoader(hc).loadDashboard(
@@ -716,6 +717,10 @@ class DashboardDataLoaderTest {
         val expectedEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
         coVerify(exactly = 1) {
             hc.readHeartRateSamplesForInsights(expectedStart, expectedEnd)
+        }
+        // The peak comes from the thirty days the cardio load page reads, not the two weeks.
+        coVerify(exactly = 1) {
+            hc.readMaxHeartRate(date.minusDays(29).atStartOfDay(zone).toInstant(), expectedEnd)
         }
     }
 
@@ -762,6 +767,7 @@ class DashboardDataLoaderTest {
             )
         } returns emptyList()
         coEvery { hc.readHeartRateSamplesForInsights(any(), any()) } returns samples
+        coEvery { hc.readMaxHeartRate(any(), any()) } returns null
         coEvery { hc.readDailyRestingHR(any(), any()) } returns listOf(DailyRestingHR(date, 60L))
         coEvery { hc.readExerciseSessions(any(), any()) } returns listOf(workout)
         val repository = dashboardDataLoader(hc)

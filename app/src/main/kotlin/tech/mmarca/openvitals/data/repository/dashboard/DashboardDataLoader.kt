@@ -64,6 +64,8 @@ import tech.mmarca.openvitals.domain.model.DashboardQuery
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoad
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoadTargetSource
 import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
+import tech.mmarca.openvitals.domain.insights.cardioLoadReferenceWindow
+import tech.mmarca.openvitals.domain.insights.cardioLoadRestingBaseline
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyIntensityMinutes
 import tech.mmarca.openvitals.domain.model.CaloriesBurnedSource
 import tech.mmarca.openvitals.domain.model.DailySteps
@@ -792,6 +794,7 @@ class DashboardDataLoader @Inject constructor(
         heartRateSampleEnd: LocalDate,
         activityWeekMode: ActivityWeekMode,
         granted: Set<String>,
+        referenceDate: LocalDate,
     ): DashboardWeeklyTrainingRawData {
         val zone = ZoneId.systemDefault()
         val rangeStartInstant = rangeStart.atStartOfDay(zone).toInstant()
@@ -815,6 +818,13 @@ class DashboardDataLoader @Inject constructor(
                 hc.readExerciseSessions(rangeStartInstant, rangeEndInstant)
             } else {
                 emptyList()
+            },
+            // The peak of the same thirty days the cardio load page reads, from one aggregate.
+            maxHeartRate = if (readHeartRatePermission in granted) {
+                val window = cardioLoadReferenceWindow(referenceDate)
+                hc.readMaxHeartRate(window.start.atStartOfDay(zone).toInstant(), window.endInclusive.plusDays(1).atStartOfDay(zone).toInstant())
+            } else {
+                null
             },
         )
     }
@@ -844,6 +854,7 @@ class DashboardDataLoader @Inject constructor(
             heartRateSampleEnd = currentPeriod.end,
             activityWeekMode = activityWeekMode,
             granted = granted,
+            referenceDate = if (cardioPeriod == null) date else currentPeriod.end,
         )
         val dailySteps = rawData.dailySteps
         val heartRateSamples = rawData.heartRateSamples
@@ -853,8 +864,9 @@ class DashboardDataLoader @Inject constructor(
         return withContext(dispatchers.default) {
             val stepsByDate = dailySteps.associateBy { it.date }
             val restingHeartRateByDate = restingHeartRates.associateBy { it.date }
-            val baselineRestingHeartRate = restingHeartRates.map { it.bpm }.medianLongOrNull()
-            val observedMaxHeartRate = heartRateSamples.maxOfOrNull { it.beatsPerMinute }
+            val referenceDate = if (cardioPeriod == null) date else currentPeriod.end
+            val baselineRestingHeartRate = cardioLoadRestingBaseline(restingHeartRates.associate { it.date to it.bpm }, referenceDate)
+            val observedMaxHeartRate = rawData.maxHeartRate ?: heartRateSamples.maxOfOrNull { it.beatsPerMinute }
             val heartRateSamplesByDate = heartRateSamples
                 .sortedBy { it.time }
                 .groupBy { it.time.atZone(zone).toLocalDate() }
@@ -1018,4 +1030,5 @@ private data class DashboardWeeklyTrainingRawData(
     val heartRateSamples: List<HeartRateSample>,
     val restingHeartRates: List<DailyRestingHR>,
     val workouts: List<ExerciseData>,
+    val maxHeartRate: Long?,
 )
