@@ -61,7 +61,7 @@ fun DataSourceAttribution(
     showIcon: Boolean = true,
     /** True for a synced record showing its original source; the label gains "(synced)". */
     synced: Boolean = false,
-    /** The label's type; the workout cards use 12 sp medium, everything else 11 sp. */
+    /** The label's type; the workout cards use 14 sp medium, everything else 11 sp. */
     labelStyle: TextStyle = MaterialTheme.typography.labelSmall,
 ) {
     val context = LocalContext.current.applicationContext

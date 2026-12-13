@@ -644,11 +644,11 @@ internal val WorkoutCardChipTouchFrame = 0.dp
 /** The workout card's top row: the icon and the source chip are both this tall. */
 internal val WorkoutCardHeaderHeight = 32.dp
 
-/** The duration, "1h 01m", and the workout type, "Strength training": 20 sp, medium. */
-internal val WorkoutCardDurationSize = 20.sp
-internal val WorkoutCardDurationLineHeight = 28.sp
+/** The duration, "1h 01m", and the workout type, "Strength training": 18 sp, medium. */
+internal val WorkoutCardDurationSize = 18.sp
+internal val WorkoutCardDurationLineHeight = 24.sp
 
-/** The workout type, "Strength training": 20 sp, medium, like the duration. */
+/** The workout type, "Strength training": 18 sp, medium, like the duration. */
 @Composable
 internal fun WorkoutCardTypeStyle() = MaterialTheme.typography.titleMedium.copy(
     fontSize = WorkoutCardDurationSize,
@@ -725,8 +725,12 @@ internal fun WorkoutCard(
                         SourceChip(
                             source = workout.source,
                             synced = SyncedSourceOverlay.isSyncedRecord(workout.clientRecordId),
-                            // "Zepp": 14 sp, medium.
-                            labelStyle = MaterialTheme.typography.labelLarge,
+                            // "Zepp": 14 sp, medium, in the same colour as the date above the card.
+                            // The chip is disabled (it does nothing on tap) and would draw its label
+                            // at 38 % opacity, which made the 14 sp look smaller than the date.
+                            labelStyle = MaterialTheme.typography.labelLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                             modifier = Modifier.height(WorkoutCardHeaderHeight),
                         )
                     }
