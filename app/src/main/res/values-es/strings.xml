@@ -3854,7 +3854,7 @@
     <string name="user_profile_remove_photo">Eliminar imagen de perfil</string>
     <string name="settings_backup_title">Copia de ajustes</string>
     <string name="settings_backup_summary">Exportar o restaurar ajustes</string>
-    <string name="settings_backup_body">Incluye diseño, visualización, objetivos, perfil, recordatorios y sensores. Excluye datos de salud, permisos, archivos de mapas sin conexión y credenciales. El archivo contiene ajustes personales.</string>
+    <string name="settings_backup_body">Incluye el diseño, la visualización, los objetivos, el perfil, los recordatorios y los sensores, además de tus bebidas y alimentos, el diario del ciclo, las píldoras y los documentos médicos importados. Se excluyen los datos de Health Connect, los permisos, los mapas sin conexión y las credenciales de las cuentas. El archivo contiene datos personales de salud: guárdalo en privado.</string>
     <string name="settings_backup_export">Exportar ajustes</string>
     <string name="settings_backup_import">Importar ajustes</string>
     <string name="settings_backup_confirm">¿Restaurar %1$d ajustes guardados? Se reemplazarán los ajustes de los grupos importados, incluidos los valores predeterminados.</string>

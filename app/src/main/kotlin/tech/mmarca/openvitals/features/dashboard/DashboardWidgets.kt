@@ -94,10 +94,11 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -640,6 +641,17 @@ internal fun dashboardGoalProgress(current: Double, target: Double, label: Strin
 /** No touch frame round the workout card's source chip: it is a label, not a button. */
 internal val WorkoutCardChipTouchFrame = 0.dp
 
+/** The workout card's top row: the icon and the source chip are both this tall. */
+internal val WorkoutCardHeaderHeight = 32.dp
+
+/** The duration, "1h 01m": 20 sp, medium. */
+internal val WorkoutCardDurationSize = 20.sp
+internal val WorkoutCardDurationLineHeight = 28.sp
+
+/** The workout type, "Strength training": 14 sp, medium. */
+@Composable
+internal fun WorkoutCardTypeStyle() = MaterialTheme.typography.labelLarge
+
 @Composable
 internal fun WorkoutCard(
     workout: ExerciseData,
@@ -661,10 +673,13 @@ internal fun WorkoutCard(
                 .fillMaxSize()
                 .padding(12.dp),
         ) {
+            // The type of workout heads the card ("Strength training"): a card under Activities
+            // is a workout already. The icon is as tall as the source chip, so the row's top
+            // edge is one line and the card has the same 12 dp above it as under the time.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(WorkoutCardHeaderHeight)
                         .background(
                             color = dashboardIconContainerColor(WorkoutColor),
                             shape = CircleShape,
@@ -675,14 +690,16 @@ internal fun WorkoutCard(
                         imageVector = exerciseTypeIcon(workout.exerciseType),
                         contentDescription = null,
                         tint = WorkoutColor,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(18.dp),
                     )
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.metric_workout),
-                    style = MaterialTheme.typography.labelMedium,
+                    text = exerciseTypeLabel(workout.exerciseType),
+                    style = WorkoutCardTypeStyle(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
                 if (onEdit != null) {
@@ -700,32 +717,31 @@ internal fun WorkoutCard(
                 }
                 if (workout.source.isNotBlank()) {
                     // The chip does nothing on tap; without its 48 dp touch frame the row is
-                    // as tall as the chip, so the card has the same room above it as below the time.
+                    // as tall as the chip.
                     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides WorkoutCardChipTouchFrame) {
                         SourceChip(
                             source = workout.source,
                             synced = SyncedSourceOverlay.isSyncedRecord(workout.clientRecordId),
+                            labelStyle = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.height(WorkoutCardHeaderHeight),
                         )
                     }
                 }
             }
             Spacer(Modifier.weight(1f))
-            Text(
-                text = exerciseTypeLabel(workout.exerciseType),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = unitFormatter.duration(workout.durationMs),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontSize = WorkoutCardDurationSize,
+                    lineHeight = WorkoutCardDurationLineHeight,
+                ),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = dateTimeFormatterProvider.shortTime().format(start),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

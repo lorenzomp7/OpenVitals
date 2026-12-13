@@ -137,7 +137,7 @@
     <string name="user_profile_remove_photo">إزالة صورة الملف الشخصي</string>
     <string name="settings_backup_title">نسخ الإعدادات احتياطياً</string>
     <string name="settings_backup_summary">تصدير إعدادات التطبيق أو استعادتها</string>
-    <string name="settings_backup_body">يشمل التخطيط والعرض والأهداف والملف الشخصي والتذكيرات والمستشعرات. لا يشمل السجلات الصحية والأذونات وملفات الخرائط غير المتصلة وبيانات تسجيل الدخول. يحتوي الملف على إعدادات شخصية.</string>
+    <string name="settings_backup_body">يتضمن التخطيط والعرض والأهداف والملف الشخصي والتذكيرات والمستشعرات، بالإضافة إلى مشروباتك وأطعمتك ويوميات الدورة والحبوب والمستندات الطبية المستوردة. تُستثنى بيانات Health Connect والأذونات والخرائط غير المتصلة وبيانات اعتماد الحسابات. يحتوي الملف على بيانات صحية شخصية: احتفظ به بشكل خاص.</string>
     <string name="settings_backup_export">تصدير الإعدادات</string>
     <string name="settings_backup_import">استيراد الإعدادات</string>
     <string name="settings_backup_confirm">هل تريد استعادة %1$d من الإعدادات المحفوظة؟ ستُستبدل إعدادات المجموعات المستوردة بما فيها القيم الافتراضية.</string>

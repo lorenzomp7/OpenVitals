@@ -5,7 +5,8 @@ import org.json.JSONObject
 
 /** Versioned, typed settings only. Parse the entire document before opening any preference editor. */
 internal object SettingsBackupCodec {
-    const val MAX_BYTES = 2 * 1024 * 1024
+    /** The whole file: settings, profile photo, the app's lists and the medical documents. */
+    const val MAX_BYTES = 64 * 1024 * 1024
     private const val FORMAT = "openvitals-settings"
     private const val VERSION = 1
 

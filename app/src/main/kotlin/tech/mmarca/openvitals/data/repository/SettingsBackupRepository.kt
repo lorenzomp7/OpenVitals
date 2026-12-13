@@ -9,18 +9,39 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-internal data class SettingsBackupPreview(val stores: Map<String, Map<String, Any>>, val photo: ByteArray? = null, val includesPhoto: Boolean = false) {
-    val count: Int get() = stores.values.sumOf { it.size }
+internal data class SettingsBackupPreview(
+    val stores: Map<String, Map<String, Any>>,
+    val photo: ByteArray? = null,
+    val includesPhoto: Boolean = false,
+    /** Drinks, foods, cycle journal, pills and medical documents; null in a settings-only file. */
+    val database: org.json.JSONObject? = null,
+    val databaseRows: Int = 0,
+) {
+    val count: Int get() = stores.values.sumOf { it.size } + databaseRows
 }
 
-/** Uses Android document streams; never copies health records, active recordings or credentials. */
+/**
+ * Uses Android document streams. Carries the settings, the profile photo and the app's own lists
+ * (drinks, foods, cycle journal, pills, medical documents, see [SettingsBackupDatabase]); never
+ * Health Connect records, active recordings or credentials.
+ */
 @Singleton
-internal class SettingsBackupRepository @Inject constructor(@ApplicationContext private val context: Context) {
+internal class SettingsBackupRepository private constructor(
+    private val context: Context,
+    private val database: SettingsBackupDatabase?,
+) {
+    @Inject constructor(@ApplicationContext context: Context, database: SettingsBackupDatabase) :
+        this(context, database as SettingsBackupDatabase?)
+
+    /** Settings only, for tests without the app database. */
+    constructor(context: Context) : this(context, null)
+
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
         val stores = SettingsBackupSchema.stores.keys.associateWith { preferences(it).all }
         val photo = java.io.File(context.filesDir, "user-profile.jpg").takeIf { it.isFile }?.readBytes()
         val root = org.json.JSONObject(SettingsBackupCodec.encode(stores))
         root.put("profilePhoto", photo?.let { android.util.Base64.encodeToString(it, android.util.Base64.NO_WRAP) } ?: org.json.JSONObject.NULL)
+        database?.let { root.put("database", it.export()) }
         val text = root.toString(2)
         SettingsBackupCodec.decode(text)
         context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
@@ -49,7 +70,15 @@ internal class SettingsBackupRepository @Inject constructor(@ApplicationContext 
                 require(bounds.outWidth in 1..1024 && bounds.outHeight in 1..1024)
             }
         } else null
-        SettingsBackupPreview(SettingsBackupCodec.decode(text), photo, root.has("profilePhoto"))
+        val lists = database
+        val tables = root.optJSONObject("database")?.takeIf { lists != null }?.also { lists?.validate(it) }
+        SettingsBackupPreview(
+            stores = SettingsBackupCodec.decode(text),
+            photo = photo,
+            includesPhoto = root.has("profilePhoto"),
+            database = tables,
+            databaseRows = tables?.let { lists?.rowCount(it) } ?: 0,
+        )
     }
 
     suspend fun restore(preview: SettingsBackupPreview) = withContext(Dispatchers.IO) {
@@ -60,6 +89,8 @@ internal class SettingsBackupRepository @Inject constructor(@ApplicationContext 
         try {
             preview.stores.forEach { (store, values) -> write(store, values) }
             photoFile?.let { writePhoto(it, preview.photo) }
+            // Last, in one transaction of its own: a failure there rolls the settings back too.
+            preview.database?.let { requireNotNull(database).restore(it) }
         } catch (failure: Exception) {
             originals.forEach { (store, values) -> runCatching { write(store, values) } }
             photoFile?.let { runCatching { writePhoto(it, originalPhoto) } }

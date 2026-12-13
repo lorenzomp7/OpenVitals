@@ -54,7 +54,7 @@ private val HeroReflectionRoom = 22.dp
  * Room above the centre ring and the same below it, so the ring's centre is the card's
  * vertical centre. The reflection lies in the room underneath.
  */
-private val HeroRingRoom = HeroReflectionRoom / 2
+private val HeroRingRoom = HeroReflectionRoom / 2 + 6.dp
 
 /** How far the glow spreads round a lit arc. */
 private val HeroGlowBlur = 7.dp

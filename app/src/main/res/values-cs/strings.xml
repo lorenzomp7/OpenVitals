@@ -3888,7 +3888,7 @@
     <string name="user_profile_remove_photo">Odebrat profilový obrázek</string>
     <string name="settings_backup_title">Záloha nastavení</string>
     <string name="settings_backup_summary">Export nebo obnovení nastavení</string>
-    <string name="settings_backup_body">Zahrnuje rozložení, zobrazení, cíle, profil, připomenutí a senzory. Nezahrnuje zdravotní záznamy, oprávnění, soubory offline map ani přihlašovací údaje. Soubor obsahuje osobní nastavení.</string>
+    <string name="settings_backup_body">Obsahuje rozvržení, zobrazení, cíle, profil, připomínky a senzory a také vaše nápoje a potraviny, deník cyklu, pilulky a importované lékařské dokumenty. Data Health Connect, oprávnění, offline mapy a přihlašovací údaje účtů nejsou zahrnuty. Soubor obsahuje osobní zdravotní údaje: uchovávejte jej v soukromí.</string>
     <string name="settings_backup_export">Exportovat nastavení</string>
     <string name="settings_backup_import">Importovat nastavení</string>
     <string name="settings_backup_confirm">Obnovit %1$d uložených nastavení? Nastavení importovaných skupin se nahradí včetně výchozích hodnot.</string>

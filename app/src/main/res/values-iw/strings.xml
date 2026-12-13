@@ -138,7 +138,7 @@
     <string name="user_profile_remove_photo">הסרת תמונת פרופיל</string>
     <string name="settings_backup_title">גיבוי הגדרות</string>
     <string name="settings_backup_summary">ייצוא או שחזור הגדרות האפליקציה</string>
-    <string name="settings_backup_body">כולל פריסה, תצוגה, יעדים, פרופיל, תזכורות וחיישנים. לא כולל רשומות בריאות, הרשאות, קובצי מפות לא מקוונות ופרטי כניסה. הקובץ מכיל הגדרות אישיות.</string>
+    <string name="settings_backup_body">כולל פריסה, תצוגה, יעדים, פרופיל, תזכורות וחיישנים, וגם את המשקאות והמזונות שלך, יומן המחזור, הגלולות ומסמכים רפואיים שיובאו. נתוני Health Connect, הרשאות, מפות לא מקוונות ופרטי התחברות לחשבונות אינם נכללים. הקובץ מכיל מידע אישי על בריאות: שמור אותו בפרטיות.</string>
     <string name="settings_backup_export">ייצוא הגדרות</string>
     <string name="settings_backup_import">ייבוא הגדרות</string>
     <string name="settings_backup_confirm">לשחזר %1$d הגדרות שמורות? הגדרות הקבוצות המיובאות יוחלפו, כולל ברירות המחדל.</string>

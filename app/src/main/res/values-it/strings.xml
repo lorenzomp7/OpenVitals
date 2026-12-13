@@ -3851,7 +3851,7 @@
     <string name="user_profile_remove_photo">Rimuovi immagine del profilo</string>
     <string name="settings_backup_title">Backup impostazioni</string>
     <string name="settings_backup_summary">Esporta o ripristina le impostazioni</string>
-    <string name="settings_backup_body">Include layout, visualizzazione, obiettivi, profilo, promemoria e sensori. Sono esclusi dati sanitari, permessi, file delle mappe offline e credenziali degli account. Il file contiene impostazioni personali.</string>
+    <string name="settings_backup_body">Include layout, visualizzazione, obiettivi, profilo, promemoria e sensori, oltre a bevande e cibi, diario del ciclo, pillole e documenti medici importati. Sono esclusi i dati di Health Connect, i permessi, le mappe offline e le credenziali degli account. Il file contiene dati personali sulla salute: tienilo al sicuro.</string>
     <string name="settings_backup_export">Esporta impostazioni</string>
     <string name="settings_backup_import">Importa impostazioni</string>
     <string name="settings_backup_confirm">Ripristinare %1$d impostazioni salvate? Le impostazioni dei gruppi importati verranno sostituite, inclusi i valori predefiniti.</string>

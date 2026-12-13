@@ -195,14 +195,26 @@ class AchievementsViewModelTest {
     }
 
     @Test
-    fun `load requests accessible legacy activity history`() = runTest {
+    fun `an empty history is read a year at a time back to 2009`() = runTest {
         val repo = repo()
 
         AchievementsViewModel(repo, mainDispatcherRule.dispatcherProvider)
 
-        coVerify {
-            repo.loadDailySteps(LocalDate.of(2009, 1, 1), today)
-        }
+        coVerify { repo.loadDailySteps(today.minusYears(1).plusDays(1), today) }
+        coVerify { repo.loadDailySteps(LocalDate.of(2009, 1, 1), any()) }
+    }
+
+    @Test
+    fun `two empty years older than the data end the read`() = runTest {
+        val repo = repo(listOf(DailySteps(date = today.minusDays(3), steps = 9_000L, distanceMeters = 6_000.0)))
+
+        val vm = AchievementsViewModel(repo, mainDispatcherRule.dispatcherProvider)
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertEquals(1, vm.uiState.value.stats.trackedDays)
+        // This year, then two empty ones: three reads, none back to 2009.
+        coVerify(exactly = 3) { repo.loadDailySteps(any(), any()) }
+        coVerify(exactly = 0) { repo.loadDailySteps(LocalDate.of(2009, 1, 1), any()) }
     }
 
     @Test
@@ -216,9 +228,14 @@ class AchievementsViewModelTest {
         assertEquals(ScreenError.Message("timeout"), vm.uiState.value.error)
     }
 
+    /** Answers each range with the days inside it, as Health Connect does. */
     private fun repo(dailySteps: List<DailySteps> = emptyList()) =
         mockk<ActivityRepository>().also { repo ->
-            coEvery { repo.loadDailySteps(any(), any()) } returns dailySteps
+            coEvery { repo.loadDailySteps(any(), any()) } answers {
+                val start = firstArg<LocalDate>()
+                val end = secondArg<LocalDate>()
+                dailySteps.filter { !it.date.isBefore(start) && !it.date.isAfter(end) }
+            }
         }
 
     private fun AchievementsUiState.badge(id: String): AchievementProgress =

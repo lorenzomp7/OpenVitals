@@ -16,4 +16,10 @@ class DashboardSpacingTest {
         // card had more room at the top than under the time at the bottom.
         assertEquals(0.dp, WorkoutCardChipTouchFrame)
     }
+
+    @Test fun `a workout card's icon is as tall as its source chip and the duration is 20 sp`() {
+        // Material's assist chip is 32 dp tall: icon and chip share the row's top edge.
+        assertEquals(32.dp, WorkoutCardHeaderHeight)
+        assertEquals(20f, WorkoutCardDurationSize.value, 0f)
+    }
 }

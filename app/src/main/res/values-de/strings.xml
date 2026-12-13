@@ -3820,7 +3820,7 @@
     <string name="user_profile_remove_photo">Profilbild entfernen</string>
     <string name="settings_backup_title">Einstellungssicherung</string>
     <string name="settings_backup_summary">App-Einstellungen exportieren oder wiederherstellen</string>
-    <string name="settings_backup_body">Enthält Layout, Anzeige, Ziele, Profil, Erinnerungen und Sensoren. Gesundheitsdaten, Berechtigungen, Offline-Kartendateien und Zugangsdaten sind ausgeschlossen. Die Datei enthält persönliche Einstellungen.</string>
+    <string name="settings_backup_body">Enthält Layout, Anzeige, Ziele, Profil, Erinnerungen und Sensoren sowie deine Getränke und Lebensmittel, das Zyklustagebuch, Pillen und importierte medizinische Dokumente. Health-Connect-Daten, Berechtigungen, Offlinekarten und Kontozugangsdaten sind nicht enthalten. Die Datei enthält persönliche Gesundheitsdaten: Bewahre sie sicher auf.</string>
     <string name="settings_backup_export">Einstellungen exportieren</string>
     <string name="settings_backup_import">Einstellungen importieren</string>
     <string name="settings_backup_confirm">%1$d gespeicherte Einstellungen wiederherstellen? Einstellungen der importierten Gruppen werden einschließlich Standardwerten ersetzt.</string>

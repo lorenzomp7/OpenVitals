@@ -3888,7 +3888,7 @@
     <string name="user_profile_remove_photo">プロフィール画像を削除</string>
     <string name="settings_backup_title">設定のバックアップ</string>
     <string name="settings_backup_summary">設定のエクスポートと復元</string>
-    <string name="settings_backup_body">レイアウト、表示、目標、プロフィール、リマインダー、センサーを含みます。健康記録、権限、オフライン地図ファイル、アカウント認証情報は含みません。ファイルには個人設定が含まれます。</string>
+    <string name="settings_backup_body">レイアウト、表示、目標、プロフィール、リマインダー、センサーに加え、飲み物と食べ物、周期の記録、ピル、インポートした医療文書を含みます。Health Connect のデータ、権限、オフライン地図、アカウントの認証情報は含まれません。このファイルには個人の健康データが含まれるため、安全に保管してください。</string>
     <string name="settings_backup_export">設定をエクスポート</string>
     <string name="settings_backup_import">設定をインポート</string>
     <string name="settings_backup_confirm">保存済みの設定 %1$d 件を復元しますか？インポートしたグループの設定は初期値も含めて置き換えられます。</string>

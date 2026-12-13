@@ -3821,7 +3821,7 @@
     <string name="user_profile_remove_photo">移除头像</string>
     <string name="settings_backup_title">设置备份</string>
     <string name="settings_backup_summary">导出或恢复应用设置</string>
-    <string name="settings_backup_body">包括布局、显示、目标、个人资料、提醒和传感器。不包括健康记录、权限、离线地图文件和账户凭据。文件包含个人设置。</string>
+    <string name="settings_backup_body">包括布局、显示、目标、个人资料、提醒和传感器，以及你的饮品和食物、周期日记、药片和导入的医疗文件。不包括 Health Connect 数据、权限、离线地图和账户凭据。该文件包含个人健康数据，请妥善保管。</string>
     <string name="settings_backup_export">导出设置</string>
     <string name="settings_backup_import">导入设置</string>
     <string name="settings_backup_confirm">恢复 %1$d 项已保存的设置？导入分组的设置将被替换，包括默认值。</string>

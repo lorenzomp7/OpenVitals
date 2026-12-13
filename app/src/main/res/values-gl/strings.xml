@@ -3891,7 +3891,7 @@ Se Acceder a rutas de exercicio non aparece no diálogo de acceso, abre os axust
     <string name="user_profile_remove_photo">Eliminar imaxe de perfil</string>
     <string name="settings_backup_title">Copia dos axustes</string>
     <string name="settings_backup_summary">Exportar ou restaurar axustes</string>
-    <string name="settings_backup_body">Inclúe deseño, visualización, obxectivos, perfil, recordatorios e sensores. Exclúe datos de saúde, permisos, ficheiros de mapas sen conexión e credenciais. O ficheiro contén axustes persoais.</string>
+    <string name="settings_backup_body">Inclúe o deseño, a visualización, os obxectivos, o perfil, os recordatorios e os sensores, ademais das túas bebidas e alimentos, o diario do ciclo, as pílulas e os documentos médicos importados. Quedan fóra os datos de Health Connect, os permisos, os mapas sen conexión e as credenciais das contas. O ficheiro contén datos persoais de saúde: gárdao en privado.</string>
     <string name="settings_backup_export">Exportar axustes</string>
     <string name="settings_backup_import">Importar axustes</string>
     <string name="settings_backup_confirm">Restaurar %1$d axustes gardados? Substituiranse os axustes dos grupos importados, incluídos os valores predeterminados.</string>

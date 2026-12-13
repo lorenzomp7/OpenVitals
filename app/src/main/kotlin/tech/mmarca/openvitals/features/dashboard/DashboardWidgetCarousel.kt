@@ -38,8 +38,12 @@ import tech.mmarca.openvitals.features.dashboard.components.DashboardMultiRingHe
 private val DashboardHeroSectionTopPadding = 16.dp
 private val DashboardHeroSectionBottomPadding = 0.dp
 private val DashboardGridTopPadding = DashboardSectionGap
-/** Tall enough for the rings and the reflection under them. */
-private val DashboardHeroRingHeight = 222.dp
+/**
+ * Tall enough for the rings, the reflection under them and the same room above. 12 dp taller
+ * than before the 12/24 dp spacing, which took 12 dp out of the first screen: with them back,
+ * "Activities" sits at the foot of the first screen again.
+ */
+internal val DashboardHeroRingHeight = 234.dp
 // The date row leaves about 2 dp of air under its arrows: with it, one item gap.
 private val DashboardHeroTopPadding = DashboardItemGap - 2.dp
 private const val DashboardHeroRingCount = 3

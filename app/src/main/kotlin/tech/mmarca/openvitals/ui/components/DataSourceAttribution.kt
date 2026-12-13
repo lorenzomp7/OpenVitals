@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tech.mmarca.openvitals.R
@@ -60,6 +61,8 @@ fun DataSourceAttribution(
     showIcon: Boolean = true,
     /** True for a synced record showing its original source; the label gains "(synced)". */
     synced: Boolean = false,
+    /** The label's type; the workout cards use 12 sp medium, everything else 11 sp. */
+    labelStyle: TextStyle = MaterialTheme.typography.labelSmall,
 ) {
     val context = LocalContext.current.applicationContext
     val content = remember(packageName) {
@@ -98,7 +101,7 @@ fun DataSourceAttribution(
                     text = label,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = labelStyle,
                 )
             }
         },

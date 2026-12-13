@@ -3890,7 +3890,7 @@
     <string name="user_profile_remove_photo">Remove profile picture</string>
     <string name="settings_backup_title">Settings backup</string>
     <string name="settings_backup_summary">Export or restore app settings</string>
-    <string name="settings_backup_body">Includes layout, display, goals, profile, reminders and sensors. Health records, permissions, offline map files and account credentials are excluded. The file contains personal settings.</string>
+    <string name="settings_backup_body">Includes layout, display, goals, profile, reminders and sensors, plus your drinks and foods, the cycle journal, pills and imported medical documents. Health Connect records, permissions, offline map files and account credentials are excluded. The file contains personal health data: keep it private.</string>
     <string name="settings_backup_export">Export settings</string>
     <string name="settings_backup_import">Import settings</string>
     <string name="settings_backup_confirm">Restore %1$d saved settings? Settings in the imported groups will be replaced, including defaults.</string>

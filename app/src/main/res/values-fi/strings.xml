@@ -3820,7 +3820,7 @@
     <string name="user_profile_remove_photo">Poista profiilikuva</string>
     <string name="settings_backup_title">Asetusten varmuuskopio</string>
     <string name="settings_backup_summary">Vie tai palauta sovelluksen asetukset</string>
-    <string name="settings_backup_body">Sisältää asettelun, näytön, tavoitteet, profiilin, muistutukset ja anturit. Ei sisällä terveystietoja, käyttöoikeuksia, offline-karttatiedostoja eikä tunnistetietoja. Tiedosto sisältää henkilökohtaisia asetuksia.</string>
+    <string name="settings_backup_body">Sisältää asettelun, näytön, tavoitteet, profiilin, muistutukset ja anturit sekä juomasi ja ruokasi, kiertopäiväkirjan, pillerit ja tuodut lääketieteelliset asiakirjat. Health Connectin tiedot, käyttöoikeudet, offline-kartat ja tilien tunnukset jätetään pois. Tiedosto sisältää henkilökohtaisia terveystietoja: pidä se yksityisenä.</string>
     <string name="settings_backup_export">Vie asetukset</string>
     <string name="settings_backup_import">Tuo asetukset</string>
     <string name="settings_backup_confirm">Palautetaanko %1$d tallennettua asetusta? Tuotujen ryhmien asetukset korvataan oletusarvoineen.</string>

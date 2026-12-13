@@ -3847,7 +3847,7 @@
     <string name="user_profile_remove_photo">Remover imagem de perfil</string>
     <string name="settings_backup_title">Cópia das definições</string>
     <string name="settings_backup_summary">Exportar ou restaurar definições</string>
-    <string name="settings_backup_body">Inclui disposição, visualização, objetivos, perfil, lembretes e sensores. Exclui dados de saúde, permissões, ficheiros de mapas offline e credenciais. O ficheiro contém definições pessoais.</string>
+    <string name="settings_backup_body">Inclui o layout, a visualização, as metas, o perfil, os lembretes e os sensores, além das suas bebidas e alimentos, o diário do ciclo, as pílulas e os documentos médicos importados. Ficam de fora os dados do Health Connect, as permissões, os mapas offline e as credenciais das contas. O ficheiro contém dados pessoais de saúde: guarde-o em privado.</string>
     <string name="settings_backup_export">Exportar definições</string>
     <string name="settings_backup_import">Importar definições</string>
     <string name="settings_backup_confirm">Restaurar %1$d definições guardadas? As definições dos grupos importados serão substituídas, incluindo os valores predefinidos.</string>

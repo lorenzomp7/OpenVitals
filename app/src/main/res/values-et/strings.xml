@@ -3820,7 +3820,7 @@
     <string name="user_profile_remove_photo">Eemalda profiilipilt</string>
     <string name="settings_backup_title">Seadete varukoopia</string>
     <string name="settings_backup_summary">Ekspordi või taasta rakenduse seaded</string>
-    <string name="settings_backup_body">Sisaldab paigutust, kuva, eesmärke, profiili, meeldetuletusi ja andureid. Ei sisalda terviseandmeid, õigusi, võrguühenduseta kaardifaile ega sisselogimisandmeid. Fail sisaldab isiklikke seadeid.</string>
+    <string name="settings_backup_body">Sisaldab paigutust, kuva, eesmärke, profiili, meeldetuletusi ja andureid ning ka sinu jooke ja toite, tsüklipäevikut, tablette ja imporditud meditsiinidokumente. Health Connecti andmed, load, võrguühenduseta kaardid ja kontode mandaadid jäetakse välja. Fail sisaldab isiklikke terviseandmeid: hoia seda privaatsena.</string>
     <string name="settings_backup_export">Ekspordi seaded</string>
     <string name="settings_backup_import">Impordi seaded</string>
     <string name="settings_backup_confirm">Kas taastada %1$d salvestatud seadet? Imporditud rühmade seaded asendatakse koos vaikeväärtustega.</string>

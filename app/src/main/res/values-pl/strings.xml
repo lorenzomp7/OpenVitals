@@ -3888,7 +3888,7 @@
     <string name="user_profile_remove_photo">Usuń zdjęcie profilowe</string>
     <string name="settings_backup_title">Kopia ustawień</string>
     <string name="settings_backup_summary">Eksportuj lub przywróć ustawienia</string>
-    <string name="settings_backup_body">Obejmuje układ, wyświetlanie, cele, profil, przypomnienia i czujniki. Nie obejmuje danych zdrowotnych, uprawnień, plików map offline ani danych logowania. Plik zawiera ustawienia osobiste.</string>
+    <string name="settings_backup_body">Obejmuje układ, wyświetlanie, cele, profil, przypomnienia i czujniki, a także Twoje napoje i produkty, dziennik cyklu, tabletki i zaimportowane dokumenty medyczne. Dane Health Connect, uprawnienia, mapy offline i dane logowania do kont są wykluczone. Plik zawiera osobiste dane o zdrowiu: przechowuj go prywatnie.</string>
     <string name="settings_backup_export">Eksportuj ustawienia</string>
     <string name="settings_backup_import">Importuj ustawienia</string>
     <string name="settings_backup_confirm">Przywrócić %1$d zapisanych ustawień? Ustawienia importowanych grup zostaną zastąpione wraz z wartościami domyślnymi.</string>
