@@ -60,7 +60,7 @@ jobs:
           if (( NEXT < 1070400000 )); then NEXT=1070400000; fi
           echo "OPENVITALS_VERSION_CODE=$NEXT" >> "$GITHUB_ENV"
           echo "code=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "OPENVITALS_VERSION_NAME=2.17.35-personal-claude" >> "$GITHUB_ENV"
+          echo "OPENVITALS_VERSION_NAME=2.17.36-personal-claude" >> "$GITHUB_ENV"
       - name: Build the signed personal update
         env:
           OPENVITALS_RELEASE_STORE_FILE: ${{ github.workspace }}/personal/personal.p12
@@ -150,23 +150,23 @@ jobs:
           cat > release-notes.md <<EOF
           Scarica **OpenVitals.apk** dagli allegati e aprilo sul telefono.
 
-          - Calorie: il totale è il BMR più le calorie attive (passi e attività), nella dashboard e nella schermata Calorie.
-          - Weekly cardio: l'obiettivo è un numero fisso per la settimana intera, da cambiare con − e + nella pagina Cardio load.
-          - Cardio load: dashboard e pagina Cardio load leggono gli stessi 30 giorni, quindi danno lo stesso punteggio per lo stesso giorno.
-          - Dashboard: 12 dp di spazio dentro un blocco, 24 tra i blocchi; anche il primo allenamento ha la sua data.
-          - Anelli in alto: un nome lungo va a capo invece di finire con i puntini.
-          - Modalità modifica: i toggle restano alti come nella dashboard.
+          - Cardio load: conta tutta la giornata anche nei giorni con un allenamento (prima contava solo l'allenamento, e quei giorni valevano meno degli altri). Il weekly cardio va dal lunedì al giorno scelto, o sugli ultimi 7 giorni con Date mobili.
+          - Minuti di intensità: contano tutta la giornata, allenamento compreso, come Fitbit, Garmin e Google Fit.
+          - Anelli in alto: stesso spazio sopra e sotto, il centro dell'anello è al centro del riquadro.
+          - Schede degli allenamenti: stesso spazio sopra e sotto.
+          - Backup impostazioni: ora salva anche i colori della home e le sezioni nascoste nelle pagine di dettaglio.
+          - Calorie = BMR + calorie attive; weekly cardio con obiettivo fisso; dashboard e pagina Cardio load con gli stessi 30 giorni; spazi di 12 e 24 dp; nomi lunghi degli anelli a capo; toggle alti uguali in modifica.
 
           Questa versione aggiorna l'installazione personale compatibile di OpenVitals senza disinstallarla. La revisione ha superato la verifica completa (verify, test sull'emulatore compresi) in questa stessa esecuzione; package e firma coincidono con l'APK pubblicato precedente; installazione, aggiornamento, avvio e import screenshot sono verificati su Android 15.
 
-          Versione: **2.17.35-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
+          Versione: **2.17.36-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
           Sorgenti: https://github.com/$GH_REPO/commit/$GITHUB_SHA
           Compilazione e verifica aggiornamento: https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release already exists; keeping the published APK unchanged."
           else
-            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.35 · modifica_dashboard-calorie-cardio" --notes-file release-notes.md --latest
+            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.36" --notes-file release-notes.md --latest
           fi
       - uses: actions/checkout@v5
         with:

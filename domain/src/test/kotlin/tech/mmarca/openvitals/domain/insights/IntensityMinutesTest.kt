@@ -110,4 +110,27 @@ class IntensityMinutesTest {
                 source = "watch",
             )
         }
+
+    @Test
+    fun aWorkoutDayCountsTheMinutesOutsideTheWorkoutToo() {
+        // 20 moderate minutes before the workout, then a 30-minute workout at the same pace.
+        val morning = start.minusSeconds(3 * 3600L)
+        val before = (0..20).map { HeartRateSample(morning.plusSeconds(it * 60L), 120L, source = "") }
+        fun estimate(windows: List<CardioLoadTimeWindow>) = calculateIntensityMinutes(
+            samples = before + samples(bpm = 120L, minutes = 30),
+            restingHeartRate = 60L,
+            baselineRestingHeartRate = null,
+            observedMaxHeartRate = 180L,
+            activityWindows = windows,
+            workouts = emptyList(),
+            dailyActiveCaloriesKcal = null,
+            cardioLoadScore = null,
+        )
+
+        val withWorkout = estimate(listOf(CardioLoadTimeWindow(start, start.plusSeconds(30 * 60L))))
+        val withoutWorkout = estimate(emptyList())
+
+        assertEquals(50, withWorkout.moderateMinutes)
+        assertEquals(withoutWorkout.moderateMinutes, withWorkout.moderateMinutes)
+    }
 }

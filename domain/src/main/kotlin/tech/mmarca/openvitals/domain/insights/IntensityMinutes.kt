@@ -149,13 +149,10 @@ private fun calculateHeartRateReserveIntensity(
         val rawMinutes = Duration.between(start.time, end.time).seconds.coerceAtLeast(0L).toDouble() / 60.0
         if (rawMinutes <= 0.0 || rawMinutes > MaxHeartRateSampleGapMinutes) return@forEach
 
-        val interval = CardioLoadTimeWindow(start.time, end.time)
-        val intervalMinutes = if (activityWindows.isNotEmpty()) {
-            activityWindows.sumOf { interval.overlapMinutes(it) }
-        } else {
-            rawMinutes
-        }
-        if (intervalMinutes <= 0.0) return@forEach
+        // Every minute of the day counts, in a workout or not, as Fitbit's Active Zone Minutes,
+        // Garmin's intensity minutes and Google Fit's Heart Points do. Counting only the workout
+        // on workout days made them score less than days without one.
+        val intervalMinutes = rawMinutes
 
         val averageBpm = (start.beatsPerMinute + end.beatsPerMinute) / 2.0
         val heartRateReserve = ((averageBpm - restingHeartRate) / (maxHeartRate - restingHeartRate).toDouble())
@@ -301,11 +298,4 @@ private fun List<HeartRateSample>.estimatedRestingHeartRate(): Long? {
     val sorted = map { it.beatsPerMinute }.sorted()
     val index = (sorted.lastIndex * 0.1).roundToInt().coerceIn(sorted.indices)
     return sorted[index].coerceIn(40L, 100L)
-}
-
-private fun CardioLoadTimeWindow.overlapMinutes(other: CardioLoadTimeWindow): Double {
-    val overlapStart = maxOf(start, other.start)
-    val overlapEnd = minOf(end, other.end)
-    if (!overlapEnd.isAfter(overlapStart)) return 0.0
-    return Duration.between(overlapStart, overlapEnd).seconds.toDouble() / 60.0
 }
