@@ -29,12 +29,13 @@ internal data class SettingsBackupPreview(
 internal class SettingsBackupRepository private constructor(
     private val context: Context,
     private val database: SettingsBackupDatabase?,
+    @Suppress("UNUSED_PARAMETER") settingsOnly: Boolean,
 ) {
     @Inject constructor(@ApplicationContext context: Context, database: SettingsBackupDatabase) :
-        this(context, database as SettingsBackupDatabase?)
+        this(context, database, settingsOnly = false)
 
     /** Settings only, for tests without the app database. */
-    constructor(context: Context) : this(context, null)
+    constructor(context: Context) : this(context, null, settingsOnly = true)
 
     suspend fun export(uri: Uri) = withContext(Dispatchers.IO) {
         val stores = SettingsBackupSchema.stores.keys.associateWith { preferences(it).all }
