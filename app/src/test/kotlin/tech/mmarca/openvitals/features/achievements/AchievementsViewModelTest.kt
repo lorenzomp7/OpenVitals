@@ -218,6 +218,20 @@ class AchievementsViewModelTest {
     }
 
     @Test
+    fun `reopening the screen shows the finished badges without reading again`() = runTest {
+        val repo = repo(listOf(DailySteps(date = today.minusDays(1), steps = 12_500L, distanceMeters = 9_000.0)))
+        val store = AchievementsStore(repo, mainDispatcherRule.dispatcherProvider)
+
+        AchievementsViewModel(store)
+        val reopened = AchievementsViewModel(store)
+
+        assertFalse(reopened.uiState.value.isLoading)
+        assertEquals(12_500L, reopened.uiState.value.stats.maxDailySteps)
+        // This year and two empty ones, once: the second screen read nothing.
+        coVerify(exactly = 3) { repo.loadDailySteps(any(), any()) }
+    }
+
+    @Test
     fun `load failure sets error and clears loading`() = runTest {
         val repo = mockk<ActivityRepository>()
         coEvery { repo.loadDailySteps(any(), any()) } throws RuntimeException("timeout")

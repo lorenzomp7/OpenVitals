@@ -62,37 +62,70 @@ data class AchievementProgress(
 
 @HiltViewModel
 class AchievementsViewModel @Inject constructor(
-    private val activityRepository: ActivityRepository,
-    private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
+    private val store: AchievementsStore,
 ) : ViewModel() {
 
-    private val _uiState = kotlinx.coroutines.flow.MutableStateFlow(AchievementsUiState())
-    val uiState: kotlinx.coroutines.flow.StateFlow<AchievementsUiState> = _uiState
+    /** For tests: a store of its own on [activityRepository]. */
+    internal constructor(
+        activityRepository: ActivityRepository,
+        dispatchers: DispatcherProvider = DefaultDispatcherProvider,
+    ) : this(AchievementsStore(activityRepository, dispatchers))
 
-    private val loadCoordinator = LoadCoordinator()
+    /** The store's state: it outlives the screen, so reopening it does not start the read again. */
+    val uiState: kotlinx.coroutines.flow.StateFlow<AchievementsUiState> = store.state
 
     init {
-        load()
+        store.ensureLoaded()
     }
 
     fun refresh() {
-        load()
+        store.load()
+    }
+
+    fun load(today: LocalDate = LocalDate.now()) {
+        store.load(today)
+    }
+}
+
+/**
+ * Holds the achievements for the whole app session. The history is read once a day, in a scope
+ * of its own: leaving the screen does not stop the read, and coming back shows what has been read
+ * so far, or the finished badges, instead of starting again from the newest year. A finished
+ * result older than [AchievementsRevalidateMillis] is read again behind the badges on view.
+ */
+@javax.inject.Singleton
+class AchievementsStore @Inject constructor(
+    private val activityRepository: ActivityRepository,
+    private val dispatchers: DispatcherProvider,
+) {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + dispatchers.main)
+    private val _state = kotlinx.coroutines.flow.MutableStateFlow(AchievementsUiState())
+    val state: kotlinx.coroutines.flow.StateFlow<AchievementsUiState> = _state
+
+    private val loadCoordinator = LoadCoordinator()
+    private var running = false
+    private var finishedOn: LocalDate? = null
+    private var finishedAtNanos = 0L
+
+    /** Starts a read unless one is running or today's result is fresh. */
+    fun ensureLoaded(today: LocalDate = LocalDate.now(), nowNanos: Long = System.nanoTime()) {
+        if (running) return
+        val fresh = finishedOn == today && nowNanos - finishedAtNanos < AchievementsRevalidateMillis * 1_000_000L
+        if (!fresh) load(today)
     }
 
     /**
-     * Reads the history a year at a time, newest first, and shows the badges after each year:
-     * one read from 2009 to today kept the screen on a spinner until every year had come back,
-     * and a read that never answered kept it there for good. A year that takes longer than
-     * [AchievementYearReadTimeoutMillis] ends the load with what has come so far and an error.
-     * Two empty years in a row before the oldest data found end it as well: nothing older is read.
+     * Reads the history a year at a time, newest first. With nothing on view the badges appear
+     * after each year; with finished badges on view they stay until the new read is done. A year
+     * that takes longer than [AchievementYearReadTimeoutMillis] ends the read with what has come
+     * so far and an error. Two empty years in a row before the oldest data found end it as well.
      */
     fun load(today: LocalDate = LocalDate.now()) {
         val start = LegacyActivityStartDate
-        loadCoordinator.launch(viewModelScope) load@{
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                error = null,
-            )
+        val showProgress = finishedOn == null
+        running = true
+        loadCoordinator.launch(scope) load@{
+            _state.value = _state.value.copy(isLoading = true, error = null)
             val days = mutableListOf<DailySteps>()
             var yearEnd = today
             var emptyYearsAfterData = 0
@@ -107,15 +140,18 @@ class AchievementsViewModel @Inject constructor(
                     emptyYearsAfterData = if (hadData && year.none { it.hasActivity() }) emptyYearsAfterData + 1 else 0
                     yearEnd = yearStart.minusDays(1)
                     if (!isCurrent) return@load
-                    val partial = withContext(dispatchers.default) { days.toAchievementState(start, today) }
-                    _uiState.value = partial.copy(isLoading = !yearEnd.isBefore(start) && emptyYearsAfterData < AchievementEmptyYearsToStop)
+                    if (showProgress) {
+                        val partial = withContext(dispatchers.default) { days.toAchievementState(start, today) }
+                        _state.value = partial.copy(isLoading = !yearEnd.isBefore(start) && emptyYearsAfterData < AchievementEmptyYearsToStop)
+                    }
                 }
             }.exceptionOrNull()
             if (!isCurrent) return@load
+            running = false
             if (failure != null) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
-                val shown = if (days.isEmpty()) _uiState.value else withContext(dispatchers.default) { days.toAchievementState(start, today) }
-                _uiState.value = shown.copy(
+                val shown = if (days.isEmpty()) _state.value else withContext(dispatchers.default) { days.toAchievementState(start, today) }
+                _state.value = shown.copy(
                     isLoading = false,
                     error = if (failure is AchievementReadTimeout) {
                         ScreenError.Text(R.string.screen_error_load_activity)
@@ -124,11 +160,16 @@ class AchievementsViewModel @Inject constructor(
                     },
                 )
             } else {
-                _uiState.value = _uiState.value.copy(isLoading = false)
+                _state.value = withContext(dispatchers.default) { days.toAchievementState(start, today) }.copy(isLoading = false)
+                finishedOn = today
+                finishedAtNanos = System.nanoTime()
             }
         }
     }
 }
+
+/** After this long a finished result is read again, behind the badges on view. */
+internal const val AchievementsRevalidateMillis = 15 * 60_000L
 
 /** How long one year of history may take before the screen stops waiting. */
 internal const val AchievementYearReadTimeoutMillis = 30_000L

@@ -60,7 +60,7 @@ jobs:
           if (( NEXT < 1070400000 )); then NEXT=1070400000; fi
           echo "OPENVITALS_VERSION_CODE=$NEXT" >> "$GITHUB_ENV"
           echo "code=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "OPENVITALS_VERSION_NAME=2.17.39-personal-claude" >> "$GITHUB_ENV"
+          echo "OPENVITALS_VERSION_NAME=2.17.40-personal-claude" >> "$GITHUB_ENV"
       - name: Build the signed personal update
         env:
           OPENVITALS_RELEASE_STORE_FILE: ${{ github.workspace }}/personal/personal.p12
@@ -150,23 +150,21 @@ jobs:
           cat > release-notes.md <<EOF
           Scarica **OpenVitals.apk** dagli allegati e aprilo sul telefono.
 
-          - Backup impostazioni: ora contiene anche bevande, cibi, diario del ciclo, pillole e documenti medici importati (con i file). Il file contiene dati sulla salute: tienilo al sicuro.
-          - Achievements: la storia si legge un anno alla volta, dal più recente; i badge compaiono dopo il primo anno e una lettura bloccata mostra un errore invece della rotella infinita.
-          - Schede degli allenamenti: in alto il tipo (es. Strength training) al posto di "Workout", icona e chip alti uguali; tipo 14 sp, Zepp 12 sp, durata 20 sp, orario 14 sp, tutti medi.
-          - "Activities" sta in fondo alla prima schermata su qualunque telefono: lo spazio sopra la barra si adatta all'altezza dello schermo.
-          - Anelli in alto: riquadro alto 12 dp in più con lo stesso anello.
-          - Dalle versioni precedenti: cardio load e minuti di intensità su tutta la giornata, anelli centrati, ordine dei grafici delle attività conservato dal backup.
+          - Achievements: la lettura continua anche se chiudi la schermata e, riaprendola, ritrovi i badge senza ripartire da zero; si rilegge solo una volta al giorno o ogni 15 minuti dietro ai badge già mostrati, oppure con il tasto aggiorna.
+          - Schede degli allenamenti: tipo e durata 20 sp, Zepp 14 sp, orario 12 sp, data 14 sp, tutti medi.
+          - Date tra le attività: 24 dp sopra la data e 6 dp sotto, così la data sta con la sua attività anche nel tema OLED.
+          - Dalle versioni precedenti: backup con bevande, cibi, ciclo, pillole e documenti medici; "Activities" in fondo alla prima schermata; cardio load e minuti di intensità su tutta la giornata.
 
           Questa versione aggiorna l'installazione personale compatibile di OpenVitals senza disinstallarla. La revisione ha superato la verifica completa (verify, test sull'emulatore compresi) in questa stessa esecuzione; package e firma coincidono con l'APK pubblicato precedente; installazione, aggiornamento, avvio e import screenshot sono verificati su Android 15.
 
-          Versione: **2.17.39-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
+          Versione: **2.17.40-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
           Sorgenti: https://github.com/$GH_REPO/commit/$GITHUB_SHA
           Compilazione e verifica aggiornamento: https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release already exists; keeping the published APK unchanged."
           else
-            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.39" --notes-file release-notes.md --latest
+            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.40" --notes-file release-notes.md --latest
           fi
       - uses: actions/checkout@v5
         with:

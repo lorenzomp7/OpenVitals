@@ -22,4 +22,11 @@ class DashboardSpacingTest {
         assertEquals(32.dp, WorkoutCardHeaderHeight)
         assertEquals(20f, WorkoutCardDurationSize.value, 0f)
     }
+
+    @Test fun `a day's date sits a block gap below the day before and close to its own card`() {
+        // Under the bar: 6 dp, plus the bar's own 6 dp, one item gap.
+        assertEquals(DashboardItemGap / 2, workoutDayHeadingTopPadding(0))
+        // Between days: 18 dp, plus the 6 dp under the card above, one block gap; 6 dp below it.
+        assertEquals(DashboardSectionGap - DashboardItemGap / 2, workoutDayHeadingTopPadding(3))
+    }
 }

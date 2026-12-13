@@ -644,13 +644,16 @@ internal val WorkoutCardChipTouchFrame = 0.dp
 /** The workout card's top row: the icon and the source chip are both this tall. */
 internal val WorkoutCardHeaderHeight = 32.dp
 
-/** The duration, "1h 01m": 20 sp, medium. */
+/** The duration, "1h 01m", and the workout type, "Strength training": 20 sp, medium. */
 internal val WorkoutCardDurationSize = 20.sp
 internal val WorkoutCardDurationLineHeight = 28.sp
 
-/** The workout type, "Strength training": 14 sp, medium. */
+/** The workout type, "Strength training": 20 sp, medium, like the duration. */
 @Composable
-internal fun WorkoutCardTypeStyle() = MaterialTheme.typography.labelLarge
+internal fun WorkoutCardTypeStyle() = MaterialTheme.typography.titleMedium.copy(
+    fontSize = WorkoutCardDurationSize,
+    lineHeight = WorkoutCardDurationLineHeight,
+)
 
 @Composable
 internal fun WorkoutCard(
@@ -722,7 +725,8 @@ internal fun WorkoutCard(
                         SourceChip(
                             source = workout.source,
                             synced = SyncedSourceOverlay.isSyncedRecord(workout.clientRecordId),
-                            labelStyle = MaterialTheme.typography.labelMedium,
+                            // "Zepp": 14 sp, medium.
+                            labelStyle = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.height(WorkoutCardHeaderHeight),
                         )
                     }
@@ -741,7 +745,8 @@ internal fun WorkoutCard(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = dateTimeFormatterProvider.shortTime().format(start),
-                style = MaterialTheme.typography.labelLarge,
+                // "14:07": 12 sp, medium.
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

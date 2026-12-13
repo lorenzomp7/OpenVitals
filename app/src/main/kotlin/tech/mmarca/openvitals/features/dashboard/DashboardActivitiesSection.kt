@@ -51,6 +51,10 @@ internal fun workoutDayHeading(
     previousDay: java.time.LocalDate?,
 ): java.time.LocalDate? = day.takeIf { index == 0 || it != previousDay }
 
+/** Above a day's date: an item gap under the bar, a block gap between days (with the 6 dp a card leaves under it). */
+internal fun workoutDayHeadingTopPadding(index: Int): androidx.compose.ui.unit.Dp =
+    if (index == 0) DashboardItemGap / 2 else DashboardSectionGap - DashboardItemGap / 2
+
 internal fun LazyListScope.dashboardActivitiesToday(
     workouts: List<ExerciseData>,
     isLoading: Boolean = false,
@@ -106,12 +110,13 @@ internal fun LazyListScope.dashboardActivitiesToday(
                     text = dateTimeFormatterProvider.mediumDate().format(dayHeading),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // With the 6 dp a card or the bar leaves below it, one item gap above the
-                    // date; the card's own 6 dp below keeps the date with its activities.
+                    // Under the bar, one item gap above the first date. Between days, a block gap
+                    // above the date and the card's own 6 dp below it, so the date stays with its
+                    // activities even where the card is as dark as the screen (the OLED theme).
                     modifier = Modifier.padding(
                         start = DashboardScreenPadding,
                         end = DashboardScreenPadding,
-                        top = DashboardItemGap / 2,
+                        top = workoutDayHeadingTopPadding(index),
                     ),
                 )
             }
