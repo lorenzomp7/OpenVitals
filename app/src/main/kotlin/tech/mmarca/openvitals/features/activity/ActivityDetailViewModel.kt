@@ -365,6 +365,7 @@ internal class ActivityDetailViewModel @Inject constructor(
                         ageYears = profile?.ageYears(),
                         explicitMaxHeartRate = profile?.maxHeartRateBpm?.toLong(),
                         sex = profile?.sex,
+                        onlyInsideActivityWindows = true,
                     ).takeIf { it.usedTrimp }?.score,
                     linkedPlan = plan,
                 ).withSplitsCutAt(splitDistanceMeters)

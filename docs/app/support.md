@@ -1,6 +1,6 @@
 # Support
 
-For this distribution, use [lorenzomp7/OpenVitals issues](https://github.com/lorenzomp7/OpenVitals/issues).
+For this distribution, use [lorenzomp7/OpenVitals issues](https://github.com/lorenzomp7/OpenVitals/issues) or write to [lorenzomainettipm@gmail.com](mailto:lorenzomainettipm@gmail.com).
 
 ## Report a problem
 

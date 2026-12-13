@@ -170,4 +170,34 @@ class CardioLoadTest {
         // No recorded sex keeps the men's constants, as before.
         assertEquals(60.8, load(null), 0.1)
     }
+
+    @Test
+    fun `a workout adds to the day's elevated minutes instead of replacing them`() {
+        // 30 elevated minutes in the morning, then a 51-minute workout: the day counts both.
+        val morning = Instant.parse("2026-08-10T05:00:00Z")
+        val elevatedMorning = (0..30).map { minute ->
+            HeartRateSample(morning.plusSeconds(minute * 60L), 150, source = "")
+        }
+        val inWorkout = (0..51).map { minute ->
+            HeartRateSample(workoutStart.plusSeconds(minute * 60L), 150, source = "")
+        }
+        fun load(windows: List<CardioLoadTimeWindow>, onlyInside: Boolean = false) = calculateCardioLoad(
+            steps = steps,
+            samples = elevatedMorning + inWorkout,
+            restingHeartRate = 60L,
+            baselineRestingHeartRate = 60L,
+            observedMaxHeartRate = null,
+            activityWindows = windows,
+            explicitMaxHeartRate = 180L,
+            onlyInsideActivityWindows = onlyInside,
+        )
+
+        val withoutWorkout = load(emptyList())
+        val withWorkout = load(windows)
+        val sessionOnly = load(windows, onlyInside = true)
+
+        assertEquals(withoutWorkout.trimpScore!!, withWorkout.trimpScore!!, 0.001)
+        assertEquals(81.0, withWorkout.coveredMinutes, 0.001)
+        assertEquals(51.0, sessionOnly.coveredMinutes, 0.001)
+    }
 }

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.data.repository.BleDeviceRepository
+import tech.mmarca.openvitals.data.repository.BrandLookPreferences
 import tech.mmarca.openvitals.data.repository.CyclePreferencesRepository
 import tech.mmarca.openvitals.data.repository.PreferencesRepository
 import tech.mmarca.openvitals.data.repository.SettingsBackupPreview
@@ -39,6 +40,7 @@ internal class SettingsBackupViewModel @Inject constructor(
     private val hydrationReminders: HydrationReminderController,
     private val mindfulnessReminders: MindfulnessReminderController,
     private val cycleReminders: CycleReminderController,
+    private val brandLook: BrandLookPreferences,
 ) : ViewModel() {
     private val state = MutableStateFlow(SettingsBackupUiState())
     val uiState = state.asStateFlow()
@@ -64,6 +66,7 @@ internal class SettingsBackupViewModel @Inject constructor(
                 cycle.reloadFromSettingsBackup()
                 devices.refresh()
                 preferences.reloadFromSettingsBackup()
+                brandLook.reloadFromSettingsBackup()
                 widgets.setInterval(preferences.homeWidgetRefreshInterval)
                 widgets.refreshNow()
                 hydrationReminders.applyStoredConfig()

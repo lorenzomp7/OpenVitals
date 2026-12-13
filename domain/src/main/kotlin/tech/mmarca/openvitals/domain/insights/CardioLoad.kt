@@ -92,6 +92,7 @@ fun calculateCardioLoad(
     ageYears: Int? = null,
     explicitMaxHeartRate: Long? = null,
     sex: BiologicalSex? = null,
+    onlyInsideActivityWindows: Boolean = false,
 ): CardioLoadEstimate {
     val fallback = movementFallbackCardioLoad(steps)
     val resting = restingHeartRate ?: baselineRestingHeartRate ?: samples.estimatedRestingHeartRate()
@@ -105,6 +106,7 @@ fun calculateCardioLoad(
             maxHeartRate = maxHeartRate.bpm,
             activityWindows = activityWindows,
             weighting = BanisterWeighting.of(sex),
+            onlyInsideActivityWindows = onlyInsideActivityWindows,
         )
     } else {
         null
@@ -163,12 +165,19 @@ fun calculateCardioLoad(
     }
 }
 
+/**
+ * A day's TRIMP: every minute inside a workout counts, and outside workouts the minutes at
+ * [ActiveHeartRateReserveThreshold] or more of heart rate reserve count too. Counting only the
+ * workout on workout days made a day with an hour in the gym score less than a day without one.
+ * [onlyInsideActivityWindows] keeps a single session's load to the session.
+ */
 private fun calculateTrimp(
     samples: List<HeartRateSample>,
     restingHeartRate: Long,
     maxHeartRate: Long,
     activityWindows: List<CardioLoadTimeWindow>,
     weighting: BanisterWeighting,
+    onlyInsideActivityWindows: Boolean,
 ): TrimpResult? {
     val sortedSamples = samples
         .sortedBy { it.time }
@@ -186,19 +195,17 @@ private fun calculateTrimp(
         val rawMinutes = interval.durationMinutes
         if (rawMinutes <= 0.0 || rawMinutes > MaxHeartRateSampleGapMinutes) return@forEach
 
-        val intervalMinutes = if (activityWindows.isNotEmpty()) {
-            activityWindows.sumOf { interval.overlapMinutes(it) }
-        } else {
-            rawMinutes
-        }
-        if (intervalMinutes <= 0.0) return@forEach
-
         val averageBpm = (start.beatsPerMinute + end.beatsPerMinute) / 2.0
         val heartRateReserve = ((averageBpm - restingHeartRate) / (maxHeartRate - restingHeartRate).toDouble())
             .coerceIn(0.0, 1.0)
-        if (activityWindows.isEmpty() && heartRateReserve < ActiveHeartRateReserveThreshold) {
-            return@forEach
+        val insideMinutes = activityWindows.sumOf { interval.overlapMinutes(it) }.coerceAtMost(rawMinutes)
+        val outsideMinutes = when {
+            onlyInsideActivityWindows && activityWindows.isNotEmpty() -> 0.0
+            heartRateReserve < ActiveHeartRateReserveThreshold -> 0.0
+            else -> rawMinutes - insideMinutes
         }
+        val intervalMinutes = insideMinutes + outsideMinutes
+        if (intervalMinutes <= 0.0) return@forEach
 
         coveredMinutes += intervalMinutes
         score += intervalMinutes * heartRateReserve * weighting.factor * exp(weighting.exponent * heartRateReserve)

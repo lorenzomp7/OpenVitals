@@ -6,7 +6,7 @@ OpenVitals is a local-first Android app for viewing health and fitness data from
 
 This personal version of OpenVitals is maintained at https://github.com/lorenzomp7/OpenVitals and adds Mapbox network access as described below.
 
-Privacy contact: https://github.com/lorenzomp7/OpenVitals/issues
+Privacy contact: lorenzomainettipm@gmail.com or https://github.com/lorenzomp7/OpenVitals/issues
 
 ## Summary
 
@@ -157,5 +157,7 @@ This privacy policy may be updated when OpenVitals changes how it accesses, uses
 ## Contact
 
 For privacy questions, contact:
+
+lorenzomainettipm@gmail.com
 
 https://github.com/lorenzomp7/OpenVitals/issues

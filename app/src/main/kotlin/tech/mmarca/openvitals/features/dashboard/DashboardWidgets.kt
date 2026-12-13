@@ -63,11 +63,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -635,6 +637,9 @@ internal fun dashboardGoalProgress(current: Double, target: Double, label: Strin
         label = label,
     )
 
+/** No touch frame round the workout card's source chip: it is a label, not a button. */
+internal val WorkoutCardChipTouchFrame = 0.dp
+
 @Composable
 internal fun WorkoutCard(
     workout: ExerciseData,
@@ -694,10 +699,14 @@ internal fun WorkoutCard(
                     }
                 }
                 if (workout.source.isNotBlank()) {
-                    SourceChip(
-                        source = workout.source,
-                        synced = SyncedSourceOverlay.isSyncedRecord(workout.clientRecordId),
-                    )
+                    // The chip does nothing on tap; without its 48 dp touch frame the row is
+                    // as tall as the chip, so the card has the same room above it as below the time.
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides WorkoutCardChipTouchFrame) {
+                        SourceChip(
+                            source = workout.source,
+                            synced = SyncedSourceOverlay.isSyncedRecord(workout.clientRecordId),
+                        )
+                    }
                 }
             }
             Spacer(Modifier.weight(1f))

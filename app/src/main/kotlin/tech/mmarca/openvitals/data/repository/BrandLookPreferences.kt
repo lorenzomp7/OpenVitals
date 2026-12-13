@@ -30,6 +30,12 @@ class BrandLookPreferences @Inject constructor(@ApplicationContext context: Cont
         _animated.value = animated
     }
 
+    /** After a settings backup is restored, read the colours and motion the backup wrote. */
+    fun reloadFromSettingsBackup() {
+        _palette.value = BrandPaletteSource.fromStorage(prefs.getString(KEY_PALETTE, null))
+        _animated.value = prefs.getBoolean(KEY_ANIMATED, true)
+    }
+
     private companion object {
         const val KEY_PALETTE = "palette"
         const val KEY_ANIMATED = "animated"

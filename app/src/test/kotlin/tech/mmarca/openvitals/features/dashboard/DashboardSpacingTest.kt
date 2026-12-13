@@ -10,4 +10,10 @@ class DashboardSpacingTest {
         assertEquals(12.dp, DashboardItemGap)
         assertEquals(DashboardItemGap * 2, DashboardSectionGap)
     }
+
+    @Test fun `a workout card's source chip adds no invisible room above the card's text`() {
+        // With the 48 dp touch frame the chip's row grew 8 dp over and under the chip, so the
+        // card had more room at the top than under the time at the bottom.
+        assertEquals(0.dp, WorkoutCardChipTouchFrame)
+    }
 }

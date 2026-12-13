@@ -78,6 +78,7 @@ internal object SettingsBackupSchema {
             "favorite_activity_exercise_type" to "Int",
             "health_connect_mindfulness_enabled" to "Boolean",
             "health_connect_sync_enabled" to "Boolean",
+            "hidden_metric_detail_sections" to "StringSet",
             "high_heart_rate_threshold_bpm" to "Int",
             "home_widget_refresh_minutes" to "Int",
             "hydration_container_volume_milliliters" to "StringSet",
@@ -108,6 +109,11 @@ internal object SettingsBackupSchema {
             "unit_system" to "String",
         ),
         "openvitals_user_profile" to mapOf("name" to "String", "age" to "Int"),
+        // The home screen's colours and whether its brand pieces move.
+        "openvitals_brand_look" to mapOf(
+            "animated" to "Boolean",
+            "palette" to "String",
+        ),
         "openvitals_cycle_preferences" to mapOf(
             "age_band" to "String",
             "daily_check_in_enabled" to "Boolean",

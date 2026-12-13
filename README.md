@@ -95,6 +95,7 @@ L’APK viene compilato dal branch [`main_claude`](https://github.com/lorenzomp7
 - [Codice della versione personalizzata](https://github.com/lorenzomp7/OpenVitals/tree/main_claude)
 - [Compilazioni e verifiche](https://github.com/lorenzomp7/OpenVitals/actions/workflows/publish-personal-release.yml)
 - [Segnala un problema in questa repository](https://github.com/lorenzomp7/OpenVitals/issues)
+- Contatto: [lorenzomainettipm@gmail.com](mailto:lorenzomainettipm@gmail.com)
 - [Guida tecnica delle build personali](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/personal-build.md)
 
 Per compilare in locale: clona la repository con i sottomoduli, seleziona `main_claude` e usa Android SDK 37 e JDK 17 o 21.

@@ -47,8 +47,14 @@ private val HeroRingStroke = 12.dp
 private val HeroSideStroke = 10.dp
 private val HeroValueFloor = 8.sp
 
-/** Room under the rings for their reflection, as on a glossy floor. */
+/** Height of the soft reflection under the rings, as on a glossy floor. */
 private val HeroReflectionRoom = 22.dp
+
+/**
+ * Room above the centre ring and the same below it, so the ring's centre is the card's
+ * vertical centre. The reflection lies in the room underneath.
+ */
+private val HeroRingRoom = HeroReflectionRoom / 2
 
 /** How far the glow spreads round a lit arc. */
 private val HeroGlowBlur = 7.dp
@@ -96,7 +102,7 @@ internal fun DashboardMultiRingHero(
             val hasSides = left != null || right != null
             // The centre ring is as large as the height allows, less when the
             // sides need room for their arcs and numbers.
-            val byHeight = (maxHeight - HeroReflectionRoom) / 2 - HeroRingStroke / 2
+            val byHeight = heroRingRadiusByHeight(maxHeight)
             val byWidth = if (hasSides) (maxWidth / 2 - 62.dp) / HeroSideRadiusFactor else maxWidth / 2
             val ringRadius: Dp = minOf(byHeight, byWidth)
             val sideRadius = ringRadius * HeroSideRadiusFactor
@@ -107,8 +113,8 @@ internal fun DashboardMultiRingHero(
             val glowing = MaterialTheme.colorScheme.surfaceContainer.luminance() < 0.5f
 
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val middle = Offset(size.width / 2f, (size.height - HeroReflectionRoom.toPx()) / 2f)
-                val floor = size.height - HeroReflectionRoom.toPx() / 2f
+                val middle = Offset(size.width / 2f, size.height / 2f)
+                val floor = size.height - HeroRingRoom.toPx() / 2f
                 val ring = HeroRing(
                     center = middle,
                     radius = ringRadius.toPx(),
@@ -137,8 +143,8 @@ internal fun DashboardMultiRingHero(
                 (listOf(ring) + sides).forEach { drawRing(it, glowPaint, glowing) }
             }
 
-            // The numbers sit level with the rings, above the reflection.
-            Row(modifier = Modifier.fillMaxSize().padding(bottom = HeroReflectionRoom)) {
+            // The numbers sit level with the rings' centre, the card's middle.
+            Row(modifier = Modifier.fillMaxSize()) {
                 HeroLabel(
                     ring = left,
                     color = leftColors?.ring,
@@ -171,6 +177,9 @@ internal fun DashboardMultiRingHero(
         }
     }
 }
+
+/** The centre ring's radius: half the height less the same room above and below it. */
+internal fun heroRingRadiusByHeight(height: Dp): Dp = height / 2 - HeroRingRoom - HeroRingStroke / 2
 
 @Composable
 private fun HeroLabel(

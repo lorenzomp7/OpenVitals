@@ -35,6 +35,14 @@ class SettingsBackupCodecTest {
         UnitQuantity.entries.forEach { assertEquals("String", SettingsBackupSchema.type(main, "unit_override_" + it.storageKey)) }
     }
 
+    @Test fun homeColoursAndHiddenDetailSectionsTravelWithTheBackup() {
+        val snapshot = mapOf(
+            "openvitals_brand_look" to mapOf("palette" to "HERO", "animated" to false),
+            main to mapOf("hidden_metric_detail_sections" to setOf("heart.zones", "sleep.stages")),
+        )
+        assertEquals(snapshot, SettingsBackupCodec.decode(SettingsBackupCodec.encode(snapshot)))
+    }
+
     @Test fun excludesRuntimePermissionAndCredentialState() {
         val text = SettingsBackupCodec.encode(mapOf(main to mapOf(
             "dynamic_color" to true,
