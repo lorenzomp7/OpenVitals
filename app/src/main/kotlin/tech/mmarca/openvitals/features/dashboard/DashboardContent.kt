@@ -226,6 +226,8 @@ internal fun DashboardContent(
 
             // A tile carried to the top or bottom edge in the editor scrolls the list.
             val dragAutoScroll = remember(listState) { tech.mmarca.openvitals.ui.components.DragAutoScroll(listState) }
+            // On the first screen "Activities" sits at the foot of the screen, whatever its height.
+            val activitiesFootPadding = rememberActivitiesFootPadding(listState, enabled = !isEditingDashboard)
             androidx.compose.runtime.CompositionLocalProvider(
                 tech.mmarca.openvitals.ui.components.LocalDragAutoScroll provides dragAutoScroll,
             ) {
@@ -341,6 +343,7 @@ internal fun DashboardContent(
                     onOpenActivity = onOpenActivity,
                     onEditActivity = onEditActivity,
                     onRequestDeleteActivity = { workout -> activityPendingDelete = workout },
+                    extraTopPadding = activitiesFootPadding,
                 )
 
                 if (historyState != null && !awaitingSelectedDay && !isEditingDashboard) {

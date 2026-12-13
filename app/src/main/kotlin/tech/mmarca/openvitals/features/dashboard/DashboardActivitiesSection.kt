@@ -1,5 +1,6 @@
 package tech.mmarca.openvitals.features.dashboard
 
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.height
@@ -60,12 +61,14 @@ internal fun LazyListScope.dashboardActivitiesToday(
     onOpenActivity: (String) -> Unit,
     onEditActivity: (String) -> Unit,
     onRequestDeleteActivity: (ExerciseData) -> Unit,
+    /** Room added above the bar so it sits at the foot of the first screen. */
+    extraTopPadding: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     // Always the same four symbols: running, strength training, biking and swimming. They
     // were the kinds of the day's activities, so a day with two kinds drew two of the four.
     val recentKinds = ActivityBarKinds
-    item(key = "activities_header") {
-        DashboardActivitiesSectionHeader(recentKinds = recentKinds, onClick = onOpenActivities)
+    item(key = ActivitiesHeaderKey) {
+        DashboardActivitiesSectionHeader(recentKinds = recentKinds, onClick = onOpenActivities, extraTopPadding = extraTopPadding)
     }
     if (workouts.isNotEmpty()) {
         items(
@@ -208,8 +211,16 @@ internal fun DashboardSwipeToDeleteActivityCard(
 private fun DashboardActivitiesSectionHeader(
     recentKinds: List<Int>,
     onClick: () -> Unit,
+    extraTopPadding: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(start = DashboardScreenPadding, end = DashboardScreenPadding, top = DashboardSectionGap, bottom = DashboardItemGap / 2)) {
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(
+            start = DashboardScreenPadding,
+            end = DashboardScreenPadding,
+            top = DashboardSectionGap + extraTopPadding,
+            bottom = DashboardItemGap / 2,
+        ),
+    ) {
         // The pill pads its content by Spacing.md each side; the left half is the left column less that.
         val column = (maxWidth - DashboardTileGap) / 2 - Spacing.md
         val rest = maxWidth - Spacing.md * 2 - column
