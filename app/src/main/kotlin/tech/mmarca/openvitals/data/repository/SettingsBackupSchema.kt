@@ -8,6 +8,9 @@ import tech.mmarca.openvitals.domain.preferences.UnitQuantity
 internal object SettingsBackupSchema {
     val stores: Map<String, Map<String, String>> = mapOf(
         "openvitals_prefs" to mapOf(
+            // Kept with the chart order, so a restored order is not rearranged once more on
+            // a new phone as if it were saved before the activities' general order.
+            "activity_detail_general_order_version" to "Int",
             "activity_recording_auto_idle_enabled" to "Boolean",
             "activity_recording_auto_idle_timeout_seconds" to "Int",
             "activity_recording_barometer_climb_enabled" to "Boolean",

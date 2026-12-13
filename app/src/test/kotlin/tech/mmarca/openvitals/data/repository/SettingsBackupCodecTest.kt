@@ -38,7 +38,11 @@ class SettingsBackupCodecTest {
     @Test fun homeColoursAndHiddenDetailSectionsTravelWithTheBackup() {
         val snapshot = mapOf(
             "openvitals_brand_look" to mapOf("palette" to "HERO", "animated" to false),
-            main to mapOf("hidden_metric_detail_sections" to setOf("heart.zones", "sleep.stages")),
+            main to mapOf(
+                "hidden_metric_detail_sections" to setOf("heart.zones", "sleep.stages"),
+                "metric_detail_section_order" to "ACTIVITY_PACE,ACTIVITY_HEART_RATE",
+                "activity_detail_general_order_version" to 1,
+            ),
         )
         assertEquals(snapshot, SettingsBackupCodec.decode(SettingsBackupCodec.encode(snapshot)))
     }
