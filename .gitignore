@@ -45,13 +45,14 @@ out/
 Thumbs.db
 debug_files/
 OpenVitals Design System/
-# Claude config stays local; skills, project hooks and settings.json are shared.
+# Claude config stays local; skills, agents, project hooks and settings.json are shared.
 !.claude/
 .claude/*
 !.claude/skills/
 !.claude/settings.json
 !.claude/hooks/
 !.claude/rea/
+!.claude/agents/
 
 # The Gradle homes CI keeps in the workspace (scripts/ci-gradle.sh).
 .gradle-ci/
