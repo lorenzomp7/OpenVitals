@@ -1,0 +1,46 @@
+# Diagnostic run: the published APKs side by side on the emulator (frames, jank, CPU at rest
+# and while scrolling). Runs when this file or its script changes on main_claude.
+name: perf-compare
+on:
+  push:
+    branches: [main_claude]
+    paths: [.github/workflows/perf-compare.yml, scripts/perf-compare.sh]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download the published APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for tag in personal-claude-49147905443:2.17.40 personal-claude-49179959995:2.17.41 personal-claude-49231296462:2.17.42; do
+            mkdir -p "apks/${tag#*:}"
+            gh release download "${tag%%:*}" -R "$GITHUB_REPOSITORY" -p OpenVitals.apk -D "apks/${tag#*:}"
+          done
+          find apks -type f
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash scripts/perf-compare.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perf-evidence
+          path: perf-evidence/
+          if-no-files-found: ignore
