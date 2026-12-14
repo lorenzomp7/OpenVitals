@@ -7,6 +7,7 @@ on:
   push:
     branches: [main_claude]
     paths: [.github/workflows/compare-builds.yml]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -17,7 +18,7 @@ jobs:
       matrix:
         include:
           - name: old
-            ref: 3c9f7efb
+            ref: 3c9f7efbffc955ace95bb4f89b49b4521d3fc361
           - name: r8
             ref: ${{ github.sha }}
     env:
