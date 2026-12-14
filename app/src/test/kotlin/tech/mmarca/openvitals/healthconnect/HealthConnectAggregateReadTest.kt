@@ -621,6 +621,24 @@ class HealthConnectAggregateReadTest {
         assertThat(samples.map { it.beatsPerMinute }).containsExactly(61L, 88L).inOrder()
     }
 
+    @Test
+    fun `readHeartRateSamplesForInsights reads a settled day once`() = runTest(testDispatcher) {
+        val zone = ZoneId.systemDefault()
+        val firstDay = date.minusDays(1)
+        val client = seeded(heartRate(firstDay, 9, 61L), heartRate(date, 15, 88L))
+        val reader = HeartHealthReader(support(client), APP_PACKAGE)
+        val start = firstDay.atStartOfDay(zone).toInstant()
+        val end = date.plusDays(1).atStartOfDay(zone).toInstant()
+
+        val first = reader.readHeartRateSamplesForInsights(start, end)
+        val second = reader.readHeartRateSamplesForInsights(start, end)
+
+        // A year on the dashboard was three hundred calls at every load; days that are over now cost none the second time.
+        assertThat(client.groupByDurationRequestRanges.size).isEqualTo(2)
+        assertThat(second).isEqualTo(first)
+        assertThat(second.map { it.beatsPerMinute }).containsExactly(61L, 88L).inOrder()
+    }
+
     // Harness.
 
     private val testDispatcher = StandardTestDispatcher()

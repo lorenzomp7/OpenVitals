@@ -60,7 +60,7 @@ jobs:
           if (( NEXT < 1070400000 )); then NEXT=1070400000; fi
           echo "OPENVITALS_VERSION_CODE=$NEXT" >> "$GITHUB_ENV"
           echo "code=$NEXT" >> "$GITHUB_OUTPUT"
-          echo "OPENVITALS_VERSION_NAME=2.17.42-personal-claude" >> "$GITHUB_ENV"
+          echo "OPENVITALS_VERSION_NAME=2.17.43-personal-claude" >> "$GITHUB_ENV"
       - name: Build the signed personal update
         env:
           OPENVITALS_RELEASE_STORE_FILE: ${{ github.workspace }}/personal/personal.p12
@@ -150,19 +150,19 @@ jobs:
           cat > release-notes.md <<EOF
           Scarica **OpenVitals.apk** dagli allegati e aprilo sul telefono.
 
-          - Tocco e scorrimento di nuovo fluidi: dalla 2.17.39 lo spazio sopra "Activities" oscillava di un pixel a ogni fotogramma in cima alla dashboard, e la schermata si ridisegnava senza sosta. Ora lo spazio cambia solo se serve davvero e sposta solo la barra.
+          - Battito per il cardio load letto una volta sola: con la home su mese o anno l'app rileggeva da Health Connect tutto il periodo a ogni caricamento (circa 300 richieste per un anno; un log ne contava 887 su 1.092 in una sessione). Ora i giorni già passati restano in memoria per la sessione, oggi e i due giorni prima si rileggono sempre, e i giorni futuri dell'anno non si chiedono più.
           - Dalle versioni precedenti: scheda allenamento 18/14/12 sp, achievements che restano caricati, backup completo, "Activities" in fondo alla prima schermata.
 
           Questa versione aggiorna l'installazione personale compatibile di OpenVitals senza disinstallarla. La revisione ha superato la verifica completa (verify, test sull'emulatore compresi) in questa stessa esecuzione; package e firma coincidono con l'APK pubblicato precedente; installazione, aggiornamento, avvio e import screenshot sono verificati su Android 15.
 
-          Versione: **2.17.42-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
+          Versione: **2.17.43-personal-claude**. Version code: **$OPENVITALS_VERSION_CODE**.
           Sorgenti: https://github.com/$GH_REPO/commit/$GITHUB_SHA
           Compilazione e verifica aggiornamento: https://github.com/$GH_REPO/actions/runs/$GITHUB_RUN_ID
           EOF
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release already exists; keeping the published APK unchanged."
           else
-            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.42" --notes-file release-notes.md --latest
+            gh release create "$TAG" release/OpenVitals.apk release/SHA256SUMS.txt --target "$GITHUB_SHA" --title "OpenVitals 2.17.43" --notes-file release-notes.md --latest
           fi
       - uses: actions/checkout@v5
         with:

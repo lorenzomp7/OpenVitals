@@ -29,7 +29,11 @@ import kotlin.math.roundToLong
 internal class HeartHealthReader(
     private val support: HealthConnectReaderSupport,
     private val appPackageName: String,
+    /** The clock that says which days are over. A test passes its own. */
+    private val nowMillis: () -> Long = System::currentTimeMillis,
 ) {
+    private val insightDayCache = HeartRateInsightDayCache()
+
     companion object {
         private val MinAggregateBucket: Duration = Duration.ofSeconds(30)
         private const val MaxAggregateBuckets = 240L
@@ -57,7 +61,7 @@ internal class HeartHealthReader(
      * requests each, and the dashboard's two-week walk alone was thirty calls
      * on a quota that counts them. Five-minute buckets do not care about the
      * hour of drift a DST change puts between them and local midnight; each
-     * chunk still retries alone.
+     * chunk still retries alone. Settled days come from [HeartRateInsightDayCache].
      */
     suspend fun readHeartRateSamplesForInsights(start: Instant, end: Instant): List<HeartRateSample> {
         if (!end.isAfter(start)) return emptyList()
@@ -67,16 +71,32 @@ internal class HeartHealthReader(
                 readRawOrAggregatedFallback(start, end)
             }
         }
-        return aggregateWindows(
-            start,
-            end,
-            HeartRateInsightBucketDuration,
-            maxBuckets = MaxHeartRateInsightAggregateBuckets,
-        ).flatMap { (chunkStart, chunkEnd) ->
-            support.withLogging("readHeartRateSamplesForInsights[$chunkStart..$chunkEnd]", emptyList()) {
-                readAggregatedHeartRateSamples(chunkStart, chunkEnd, HeartRateInsightBucketDuration)
+        val bucket = HeartRateInsightBucketDuration
+        val now = Instant.ofEpochMilli(nowMillis())
+        val zone = ZoneId.systemDefault()
+        val readEnd = insightReadEnd(start, end, bucket, now)
+        if (!readEnd.isAfter(start)) return emptyList()
+        // Days already read in this session come from memory; the rest in as few requests as before.
+        val settled = settledWholeDays(start, readEnd, bucket, zone, now)
+        val cached = settled.mapNotNull { span -> insightDayCache.get(span.day, now.toEpochMilli())?.let { span to it } }
+        val read = uncoveredRanges(start, readEnd, cached.map { it.first }).flatMap { (from, to) ->
+            val windows = aggregateWindows(from, to, bucket, maxBuckets = MaxHeartRateInsightAggregateBuckets)
+                .map { (chunkStart, chunkEnd) ->
+                    // Null when the read failed or was skipped: those days are not kept as empty.
+                    support.withLogging<List<HeartRateSample>?>("readHeartRateSamplesForInsights[$chunkStart..$chunkEnd]", null) {
+                        readAggregatedHeartRateSamples(chunkStart, chunkEnd, bucket)
+                    }
+                }
+            val samples = windows.flatMap { it.orEmpty() }
+            if (windows.all { it != null }) {
+                val byDay = samples.groupBy { it.time.atZone(zone).toLocalDate() }
+                settled.filter { !it.start.isBefore(from) && !it.end.isAfter(to) }
+                    .forEach { span -> insightDayCache.put(span.day, byDay[span.day].orEmpty(), now.toEpochMilli()) }
             }
+            samples
         }
+        if (cached.isEmpty()) return read
+        return (cached.flatMap { it.second } + read).sortedBy { it.time }
     }
 
     /**
