@@ -18,4 +18,16 @@ class ActivitiesFootTest {
     @Test fun `a short screen adds nothing`() {
         assertEquals(0, activitiesFootExtraPx(viewportEndPx = 1600, itemBottomPx = 1800, currentExtraPx = 0, footRoomPx = 16))
     }
+
+    @Test fun `a pixel of rounding does not move the bar back and forth`() {
+        // 2.17.39-2.17.41: the room swung by a pixel on every frame and the dashboard never stopped laying out.
+        assertEquals(384, nextActivitiesFootExtraPx(currentPx = 384, computedPx = 385))
+        assertEquals(384, nextActivitiesFootExtraPx(currentPx = 384, computedPx = 383))
+        assertEquals(384, nextActivitiesFootExtraPx(currentPx = 384, computedPx = 386))
+    }
+
+    @Test fun `a real change still moves the bar`() {
+        assertEquals(420, nextActivitiesFootExtraPx(currentPx = 384, computedPx = 420))
+        assertEquals(0, nextActivitiesFootExtraPx(currentPx = 384, computedPx = 0))
+    }
 }

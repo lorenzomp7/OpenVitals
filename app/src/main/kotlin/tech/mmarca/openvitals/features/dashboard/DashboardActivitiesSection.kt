@@ -66,13 +66,13 @@ internal fun LazyListScope.dashboardActivitiesToday(
     onEditActivity: (String) -> Unit,
     onRequestDeleteActivity: (ExerciseData) -> Unit,
     /** Room added above the bar so it sits at the foot of the first screen. */
-    extraTopPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    extraTopPx: () -> Int = { 0 },
 ) {
     // Always the same four symbols: running, strength training, biking and swimming. They
     // were the kinds of the day's activities, so a day with two kinds drew two of the four.
     val recentKinds = ActivityBarKinds
     item(key = ActivitiesHeaderKey) {
-        DashboardActivitiesSectionHeader(recentKinds = recentKinds, onClick = onOpenActivities, extraTopPadding = extraTopPadding)
+        DashboardActivitiesSectionHeader(recentKinds = recentKinds, onClick = onOpenActivities, extraTopPx = extraTopPx)
     }
     if (workouts.isNotEmpty()) {
         items(
@@ -216,13 +216,13 @@ internal fun DashboardSwipeToDeleteActivityCard(
 private fun DashboardActivitiesSectionHeader(
     recentKinds: List<Int>,
     onClick: () -> Unit,
-    extraTopPadding: androidx.compose.ui.unit.Dp = 0.dp,
+    extraTopPx: () -> Int = { 0 },
 ) {
     BoxWithConstraints(
-        Modifier.fillMaxWidth().padding(
+        Modifier.extraTopSpace(extraTopPx).fillMaxWidth().padding(
             start = DashboardScreenPadding,
             end = DashboardScreenPadding,
-            top = DashboardSectionGap + extraTopPadding,
+            top = DashboardSectionGap,
             bottom = DashboardItemGap / 2,
         ),
     ) {
