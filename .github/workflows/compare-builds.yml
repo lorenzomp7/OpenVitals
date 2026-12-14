@@ -1,0 +1,92 @@
+# Two APKs to install beside the personal app, to feel the scrolling side by side:
+#  - "OpenVitals old": the code of 2.17.30 (30 November), package ...openvitals.old
+#  - "OpenVitals r8": today's code, optimized and shrunk with R8, package ...openvitals.r8
+# Published as a pre-release; the personal app and its updates are untouched.
+name: compare-builds
+on:
+  push:
+    branches: [main_claude]
+    paths: [.github/workflows/compare-builds.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - name: old
+            ref: 3c9f7efb
+          - name: r8
+            ref: ${{ github.sha }}
+    env:
+      OPENVITALS_RELEASE_STORE_FILE: ${{ github.workspace }}/personal/personal.p12
+      OPENVITALS_RELEASE_STORE_PASSWORD: openvitals-personal
+      OPENVITALS_RELEASE_KEY_ALIAS: personal
+      OPENVITALS_SIGN_DEBUG_WITH_RELEASE_KEY: 'true'
+      OPENVITALS_PUBLISHED_DEBUG_APK: 'true'
+      OPENVITALS_VERSION_CODE: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 0
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Own package, so it installs beside the personal app
+        run: |
+          set -euo pipefail
+          scripts/ci-android-setup.sh
+          if [[ "${{ matrix.name }}" == old ]]; then
+            sed -i 's/applicationIdSuffix = ".debug"/applicationIdSuffix = ".old"/' app/build.gradle.kts
+            echo "OPENVITALS_VERSION_NAME=2.17.30-old" >> "$GITHUB_ENV"
+            echo "TASK=:app:assembleDebug" >> "$GITHUB_ENV"
+          else
+            # The nightly build type: release with R8, signed with the personal key.
+            python3 - <<'PY'
+          import re
+          p = "app/build.gradle.kts"
+          s = open(p).read()
+          s = s.replace('create("nightly") {\n            initWith(getByName("release"))',
+                        'create("nightly") {\n            initWith(getByName("release"))\n            applicationIdSuffix = ".r8"', 1)
+          open(p, "w").write(s)
+          PY
+            grep -q 'applicationIdSuffix = ".r8"' app/build.gradle.kts
+            echo "OPENVITALS_VERSION_NAME=2.17.43-r8" >> "$GITHUB_ENV"
+            echo "TASK=:app:assembleNightly" >> "$GITHUB_ENV"
+          fi
+      - name: Build
+        run: scripts/ci-android-gradle.sh "$TASK"
+      - name: Collect
+        run: |
+          set -euo pipefail
+          apk=$(find app/build/outputs/apk -name '*.apk' | grep -v androidTest | head -1)
+          echo "$apk"
+          mkdir -p out && cp "$apk" "out/OpenVitals-${{ matrix.name }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk-${{ matrix.name }}
+          path: out/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - run: |
+          set -euo pipefail
+          ls -la out
+          printf '%s\n' \
+            'APK di confronto per lo scorrimento. Si installano accanto a OpenVitals personale senza toccarlo.' \
+            '' \
+            '- **OpenVitals-old.apk**: il codice della 2.17.30 (30 novembre).' \
+            '- **OpenVitals-r8.apk**: il codice di oggi (2.17.43), ottimizzato con R8.' \
+            '' \
+            'Dopo l installazione: apri ognuna, concedi Health Connect se chiede, poi scorri la stessa schermata (Impostazioni va bene) nelle tre app.' > notes.md
+          gh release create "compare-${GITHUB_RUN_ID}" out/*.apk --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Confronto scorrimento (2.17.30 e R8)" --notes-file notes.md
