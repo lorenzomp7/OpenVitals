@@ -1,104 +1,108 @@
 <p align="center">
-  <img src="docs/images/readme-logo.png" width="120" alt="Logo OpenVitals">
+  <img src="docs/images/readme-logo.png" width="120" alt="OpenVitals logo">
 </p>
+
+<p align="center"><strong>English</strong> · <a href="README.it.md">Italiano</a></p>
 
 # OpenVitals
 
-**La tua dashboard Android per salute, allenamenti e recupero, con i dati di Health Connect.**
+**Your Android dashboard for health, workouts and recovery, built on Health Connect data.**
 
-Questa repository distribuisce la versione personalizzata di OpenVitals: dashboard configurabile, periodi giorno/settimana/mese/anno, dettaglio completo degli allenamenti, mappe dei percorsi e importazione da screenshot sul telefono. L’app è solo per Android: Health Connect esiste solo su Android.
+This repository distributes the customized version of OpenVitals: a configurable dashboard, day/week/month/year periods, full workout details, route maps, on-phone import from screenshots and settings backup. The app is Android-only: Health Connect exists only on Android.
 
-## Scarica l’app
+## Download the app
 
-[![Scarica APK](https://img.shields.io/badge/Scarica_APK-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lorenzomp7/OpenVitals/releases/latest/download/OpenVitals.apk)
-[![Tutte le release](https://img.shields.io/badge/Versioni-e_note_di_rilascio-181717?style=for-the-badge&logo=github)](https://github.com/lorenzomp7/OpenVitals/releases)
+[![Download APK](https://img.shields.io/badge/Download_APK-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/lorenzomp7/OpenVitals/releases/latest/download/OpenVitals.apk)
+[![All releases](https://img.shields.io/badge/Versions-and_release_notes-181717?style=for-the-badge&logo=github)](https://github.com/lorenzomp7/OpenVitals/releases)
 
-### [⬇ Scarica OpenVitals.apk](https://github.com/lorenzomp7/OpenVitals/releases/latest/download/OpenVitals.apk)
+### [⬇ Download OpenVitals.apk](https://github.com/lorenzomp7/OpenVitals/releases/latest/download/OpenVitals.apk)
 
-Scarica l’APK direttamente dal link qui sopra: non servono un computer, Android Studio o l’accesso a GitHub Actions.
+Download the APK straight from the link above: you need no computer, Android Studio or access to GitHub Actions.
 
-Ogni release contiene l’APK installabile, il checksum SHA-256 e i collegamenti al codice sorgente e alla compilazione verificata. Le release sono build di sviluppo personali: consulta le note della versione che stai scaricando. Le modifiche presenti nel branch possono essere più recenti dell’ultima release.
+Each release contains the installable APK, its SHA-256 checksum and links to the source code and the verified build. Releases are personal development builds: read the notes of the version you are downloading. Changes in the branch may be newer than the latest release. The three most recent releases are kept; older ones and their tags are deleted automatically.
 
-## Installazione e aggiornamenti
+## Installation and updates
 
-1. Apri il link **Scarica APK** dal telefono Android.
-2. Scarica e apri **OpenVitals.apk**.
-3. Se Android lo richiede, autorizza l’installazione da questa sorgente per il browser o il gestore file utilizzato.
-4. Avvia OpenVitals e concedi in Health Connect i permessi per le categorie che vuoi visualizzare.
+1. Open the **Download APK** link on your Android phone.
+2. Download and open **OpenVitals.apk**.
+3. If Android asks, allow installation from this source for the browser or file manager you are using.
+4. Start OpenVitals and grant the Health Connect permissions for the categories you want to see.
 
-Per aggiornare, scarica il nuovo APK dallo stesso link e installalo sopra la versione personale compatibile. La firma e l’identificativo dell’app sono mantenuti per consentire gli aggiornamenti senza disinstallazione.
+To update, download the new APK from the same link and install it over the compatible personal version. The app's signature and identifier are kept so that updates work without uninstalling.
 
-| File o distribuzione | A cosa serve |
+| File or distribution | What it is for |
 | --- | --- |
-| **OpenVitals.apk** nelle Releases | L’app da installare sul telefono; identificativo `tech.mmarca.openvitals.debug`. |
-| `app-ci.apk` negli artefatti di verifica | Una diversa installazione per i test, con firma temporanea. |
-| APK `androidTest` | Il programma che esegue i test; non è l’app per l’utente. |
-| Versioni upstream Play Store / F-Droid | Distribuzioni del progetto originale, separate da questa versione personalizzata. |
+| **OpenVitals.apk** in Releases | The app to install on your phone (debug variant with a personal signature). |
+| `app-ci.apk` in the verification artifacts | A separate install used for tests, with a temporary signature. |
+| `androidTest` APK | The program that runs the tests; it is not the user app. |
+| Comparison APKs (`compare-builds` pre-release) | Two test installs ("old" and "r8") to place beside the personal app and compare scrolling; they do not touch the personal app or its updates. |
+| Upstream Play Store / F-Droid versions | Distributions of the original project, separate from this customized version. |
 
-Se Android rifiuta un aggiornamento, controlla di aver scaricato l’APK personale e di avere una versione con firma compatibile. [Dettagli su firma e verifica degli aggiornamenti](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/personal-build.md).
+If Android refuses an update, check that you downloaded the personal APK and that you have a version with a compatible signature. [Details on signing and update checks](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/personal-build.md).
 
-## Cosa offre questa versione
+## What this version offers
 
-Le funzioni qui sotto descrivono il [branch `main_claude`](https://github.com/lorenzomp7/OpenVitals/tree/main_claude), che contiene gli aggiornamenti Android più recenti. Il riepilogo del toggle segue il periodo selezionato. Nei dettagli attività i grafici si possono anche nascondere e ripristinare.
+The features below describe the [`main_claude` branch](https://github.com/lorenzomp7/OpenVitals/tree/main_claude), which holds the most recent Android updates. The toggle summary follows the selected period. In activity details, charts can also be hidden and restored.
 
-| Area | Funzioni |
+| Area | Features |
 | --- | --- |
-| **Dashboard** | Griglia a quattro colonne con riquadri 1×1, 2×1 e 2×2, da riordinare trascinandoli e ridimensionare; numero di dettagli per riquadro (2 o 3) scelto per ciascuno. Ogni riquadro mostra dettagli legati a ciò che misura: obiettivo, categoria (BMI, FFMI, pressione), valore di riferimento personale (FC a riposo, HRV), massa grassa, ripartizione dei macronutrienti e le metriche collegate. Anelli in evidenza in alto, pagine laterali, pulsanti per avviare un allenamento e registrare dati, tema chiaro e scuro. |
-| **Periodi** | Giorno, settimana, mese e anno, con navigazione avanti/indietro; totali, medie e obiettivi scalati secondo il tipo di metrica. |
-| **Allenamenti** | Cronologia nella dashboard e dettaglio per ogni attività con grafici da riordinare e aprire a schermo intero: frequenza cardiaca e zone (per ogni sport), passo o velocità, passo del nuoto ogni 100 m, giri e vasche, parziali, altitudine con salita, discesa e pendenza, cadenza e lunghezza del passo, effetto allenamento, serie di forza, salto con la corda, record personali e recupero stimato. |
-| **Percorsi e mappe** | Percorsi GPS salvati su cartografia Mapbox configurata sul telefono, con altitudine dal modello del terreno; anteprima locale del tracciato senza mappa. |
-| **Sonno e recupero** | Sessioni e fasi del sonno, punteggio del sonno, Daily Readiness, Body Energy e carico cardio settimanale. |
-| **Corpo e parametri vitali** | Peso, altezza, BMI, FFMI, composizione corporea, metabolismo basale, frequenza cardiaca e HRV, pressione, SpO₂, VO₂ max, frequenza respiratoria, temperatura corporea e cutanea, glicemia. |
-| **Alimentazione** | Calorie, proteine, carboidrati, grassi, bevande e idratazione, caffeina assunta e caffeina ancora attiva. |
-| **Altro** | Mindfulness, ciclo, cartella clinica (FHIR), riquadro dell'orologio OpenWatch con sincronizzazione. |
-| **Inserimento e importazione** | Registrazione delle attività, inserimento manuale, importazione da screenshot con OCR sul telefono e anteprima da correggere, importazione Apple Health e CSV, sincronizzazione Bluetooth tra due telefoni. |
-| **Report** | Report PDF generato sul telefono. |
+| **Dashboard** | Four-column grid with 1×1, 2×1 and 2×2 tiles that you can reorder by dragging and resize; the number of details per tile (2 or 3) is chosen for each one. Every tile shows details tied to what it measures: goal, category (BMI, FFMI, blood pressure), personal reference value (resting heart rate, HRV), body fat, macronutrient breakdown and related metrics. Featured rings at the top, side pages, buttons to start a workout and log data, light and dark theme. |
+| **Periods** | Day, week, month and year, with back/forward navigation; totals, averages and goals scaled to the type of metric. |
+| **Workouts** | History in the dashboard and a detail view for each activity, with charts you can reorder and open full screen: heart rate and zones (for every sport), pace or speed, swim pace per 100 m, laps and lengths, splits, altitude with ascent, descent and gradient, cadence and stride length, training effect, strength sets, jump rope, personal records and estimated recovery. |
+| **Routes and maps** | Saved GPS routes on Mapbox cartography configured on the phone, with altitude from the terrain model; local route preview without a map. |
+| **Sleep and recovery** | Sleep sessions and stages, sleep score, Daily Readiness, Body Energy and weekly cardio load. |
+| **Body and vitals** | Weight, height, BMI, FFMI, body composition, basal metabolic rate, heart rate and HRV, blood pressure, SpO₂, VO₂ max, respiratory rate, body and skin temperature, blood glucose. |
+| **Nutrition** | Calories, protein, carbohydrates, fats, beverages and hydration, caffeine taken and caffeine still active. |
+| **Other** | Mindfulness, cycle, medical records (FHIR), OpenWatch watch tile with sync. |
+| **Entry and import** | Activity recording, manual entry, import from screenshots with on-phone OCR and a preview to correct, Apple Health and CSV import, Bluetooth sync between two phones. |
+| **Reports** | PDF report generated on the phone. |
+| **Backup** | Export and restore your settings: dashboard layout, display, goals, profile, reminders and sensors, plus beverages and foods, the cycle journal, pills and imported medical documents. Health Connect data, permissions, offline maps and account credentials are left out. |
 
-I dati dipendono dai permessi e da ciò che le app dei tuoi dispositivi scrivono effettivamente in Health Connect. OpenVitals non può mostrare una misurazione rimasta soltanto nell’app del produttore.
+Data depends on the permissions and on what the apps of your devices actually write to Health Connect. OpenVitals cannot show a measurement that stayed only in the manufacturer's app.
 
-Le note di ciascuna [release](https://github.com/lorenzomp7/OpenVitals/releases) elencano le novità di quella versione e il commit da cui è stata compilata.
+The notes of each [release](https://github.com/lorenzomp7/OpenVitals/releases) list what is new in that version and the commit it was built from.
 
-## Prima configurazione di Health Connect
+## First-time Health Connect setup
 
-Health Connect è il servizio Android che raccoglie sul dispositivo i dati condivisi dalle app compatibili e ti permette di decidere quali app possono leggerli o scriverli. I dati possono provenire da smartwatch, telefono, bilance e altri dispositivi, oppure da inserimenti manuali e importazioni. OpenVitals legge i dati presenti in Health Connect e, con i permessi necessari, può salvarvi nuovi dati. Per visualizzare quelli di un’altra app, abilita la sua condivisione con Health Connect e autorizza OpenVitals a leggerli.
+Health Connect is the Android service that collects, on the device, the data shared by compatible apps and lets you decide which apps may read or write it. Data can come from smartwatches, the phone, scales and other devices, or from manual entries and imports. OpenVitals reads the data in Health Connect and, with the necessary permissions, can save new data to it. To see another app's data, enable its sharing with Health Connect and allow OpenVitals to read it.
 
-1. **Apri Health Connect.** Su Android 14 o successivi cerca “Connessione Salute” nelle Impostazioni; su Android 13 o precedenti compatibili installa [l’app ufficiale dal Play Store](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata). Completa l’avvio iniziale.
-2. **Apri l’app che contiene i tuoi dati**, sincronizza gli eventuali dispositivi e abilita il collegamento a Health Connect.
-3. **Controlla le autorizzazioni app** in Health Connect: consenti all’app del produttore di **scrivere** le categorie desiderate.
-4. **Apri OpenVitals** e concedi la **lettura** delle stesse categorie. Abilita la scrittura se vuoi salvare inserimenti o importazioni; autorizza anche l’accesso allo storico, quando disponibile e richiesto.
-5. **Verifica un dato recente** in Health Connect, nella sezione dati, prima di cercarlo in OpenVitals. Poi riapri o aggiorna la dashboard.
+1. **Open Health Connect.** On Android 14 or later, search for "Health Connect" in Settings; on compatible Android 13 or earlier, install [the official app from the Play Store](https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata). Complete the initial setup.
+2. **Open the app that holds your data**, sync any devices and enable the link to Health Connect.
+3. **Check the app permissions** in Health Connect: allow the manufacturer's app to **write** the categories you want.
+4. **Open OpenVitals** and grant **read** access to the same categories. Enable writing if you want to save entries or imports; also allow access to history, when available and requested.
+5. **Check a recent data point** in Health Connect, in the data section, before looking for it in OpenVitals. Then reopen or refresh the dashboard.
 
-I nomi dei menu possono cambiare con telefono, lingua e versione dell’app.
+Menu names may vary with the phone, language and app version.
 
-### Importare lo storico da altre app
+### Importing history from other apps
 
-Per recuperare i dati precedenti segui le [guide all’importazione dello storico](docs/how-to/import-storico/README.md), con una pagina dedicata a ciascuna app e le indicazioni su permessi, formati e verifica dei risultati.
+To recover earlier data, follow the [history import guides](docs/how-to/import-storico/README.md), with a dedicated page for each app and notes on permissions, formats and checking the results.
 
-## Mappe
+## Maps
 
-- **Mapbox:** la configurazione avviene sul telefono. Nessun token Mapbox è incluso nel sorgente o nell’APK. [Configurazione mappe e comportamento offline](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/mapbox.md).
-- **Senza cartografia:** resta disponibile l’anteprima locale del percorso GPS salvato.
+- **Mapbox:** configuration happens on the phone. No Mapbox token is included in the source or in the APK. [Map configuration and offline behavior](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/mapbox.md).
+- **Without cartography:** the local preview of the saved GPS route remains available.
 
-## Dati e privacy
+## Data and privacy
 
-Non è richiesto un account OpenVitals. I dati sanitari sono letti da Health Connect ed elaborati sul dispositivo; le scritture avvengono tramite le azioni di salvataggio, importazione o sincronizzazione avviate o abilitate dall’utente.
+No OpenVitals account is required. Health data is read from Health Connect and processed on the device; writes happen through the save, import or sync actions that the user starts or enables.
 
-Questa versione utilizza Internet per la cartografia e l’accesso Mapbox. Le richieste delle mappe comunicano con il fornitore della cartografia; non viene introdotto un server OpenVitals a cui caricare i dati sanitari. Le credenziali Mapbox sono conservate localmente in forma cifrata.
+This version uses the Internet for cartography and Mapbox sign-in. Map requests communicate with the cartography provider; no OpenVitals server to upload health data to is introduced. Mapbox credentials are stored locally in encrypted form.
 
-OCR e generazione dei report vengono eseguiti sul telefono. Le valutazioni di recupero sono informazioni derivate dai dati disponibili e non diagnosi mediche.
+OCR and report generation run on the phone. The settings backup file contains personal health data: keep it somewhere safe. Recovery scores are information derived from the available data and are not medical diagnoses.
 
-## Release e sviluppo
+## Release and development
 
-L’APK viene compilato dal branch [`main_claude`](https://github.com/lorenzomp7/OpenVitals/tree/main_claude). Per i push che aggiornano la configurazione di rilascio e per le esecuzioni manuali, il workflow **publish-personal-release** esegue la verifica completa, firma l’APK con la chiave personale, controlla che la firma coincida con quella dell’APK pubblicato prima, lo installa come aggiornamento su un emulatore Android 15 e solo allora pubblica la release.
+The APK is built from the [`main_claude`](https://github.com/lorenzomp7/OpenVitals/tree/main_claude) branch. For pushes that update the release configuration and for manual runs, the **publish-personal-release** workflow runs the full verification, signs the APK with the personal key, checks that the signature matches that of the previously published APK, installs it as an update on an Android 15 emulator, and only then publishes the release.
 
-- [APK, versioni precedenti e note](https://github.com/lorenzomp7/OpenVitals/releases)
-- [Codice della versione personalizzata](https://github.com/lorenzomp7/OpenVitals/tree/main_claude)
-- [Compilazioni e verifiche](https://github.com/lorenzomp7/OpenVitals/actions/workflows/publish-personal-release.yml)
-- [Segnala un problema in questa repository](https://github.com/lorenzomp7/OpenVitals/issues)
-- Contatto: [lorenzomainettipm@gmail.com](mailto:lorenzomainettipm@gmail.com)
-- [Guida tecnica delle build personali](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/personal-build.md)
+- [APKs, earlier versions and notes](https://github.com/lorenzomp7/OpenVitals/releases)
+- [Code of the customized version](https://github.com/lorenzomp7/OpenVitals/tree/main_claude)
+- [Builds and checks](https://github.com/lorenzomp7/OpenVitals/actions/workflows/publish-personal-release.yml)
+- [Report a problem in this repository](https://github.com/lorenzomp7/OpenVitals/issues)
+- Contact: [lorenzomainettipm@gmail.com](mailto:lorenzomainettipm@gmail.com)
+- [Technical guide to the personal builds](https://github.com/lorenzomp7/OpenVitals/blob/main_claude/docs/engineering/personal-build.md)
 
-Per compilare in locale: clona la repository con i sottomoduli, seleziona `main_claude` e usa Android SDK 37 e JDK 17 o 21.
+To build locally: clone the repository with its submodules, select `main_claude` and use Android SDK 37 and JDK 17 or 21.
 
 ```bash
 git clone --recurse-submodules --branch main_claude https://github.com/lorenzomp7/OpenVitals.git
@@ -107,7 +111,6 @@ cd OpenVitals
 ./gradlew verifyCi
 ```
 
-## Licenza
+## License
 
-OpenVitals è distribuito con licenza [GNU AGPL v3.0 o successiva](LICENSE). Crediti e componenti di terze parti sono elencati in [THANKS.md](THANKS.md) e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
+OpenVitals is distributed under the [GNU AGPL v3.0 or later](LICENSE). Credits and third-party components are listed in [THANKS.md](THANKS.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
