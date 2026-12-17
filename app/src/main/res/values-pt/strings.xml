@@ -2505,7 +2505,10 @@
     <string name="data_confidence_source_unavailable">Detalhes de origem não disponíveis para este agregado</string>
     <string name="data_confidence_source_single">Origem: %1$s</string>
     <string name="data_confidence_source_mixed">Origens mistas: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Total sem duplicados %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">total sem duplicados %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">total do Health Connect sem duplicados %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Descartado como duplicados: %1$s</string>
     <string name="data_confidence_kind_measured">Registos medidos do Health Connect</string>
     <string name="data_confidence_kind_aggregated">Agregado a partir de registos do Health Connect</string>

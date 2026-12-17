@@ -30,10 +30,7 @@ internal class HydrationHealthReader(
         return support.withLogging("readDailyHydration[$startDate..$endDate]", emptyList()) {
             val hydrationByDate = support.client()
                 .aggregateByLocalDay(setOf(HydrationRecord.VOLUME_TOTAL), startDate, endDate)
-                .groupBy { it.date }
-                .mapValues { (_, days) ->
-                    days.sumOf { it.result[HydrationRecord.VOLUME_TOTAL]?.inLiters ?: 0.0 }
-                }
+                .associate { day -> day.date to (day.result[HydrationRecord.VOLUME_TOTAL]?.inLiters ?: 0.0) }
             dailyHydrationSeries(startDate, endDate, hydrationByDate)
         }
     }

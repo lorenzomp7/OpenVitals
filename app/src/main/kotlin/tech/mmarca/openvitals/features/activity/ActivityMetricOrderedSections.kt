@@ -129,6 +129,7 @@ internal fun LazyListScope.renderActivityMetricOrderedContent(
                 accentColor = spec.accentColor,
                 sourceBreakdown = spec.state.sourceBreakdown,
                 breakdownValueFormatter = spec.comparisonValueFormatter,
+                breakdownTotalIsHealthConnect = spec.metric == ActivityMetric.ACTIVE_CALORIES,
             )
         }
         section(MetricDetailSectionId.ENTRIES) {

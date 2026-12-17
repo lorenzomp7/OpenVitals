@@ -28,7 +28,7 @@ Health Connect does not merge workouts. Two watches worn on one walk, or a watch
 
 Steps and distance through the day are not touched by this: Health Connect itself keeps one app's data where several apps overlap, in the order its Data sources and priority setting lists them. That order ranks apps, not devices, so two devices syncing through the same app still add up there.
 
-The detail screens of steps, distance and active calories show what each app wrote under the data-confidence card: one line with each app and its figure, the total without duplicates (the figure the screen shows), and, when the apps together wrote more, how much was dropped as duplicates. It costs one Health Connect call for the total plus one per app, so it is read only when such a detail screen opens, never for the dashboard. Total calories are not split this way: Health Connect adds an estimated basal rate to them, so a per-app comparison would mean nothing.
+The detail screens of steps, distance and active calories show what each app wrote under the data-confidence card: one line with each app and its figure followed by the total without duplicates (Health Connect's own total, which is the figure on screen for steps and distance; for active calories the screen may add calories estimated from steps, so that line says "Health Connect total"), and, when the apps together wrote more, how much was dropped as duplicates. It costs one Health Connect call for the total plus one per app, so it is read only when such a detail screen opens, never for the dashboard. Total calories are not split this way: Health Connect adds an estimated basal rate to them, so a per-app comparison would mean nothing.
 
 ## Workout Distance
 

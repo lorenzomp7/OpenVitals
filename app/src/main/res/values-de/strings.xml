@@ -2035,7 +2035,10 @@
     <string name="data_confidence_source_unavailable">Quelldetails für dieses Aggregat nicht verfügbar</string>
     <string name="data_confidence_source_single">Quelle: %1$s</string>
     <string name="data_confidence_source_mixed">Gemischte Quellen: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Gesamt ohne Duplikate %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">gesamt ohne Duplikate %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">Health-Connect-Gesamt ohne Duplikate %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Als Duplikate verworfen: %1$s</string>
     <string name="data_confidence_kind_measured">Gemessene Health-Connect-Datensätze</string>
     <string name="data_confidence_kind_aggregated">Aus Health-Connect-Datensätzen aggregiert</string>

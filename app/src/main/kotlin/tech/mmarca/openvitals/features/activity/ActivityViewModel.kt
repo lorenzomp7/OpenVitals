@@ -194,8 +194,6 @@ class ActivityViewModel @Inject constructor(
                 )
             }.onSuccess { result ->
                 if (!isCurrent) return@load
-                val sourceBreakdown = loadSourceBreakdown(query)
-                if (!isCurrent) return@load
                 val display = withContext(dispatchers.default) {
                     ActivityPresentationMapper.build(
                         query = query,
@@ -221,9 +219,14 @@ class ActivityViewModel @Inject constructor(
                     previousNutrition = result.previousNutrition,
                     baselineNutrition = result.baselineNutrition,
                     activityProgress = result.activityProgress,
-                    sourceBreakdown = sourceBreakdown,
+                    // The last period's split is not this one's; it comes in a second update.
+                    sourceBreakdown = null,
                     display = display,
                 )
+                // The main state is already on screen: the per-app split is one call per app.
+                val sourceBreakdown = loadSourceBreakdown(query)
+                if (!isCurrent) return@load
+                _uiState.value = _uiState.value.copy(sourceBreakdown = sourceBreakdown)
             }.onFailure {
                 if (!isCurrent) return@load
                 _uiState.value = _uiState.value.copy(

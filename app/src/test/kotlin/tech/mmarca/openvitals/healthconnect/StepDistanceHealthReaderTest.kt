@@ -1,10 +1,13 @@
 package tech.mmarca.openvitals.healthconnect
 
 import android.util.Log
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.aggregate.AggregationResultGroupedByDuration
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.testing.FakeHealthConnectClient
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -121,7 +124,37 @@ class StepDistanceHealthReaderTest {
         assertThat(dailyDistance()).isWithin(1e-3).of(2_800.0)
     }
 
+    @Test
+    fun `a failed hourly steps read deletes nothing`() = onTheTestClock {
+        insertAs(ZEPP, steps(8_000, at(8), at(12)), steps(2_000, at(18), at(19)))
+        reader().reconcileStepDerivedDistance(DAY..DAY, strideMeters = 0.7)
+        val before = ownDistances().map { Triple(it.metadata.id, it.metadata.clientRecordId, it.distance.inMeters) }
+        assertThat(before).hasSize(2)
+
+        // Without the steps the reconcile would see "none" and delete every block it wrote.
+        flaky.failAggregates = true
+        reader().reconcileStepDerivedDistance(DAY..DAY, strideMeters = 0.7)
+        flaky.failAggregates = false
+
+        assertThat(ownDistances().map { Triple(it.metadata.id, it.metadata.clientRecordId, it.distance.inMeters) })
+            .containsExactlyElementsIn(before)
+    }
+
     // Plumbing.
+
+    /** The aggregating fake, whose duration aggregates can be made to fail. */
+    private class FlakyClient(private val inner: HealthConnectClient) : HealthConnectClient by inner {
+        var failAggregates = false
+
+        override suspend fun aggregateGroupByDuration(
+            request: AggregateGroupByDurationRequest,
+        ): List<AggregationResultGroupedByDuration> {
+            if (failAggregates) throw IllegalStateException("Health Connect unavailable")
+            return inner.aggregateGroupByDuration(request)
+        }
+    }
+
+    private val flaky = FlakyClient(client)
 
     private fun reader() = StepDistanceHealthReader(support(), APP_PACKAGE)
 
@@ -181,7 +214,7 @@ class StepDistanceHealthReaderTest {
         val diagnostics = mockk<HealthConnectDiagnostics>()
         every { diagnostics.summary() } returns "test"
         return HealthConnectReaderSupport(
-            clientProvider = { client },
+            clientProvider = { flaky },
             diagnostics = diagnostics,
             rateLimitMessage = { "rate limited" },
             dispatchers = testDispatchers,

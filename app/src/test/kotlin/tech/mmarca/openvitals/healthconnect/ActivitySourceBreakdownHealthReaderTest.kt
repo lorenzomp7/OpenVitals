@@ -1,15 +1,19 @@
 package tech.mmarca.openvitals.healthconnect
 
 import android.util.Log
+import androidx.health.connect.client.HealthConnectClient
+import androidx.health.connect.client.aggregate.AggregationResult
 import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.metadata.Metadata
+import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.testing.FakeHealthConnectClient
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Length
 import com.google.common.truth.Truth.assertThat
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -119,6 +123,48 @@ class ActivitySourceBreakdownHealthReaderTest {
     fun `no app wrote the metric means no breakdown and no per-app call`() = onTheTestClock {
         assertThat(reader().read(ActivitySourceMetric.STEPS, at(0), at(24))).isNull()
         assertThat(started("readActivitySourceBreakdown")).isEqualTo(1)
+    }
+
+    @Test
+    fun `a failed read gives no breakdown instead of a partial one`() = onTheTestClock {
+        val failing = mockk<HealthConnectClient>()
+        coEvery { failing.aggregate(any()) } throws IllegalStateException("Health Connect unavailable")
+        val diagnostics = mockk<HealthConnectDiagnostics>()
+        every { diagnostics.summary() } returns "test"
+        val support = HealthConnectReaderSupport(
+            clientProvider = { failing },
+            diagnostics = diagnostics,
+            rateLimitMessage = { "rate limited" },
+            dispatchers = testDispatchers,
+        )
+
+        assertThat(ActivitySourceBreakdownHealthReader(support).read(ActivitySourceMetric.STEPS, at(0), at(24)))
+            .isNull()
+    }
+
+    @Test
+    fun `a per-app call that fails drops the whole breakdown`() = onTheTestClock {
+        insertAs(WATCH, steps(3_000, at(8), at(9)))
+        val partial = object : HealthConnectClient by client {
+            override suspend fun aggregate(request: AggregateRequest): AggregationResult {
+                // The unfiltered total answers; the per-app call does not.
+                val filtered = request.javaClass.getMethod("getDataOriginFilter\$connect_client")
+                    .invoke(request) as Set<*>
+                if (filtered.isNotEmpty()) throw IllegalStateException("Health Connect unavailable")
+                return client.aggregate(request)
+            }
+        }
+        val diagnostics = mockk<HealthConnectDiagnostics>()
+        every { diagnostics.summary() } returns "test"
+        val support = HealthConnectReaderSupport(
+            clientProvider = { partial },
+            diagnostics = diagnostics,
+            rateLimitMessage = { "rate limited" },
+            dispatchers = testDispatchers,
+        )
+
+        assertThat(ActivitySourceBreakdownHealthReader(support).read(ActivitySourceMetric.STEPS, at(0), at(24)))
+            .isNull()
     }
 
     // Plumbing.

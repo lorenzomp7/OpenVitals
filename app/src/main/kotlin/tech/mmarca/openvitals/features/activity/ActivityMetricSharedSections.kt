@@ -106,33 +106,37 @@ internal fun ActivityDataConfidenceCard(
     /** What each app wrote of the shown total; its apps become the card's sources. */
     sourceBreakdown: ActivitySourceBreakdown? = null,
     breakdownValueFormatter: @Composable (Double) -> DisplayValue = { DisplayValue(it.toString(), "") },
+    /** True where the screen's total is not Health Connect's own, so the line names Health Connect's. */
+    breakdownTotalIsHealthConnect: Boolean = false,
 ) {
     val context = LocalContext.current.applicationContext
     val labels = remember(sourceBreakdown) {
         val resolver = HealthConnectSourceResolver(context)
-        sourceBreakdown?.perSource?.map { resolver.resolve(it.packageName).label }.orEmpty()
+        sourceBreakdown?.perSource?.map { resolver.label(it.packageName) }.orEmpty()
     }
+    val itemFormat = stringResource(R.string.data_confidence_source_breakdown_item)
+    val joinFormat = stringResource(R.string.data_confidence_source_breakdown_join)
+    val totalFormat = stringResource(
+        if (breakdownTotalIsHealthConnect) {
+            R.string.data_confidence_source_breakdown_total_hc
+        } else {
+            R.string.data_confidence_source_breakdown_total
+        },
+    )
+    val duplicatesFormat = stringResource(R.string.data_confidence_source_breakdown_duplicates)
     val sourceLines = if (sourceBreakdown == null) {
         emptyList()
     } else {
-        val values = sourceBreakdown.perSource.map { breakdownValueFormatter(it.value).text }
-        val total = stringResource(
-            R.string.data_confidence_source_breakdown_total,
-            breakdownValueFormatter(sourceBreakdown.dedupedTotal).text,
-        )
-        val excess = sourceBreakdown.duplicateExcess
-        val duplicates = if (excess > 0.0) {
-            stringResource(
-                R.string.data_confidence_source_breakdown_duplicates,
-                breakdownValueFormatter(excess).text,
-            )
-        } else {
-            null
-        }
-        listOfNotNull(
-            labels.zip(values) { label, value -> "$label $value" }.joinToString(" · ").ifEmpty { null },
-            total,
-            duplicates,
+        val texts = (sourceBreakdown.perSource.map { it.value } + sourceBreakdown.dedupedTotal + sourceBreakdown.duplicateExcess)
+            .associateWith { breakdownValueFormatter(it).text }
+        sourceBreakdownLines(
+            breakdown = sourceBreakdown,
+            labels = labels,
+            valueText = { texts.getValue(it) },
+            itemFormat = itemFormat,
+            joinFormat = joinFormat,
+            totalFormat = totalFormat,
+            duplicatesFormat = duplicatesFormat,
         )
     }
     DataConfidenceCard(

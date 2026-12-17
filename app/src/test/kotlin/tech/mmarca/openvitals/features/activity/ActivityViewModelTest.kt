@@ -162,6 +162,37 @@ class ActivityViewModelTest {
         assertNull(vm.uiState.value.sourceBreakdown)
     }
 
+    @Test fun `the main state is on screen before the breakdown arrives`() = runTest {
+        val repo = emptyRepo()
+        val gate = kotlinx.coroutines.CompletableDeferred<ActivitySourceBreakdown?>()
+        coEvery { repo.loadActivitySourceBreakdown(any(), any()) } coAnswers { gate.await() }
+        val breakdown = ActivitySourceBreakdown(1_000.0, listOf(SourceTotal("com.example.watch", 1_000.0)))
+
+        val vm = viewModel(repo, ActivityMetric.STEPS)
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertNull(vm.uiState.value.sourceBreakdown)
+        gate.complete(breakdown)
+        assertEquals(breakdown, vm.uiState.value.sourceBreakdown)
+    }
+
+    @Test fun `a breakdown for a period that was left is discarded`() = runTest {
+        val repo = emptyRepo()
+        val firstGate = kotlinx.coroutines.CompletableDeferred<ActivitySourceBreakdown?>()
+        val old = ActivitySourceBreakdown(1.0, listOf(SourceTotal("com.example.old", 1.0)))
+        val current = ActivitySourceBreakdown(2.0, listOf(SourceTotal("com.example.new", 2.0)))
+        var calls = 0
+        coEvery { repo.loadActivitySourceBreakdown(any(), any()) } coAnswers {
+            if (calls++ == 0) firstGate.await() else current
+        }
+        val vm = viewModel(repo, ActivityMetric.STEPS)
+
+        vm.selectRange(TimeRange.MONTH)
+        firstGate.complete(old)
+
+        assertEquals(current, vm.uiState.value.sourceBreakdown)
+    }
+
     @Test fun `a breakdown that fails leaves the screen loaded without it`() = runTest {
         val repo = emptyRepo()
         coEvery { repo.loadActivitySourceBreakdown(any(), any()) } throws IllegalStateException("boom")

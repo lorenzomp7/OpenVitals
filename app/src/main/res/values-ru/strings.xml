@@ -2928,7 +2928,10 @@
     <string name="data_confidence_source_unavailable">Подробности об источниках для этого агрегированного показателя недоступны</string>
     <string name="data_confidence_source_single">Источник: %1$s</string>
     <string name="data_confidence_source_mixed">Несколько источников: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Итого без дублей %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">итого без дублей %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">итого Health Connect без дублей %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Отброшено как дубли: %1$s</string>
     <string name="data_confidence_kind_measured">Измеренные записи Health Connect</string>
     <string name="data_confidence_kind_aggregated">Агрегировано из записей Health Connect</string>

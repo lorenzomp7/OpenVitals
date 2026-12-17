@@ -3018,7 +3018,10 @@
     <string name="data_confidence_source_unavailable">Source details not available for this aggregate</string>
     <string name="data_confidence_source_single">Source: %1$s</string>
     <string name="data_confidence_source_mixed">Mixed sources: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Total without duplicates %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">total without duplicates %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">Health Connect total without duplicates %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Discarded as duplicates: %1$s</string>
     <string name="data_confidence_kind_measured">Measured Health Connect records</string>
     <string name="data_confidence_kind_aggregated">Aggregated from Health Connect records</string>

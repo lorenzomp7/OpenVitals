@@ -2999,7 +2999,10 @@
     <string name="data_confidence_source_unavailable">Szczegóły źródła nie są dostępne dla tego agregatu</string>
     <string name="data_confidence_source_single">Źródło: %1$s</string>
     <string name="data_confidence_source_mixed">Mieszane źródła: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Razem bez duplikatów %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">razem bez duplikatów %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">suma Health Connect bez duplikatów %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Odrzucone jako duplikaty: %1$s</string>
     <string name="data_confidence_kind_measured">Zmierzone rekordy Health Connect</string>
     <string name="data_confidence_kind_aggregated">Zagregowane z rekordów Health Connect</string>

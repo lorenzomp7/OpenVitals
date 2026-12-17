@@ -2960,7 +2960,10 @@ Se Acceder a rutas de exercicio non aparece no diálogo de acceso, abre os axust
     <string name="data_confidence_source_unavailable">Os detalles da fonte non están dispoñibles para este agregado</string>
     <string name="data_confidence_source_single">Fonte: %1$s</string>
     <string name="data_confidence_source_mixed">Fontes mixtas: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Total sen duplicados %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">total sen duplicados %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">total de Health Connect sen duplicados %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Descartado como duplicados: %1$s</string>
     <string name="data_confidence_kind_measured">Rexistros medidos de Health Connect</string>
     <string name="data_confidence_kind_aggregated">Agregado a partir de rexistros de Health Connect</string>

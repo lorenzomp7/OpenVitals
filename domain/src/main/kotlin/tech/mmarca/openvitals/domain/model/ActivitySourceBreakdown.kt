@@ -16,8 +16,10 @@ data class SourceTotal(
 /**
  * A period's total as Health Connect gives it, with what each app wrote.
  *
- * [dedupedTotal] is the figure the screen shows: Health Connect keeps one app's data where two
- * recorded the same minutes. [perSource] is each app read on its own, so the sum can be larger.
+ * [dedupedTotal] is Health Connect's own total, raw: it keeps one app's data where two recorded
+ * the same minutes. For steps and distance that is the figure the screen shows; the active
+ * calories on screen may add what OpenVitals estimates from steps, so they can differ.
+ * [perSource] is each app read on its own, so the sum can be larger.
  */
 data class ActivitySourceBreakdown(
     val dedupedTotal: Double,

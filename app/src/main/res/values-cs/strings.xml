@@ -2631,7 +2631,10 @@
     <string name="data_confidence_source_unavailable">Pro tento souhrn nejsou k dispozici podrobnosti o zdroji</string>
     <string name="data_confidence_source_single">Zdroj: %1$s</string>
     <string name="data_confidence_source_mixed">Různé zdroje: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Celkem bez duplicit %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">celkem bez duplicit %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">celkem Health Connect bez duplicit %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Vyřazeno jako duplicity: %1$s</string>
     <string name="data_confidence_kind_measured">Naměřené záznamy z Health Connect</string>
     <string name="data_confidence_kind_aggregated">Agregováno ze záznamů Health Connect</string>

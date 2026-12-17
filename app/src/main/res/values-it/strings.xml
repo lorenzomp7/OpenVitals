@@ -2053,7 +2053,10 @@
     <string name="data_confidence_source_unavailable">Dettagli sorgente non disponibili per questo aggregato</string>
     <string name="data_confidence_source_single">Sorgente: %1$s</string>
     <string name="data_confidence_source_mixed">Sorgenti miste: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Totale senza doppioni %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">totale senza doppioni %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">totale Health Connect senza doppioni %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Scartati come doppioni: %1$s</string>
     <string name="data_confidence_kind_measured">Record misurati da Health Connect</string>
     <string name="data_confidence_kind_aggregated">Aggregato da record Health Connect</string>

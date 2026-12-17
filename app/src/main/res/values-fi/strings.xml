@@ -2967,7 +2967,10 @@
     <string name="data_confidence_source_unavailable">Lähdetiedot eivät ole saatavilla tälle koosteelle</string>
     <string name="data_confidence_source_single">Lähde: %1$s</string>
     <string name="data_confidence_source_mixed">Useita lähteitä: %1$s</string>
-    <string name="data_confidence_source_breakdown_total">Yhteensä ilman kaksoiskappaleita %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">yhteensä ilman kaksoiskappaleita %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">Health Connectin yhteissumma ilman kaksoiskappaleita %1$s</string>
     <string name="data_confidence_source_breakdown_duplicates">Hylätty kaksoiskappaleina: %1$s</string>
     <string name="data_confidence_kind_measured">Mitatut Health Connect -tietueet</string>
     <string name="data_confidence_kind_aggregated">Koostettu Health Connect -tietueista</string>

@@ -26,6 +26,15 @@ class HealthConnectSourceResolver @Inject constructor(
         )
     }
 
+    /** The app's name alone: no icon is loaded, for a line of text. */
+    fun label(packageName: String): String =
+        try {
+            val packageManager = context.packageManager
+            packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+        } catch (_: PackageManager.NameNotFoundException) {
+            fallbackLabel(packageName)
+        }
+
     private fun resolveLabelAndIcon(packageName: String): Pair<String?, Drawable?> =
         try {
             val packageManager = context.packageManager
