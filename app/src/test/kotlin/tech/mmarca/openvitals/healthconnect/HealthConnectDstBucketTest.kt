@@ -5,10 +5,13 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.StepsRecord
+import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.testing.FakeHealthConnectClient
+import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Volume
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
@@ -129,6 +132,77 @@ class HealthConnectDstBucketTest {
             assertThat(day.avgBpm).isIn(96L..97L)
         }
 
+    @Test
+    fun `readDailySteps files late evening steps on the fall-back range under their own day`() =
+        onTheTestClock {
+            val client = seeded(
+                steps(300, at(FALL_BACK_DAY, 23, 30), at(FALL_BACK_DAY, 23, 45)),
+                steps(200, at(FALL_BACK_DAY.plusDays(1), 23, 30), at(FALL_BACK_DAY.plusDays(1), 23, 45)),
+            )
+
+            val days = activity(client).readDailySteps(FIRST, FALL_BACK_DAY.plusDays(3))
+
+            assertThat(days.single { it.date == FALL_BACK_DAY }.steps).isEqualTo(300)
+            assertThat(days.single { it.date == FALL_BACK_DAY.plusDays(1) }.steps).isEqualTo(200)
+        }
+
+    @Test
+    fun `readDailySteps files just-after-midnight steps on the spring-forward range under their own day`() =
+        onTheTestClock {
+            val client = seeded(
+                steps(150, at(SPRING_DAY, 0, 30), at(SPRING_DAY, 0, 45)),
+            )
+
+            val days = activity(client).readDailySteps(SPRING_DAY.minusDays(5), SPRING_DAY.plusDays(1))
+
+            assertThat(days.map { it.date }).containsExactly(SPRING_DAY)
+            assertThat(days.single().steps).isEqualTo(150)
+        }
+
+    @Test
+    fun `readDailyHydration files evening and early morning drinks under their own day`() = onTheTestClock {
+        val client = seeded(
+            hydration(0.4, at(FALL_BACK_DAY, 23, 30), at(FALL_BACK_DAY, 23, 40)),
+            hydration(0.3, at(FALL_BACK_DAY.plusDays(1), 23, 30), at(FALL_BACK_DAY.plusDays(1), 23, 40)),
+            hydration(0.2, at(SPRING_DAY, 0, 30), at(SPRING_DAY, 0, 40)),
+        )
+
+        val fall = hydration(client).readDailyHydration(FIRST, FALL_BACK_DAY.plusDays(3))
+        val spring = hydration(client).readDailyHydration(SPRING_DAY.minusDays(5), SPRING_DAY.plusDays(1))
+
+        assertThat(fall.single { it.date == FALL_BACK_DAY }.liters).isWithin(1e-9).of(0.4)
+        assertThat(fall.single { it.date == FALL_BACK_DAY.plusDays(1) }.liters).isWithin(1e-9).of(0.3)
+        assertThat(spring.single { it.date == SPRING_DAY }.liters).isWithin(1e-9).of(0.2)
+    }
+
+    @Test
+    fun `readDailyNutrition files recorded calories under their own day around a clock change`() =
+        onTheTestClock {
+            val client = seeded(
+                calories(120.0, at(FALL_BACK_DAY, 23, 30), at(FALL_BACK_DAY, 23, 45)),
+                calories(80.0, at(SPRING_DAY, 0, 30), at(SPRING_DAY, 0, 45)),
+            )
+            val reader = NutritionHealthReader(support(client), APP_PACKAGE)
+
+            val fall = reader.readDailyNutrition(FIRST, FALL_BACK_DAY.plusDays(3), includeHydration = false)
+            val spring = reader.readDailyNutrition(
+                SPRING_DAY.minusDays(5), SPRING_DAY.plusDays(1), includeHydration = false,
+            )
+
+            assertThat(fall.single { it.date == FALL_BACK_DAY }.caloriesBurnedKcal).isWithin(1e-6).of(120.0)
+            assertThat(spring.single { it.date == SPRING_DAY }.caloriesBurnedKcal).isWithin(1e-6).of(80.0)
+        }
+
+    @Test
+    fun `readDailyRestingHR files a late evening reading under its own day`() = onTheTestClock {
+        val client = seeded(resting(at(FALL_BACK_DAY, 23, 30), 58))
+
+        val days = heart(client).readDailyRestingHR(FIRST, FALL_BACK_DAY.plusDays(3))
+
+        assertThat(days.map { it.date }).containsExactly(FALL_BACK_DAY)
+        assertThat(days.single().bpm).isEqualTo(58)
+    }
+
     private val testDispatcher = StandardTestDispatcher()
     private val testDispatchers = object : DispatcherProvider {
         override val main = testDispatcher
@@ -172,6 +246,22 @@ class HealthConnectDstBucketTest {
         metadata = Metadata.autoRecorded(watch),
     )
 
+    private fun calories(kcal: Double, start: Instant, end: Instant) = TotalCaloriesBurnedRecord(
+        startTime = start,
+        startZoneOffset = null,
+        endTime = end,
+        endZoneOffset = null,
+        energy = Energy.kilocalories(kcal),
+        metadata = Metadata.autoRecorded(watch),
+    )
+
+    private fun resting(time: Instant, bpm: Long) = RestingHeartRateRecord(
+        time = time,
+        zoneOffset = null,
+        beatsPerMinute = bpm,
+        metadata = Metadata.autoRecorded(watch),
+    )
+
     private suspend fun seeded(vararg records: Record): AggregatingFakeHealthConnectClient {
         val client = FakeHealthConnectClient()
         client.setPackageName(APP_PACKAGE)
@@ -205,5 +295,11 @@ class HealthConnectDstBucketTest {
         const val ZONE = "Europe/Madrid"
         val FIRST: LocalDate = LocalDate.of(2025, 10, 25)
         val LAST: LocalDate = LocalDate.of(2025, 10, 27)
+
+        /** The 25-hour day. Its evening used to be filed under the next date. */
+        val FALL_BACK_DAY: LocalDate = LocalDate.of(2025, 10, 26)
+
+        /** Madrid sprang forward on 2025-03-30; the 24h slices after it start an hour into the day. */
+        val SPRING_DAY: LocalDate = LocalDate.of(2025, 4, 2)
     }
 }

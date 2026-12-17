@@ -22,6 +22,8 @@ import tech.mmarca.openvitals.domain.model.ActivityCadenceSample
 import tech.mmarca.openvitals.domain.model.ActivityWriteRequest
 import tech.mmarca.openvitals.domain.model.BleRecordingSampleBuffer
 import tech.mmarca.openvitals.domain.model.ActivityProgressPoint
+import tech.mmarca.openvitals.domain.model.ActivitySourceBreakdown
+import tech.mmarca.openvitals.domain.model.ActivitySourceMetric
 import tech.mmarca.openvitals.domain.model.DailyNutrition
 import tech.mmarca.openvitals.domain.model.DailySteps
 import tech.mmarca.openvitals.domain.model.CaloriesBurnedSource
@@ -256,6 +258,25 @@ class ActivityRepositoryImpl @Inject constructor(
     override suspend fun loadActivityProgress(date: LocalDate): List<ActivityProgressPoint> {
         val granted = grantedPermissionsIfAvailable()
         return loadActivityProgress(date, granted)
+    }
+
+    override suspend fun loadActivitySourceBreakdown(
+        query: PeriodLoadQuery,
+        metric: ActivitySourceMetric,
+    ): ActivitySourceBreakdown? {
+        val readPermission = when (metric) {
+            ActivitySourceMetric.STEPS -> readStepsPermission
+            ActivitySourceMetric.DISTANCE -> readDistancePermission
+            ActivitySourceMetric.ACTIVE_CALORIES -> readActiveCaloriesPermission
+        }
+        if (readPermission !in grantedPermissionsIfAvailable()) return null
+        val zone = ZoneId.systemDefault()
+        val current = query.windows.current
+        return hc.activitySourceReader.read(
+            metric = metric,
+            start = current.start.atStartOfDay(zone).toInstant(),
+            end = current.end.plusDays(1).atStartOfDay(zone).toInstant(),
+        )
     }
 
     private suspend fun loadActivityProgress(

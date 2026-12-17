@@ -49,7 +49,8 @@
     <string name="onboarding_category_activity_extras_desc">Health Connect tulee pyytämään:\n* Kaloreita poltettu yhteensä\n* Liikunnan aikana poltettuja kaloreita\n* Kiivettyjä kerroksia\n* Noustua korkeutta\n* Pyörätuolin työntöjä\n* Nopeutta\n* Tehoa\n* Askelkadenssia\n* Pyörän polkukadenssia\n* Fred iskun otsonia, kun tuettu</string>
     <string name="onboarding_hc_category_activity_desc">Lue ja tallenna:\n* Askeleet ja etäisyys\n* Toiminta\n* Poltetut kalorit\n* Kiivetyt kerrokset ja korkeus\n* Pyörätuolin työnnöt\n* Nopeus, teho ja kadenssi\n* VO2 max</string>
     <string name="settings_step_distance_title">Matka askeleista</string>
-    <string name="settings_step_distance_body">Sovelluksille jotka tallentavat askeleet mutta eivät etäisyyttä: arvioi matka kaavalla askeleesi kertaa askelpituutesi ja tallenna se Health Connectiin. Vain päivät jotka sisältävät askelia mutta eivät etäisyyttä mistään muista lähteistä käyttävät tätä.</string>
+    <string name="settings_step_distance_body">Sovelluksille jotka tallentavat askeleet mutta eivät etäisyyttä: arvioi matka kaavalla askeleesi kertaa askelpituutesi ja tallenna se Health Connectiin. Vain tunnit, joissa on askelia mutta ei etäisyyttä miltään muulta lähteeltä, täydennetään.</string>
+    <string name="settings_step_distance_shared_note">Arvioitu etäisyys tallennetaan Health Connectiin ja näkyy myös muille sovelluksille.</string>
     <string name="settings_route_distance_title">Matka GPS-reiteistä</string>
     <string name="settings_route_distance_body">Sovelluksille, jotka tallentavat GPS-reitin mutta arvioivat matkan askeleista: reitillinen treeni saa matkan, tahdin ja nopeuden reitiltä. Treenit ilman reittiä pitävät tallennetun matkansa. Muiden sovellusten reitit vaativat Health Connectissa Harjoitusreitit-luvan.</string>
     <string name="achievements_best_steps">Parhaat askeleet</string>
@@ -2966,6 +2967,11 @@
     <string name="data_confidence_source_unavailable">Lähdetiedot eivät ole saatavilla tälle koosteelle</string>
     <string name="data_confidence_source_single">Lähde: %1$s</string>
     <string name="data_confidence_source_mixed">Useita lähteitä: %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">yhteensä ilman kaksoiskappaleita %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">Health Connectin yhteissumma ilman kaksoiskappaleita %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Hylätty kaksoiskappaleina: %1$s</string>
     <string name="data_confidence_kind_measured">Mitatut Health Connect -tietueet</string>
     <string name="data_confidence_kind_aggregated">Koostettu Health Connect -tietueista</string>
     <string name="data_confidence_kind_calculated">OpenVitalsin laskema</string>

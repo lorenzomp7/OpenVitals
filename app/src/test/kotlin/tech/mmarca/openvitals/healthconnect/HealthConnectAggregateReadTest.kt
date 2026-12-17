@@ -387,8 +387,8 @@ class HealthConnectAggregateReadTest {
             .readDailyNutrition(startDate = firstDay, endDate = date, includeHydration = false)
 
         // The read went out in more than one request, none wider than the slice.
-        assertThat(client.groupByDurationRequestRanges.size).isGreaterThan(1)
-        assertThat(widestRequest(client).toDays()).isAtMost(DailyAggregateMaxQueryDays)
+        assertThat(client.groupByPeriodRequestRanges.size).isGreaterThan(1)
+        assertThat(widestPeriodRequest(client).toDays()).isAtMost(DailyAggregateMaxQueryDays)
         // And the stitched series still carries both ends of the range.
         assertThat(series.single { it.date == firstDay }.caloriesBurnedKcal).isWithin(1e-6).of(1_800.0)
         assertThat(series.single { it.date == date }.caloriesBurnedKcal).isWithin(1e-6).of(2_200.0)
@@ -412,8 +412,8 @@ class HealthConnectAggregateReadTest {
         val series = HydrationHealthReader(support(client), APP_PACKAGE)
             .readDailyHydration(startDate = firstDay, endDate = date)
 
-        assertThat(client.groupByDurationRequestRanges.size).isGreaterThan(1)
-        assertThat(widestRequest(client).toDays()).isAtMost(DailyAggregateMaxQueryDays)
+        assertThat(client.groupByPeriodRequestRanges.size).isGreaterThan(1)
+        assertThat(widestPeriodRequest(client).toDays()).isAtMost(DailyAggregateMaxQueryDays)
         // Zero-filled, and both ends of the range survive the stitching.
         assertThat(series).hasSize(301)
         assertThat(series.single { it.date == firstDay }.liters).isWithin(1e-6).of(0.5)
@@ -593,8 +593,8 @@ class HealthConnectAggregateReadTest {
         val series = HeartHealthReader(support(client), APP_PACKAGE)
             .readDailyRestingHR(startDate = firstDay, endDate = date)
 
-        assertThat(client.groupByDurationRequestRanges.size).isGreaterThan(1)
-        assertThat(widestRequest(client).toDays()).isAtMost(DailyAggregateMaxQueryDays)
+        assertThat(client.groupByPeriodRequestRanges.size).isGreaterThan(1)
+        assertThat(widestPeriodRequest(client).toDays()).isAtMost(DailyAggregateMaxQueryDays)
         assertThat(series.single { it.date == firstDay }.bpm).isEqualTo(51L)
         assertThat(series.single { it.date == date }.bpm).isEqualTo(55L)
     }
@@ -724,6 +724,10 @@ class HealthConnectAggregateReadTest {
     /** The widest time range any one aggregate request asked for. */
     private fun widestRequest(client: AggregatingFakeHealthConnectClient): Duration =
         client.groupByDurationRequestRanges.maxOf { (start, end) -> Duration.between(start, end) }
+
+    /** The widest local time range any one period aggregate request asked for. */
+    private fun widestPeriodRequest(client: AggregatingFakeHealthConnectClient): Duration =
+        client.groupByPeriodRequestRanges.maxOf { (start, end) -> Duration.between(start, end) }
 
     private suspend fun progress(
         client: HealthConnectClient,

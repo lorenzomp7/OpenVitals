@@ -35,6 +35,8 @@ fun DataConfidenceCard(
     confidence: DataConfidence,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    /** Extra lines under the source line, e.g. what each app wrote. Empty adds nothing. */
+    sourceLines: List<String> = emptyList(),
 ) {
     val shape = MaterialTheme.shapes.medium
     val levelColor = when (confidence.level) {
@@ -56,7 +58,9 @@ fun DataConfidenceCard(
     val semanticSummary = ChartSemanticsSummary(
         label = stringResource(R.string.data_confidence_title),
         value = levelText,
-        trend = listOf(coverageText, samplesText, sourceText, valueKindText)
+        trend = listOf(coverageText, samplesText, sourceText)
+            .plus(sourceLines)
+            .plus(valueKindText)
             .plus(warningTexts)
             .joinToString(separator = ". "),
     ).contentDescription
@@ -114,6 +118,13 @@ fun DataConfidenceCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            sourceLines.forEach { line ->
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Text(
                 text = valueKindText,
                 style = MaterialTheme.typography.bodyMedium,

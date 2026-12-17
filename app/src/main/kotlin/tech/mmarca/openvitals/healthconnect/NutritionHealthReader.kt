@@ -9,7 +9,6 @@ import androidx.health.connect.client.records.NutritionRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
-import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Energy
 import androidx.health.connect.client.units.Mass
@@ -77,34 +76,26 @@ internal class NutritionHealthReader(
         includeEstimatedCalories: Boolean,
         bmrKcalPerDay: Double?,
     ): List<DailyNutrition> {
-        val zone = ZoneId.systemDefault()
-        val start = startDate.atStartOfDay(zone).toInstant()
-        val end = endDate.plusDays(1).atStartOfDay(zone).toInstant()
         val metrics = buildSet {
             if (includeHydration) add(HydrationRecord.VOLUME_TOTAL)
             if (includeCalories) add(TotalCaloriesBurnedRecord.ENERGY_TOTAL)
             if (includeCalories && includeEstimatedCalories) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
         }
-        return support.client().aggregateGroupByDuration(
-            AggregateGroupByDurationRequest(
-                metrics = metrics,
-                timeRangeFilter = TimeRangeFilter.between(start, end),
-                timeRangeSlicer = Duration.ofDays(1),
-            )
-        ).byLocalDate(zone).map { day ->
+        return support.client().aggregateByLocalDay(metrics, startDate, endDate).map { day ->
             val date = day.date
+            val result = day.result
             // Health Connect synthesizes a basal baseline even with no records. A
             // bucket with empty dataOrigins is no data. Only sound with calorie
             // metrics alone, so it is skipped with hydration in the request.
             val hasCalorieRecords =
-                includeHydration || day.any { it.dataOrigins.isNotEmpty() }
+                includeHydration || result.dataOrigins.isNotEmpty()
             val totalCaloriesKcal = if (includeCalories && hasCalorieRecords) {
-                day.totalOrNull { it[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories }
+                result[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories
             } else {
                 null
             }
             val activeCaloriesKcal = if (includeCalories && includeEstimatedCalories && hasCalorieRecords) {
-                day.totalOrNull { it[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories }
+                result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
             } else {
                 null
             }
@@ -116,7 +107,7 @@ internal class NutritionHealthReader(
             DailyNutrition(
                 date = date,
                 hydrationLiters = if (includeHydration) {
-                    day.total { it[HydrationRecord.VOLUME_TOTAL]?.inLiters }
+                    result[HydrationRecord.VOLUME_TOTAL]?.inLiters ?: 0.0
                 } else {
                     0.0
                 },
@@ -138,30 +129,10 @@ internal class NutritionHealthReader(
         }
     }
 
-    private suspend fun readDailyMacrosChunk(startDate: LocalDate, endDate: LocalDate): List<DailyMacros> {
-        val zone = ZoneId.systemDefault()
-        val start = startDate.atStartOfDay(zone).toInstant()
-        val end = endDate.plusDays(1).atStartOfDay(zone).toInstant()
-        return support.client().aggregateGroupByDuration(
-            AggregateGroupByDurationRequest(
-                metrics = nutritionAggregateMetrics,
-                timeRangeFilter = TimeRangeFilter.between(start, end),
-                timeRangeSlicer = Duration.ofDays(1),
-            )
-        ).byLocalDate(zone).map { day ->
-            DailyMacros(
-                date = day.date,
-                nutrientValues = day.buckets
-                    .map { it.result.nutritionNutrientValues() }
-                    .reduceOrNull { totals, bucket ->
-                        totals.toMutableMap().apply {
-                            bucket.forEach { (nutrient, value) -> merge(nutrient, value, Double::plus) }
-                        }
-                    }
-                    .orEmpty(),
-            )
+    private suspend fun readDailyMacrosChunk(startDate: LocalDate, endDate: LocalDate): List<DailyMacros> =
+        support.client().aggregateByLocalDay(nutritionAggregateMetrics, startDate, endDate).map { day ->
+            DailyMacros(date = day.date, nutrientValues = day.result.nutritionNutrientValues())
         }
-    }
 
     suspend fun readNutritionEntries(start: Instant, end: Instant): List<NutritionEntry> =
         support.withLogging("readNutritionEntries[$start..$end]", emptyList()) {

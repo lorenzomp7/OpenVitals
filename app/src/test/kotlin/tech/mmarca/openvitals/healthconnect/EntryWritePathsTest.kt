@@ -685,11 +685,14 @@ class EntryWritePathsTest {
                 metadata = Metadata.manualEntry(),
             ),
         )
+        // The covered day's steps fall in the hour the other app measured distance in: no estimate for it.
+        fake.setPackageName("com.example.otherapp")
+        fake.insertRecords(listOf(stepsBetween(DAY, 10, 11, 10_000L), stepsBetween(covered, 1, 2, 8_000L)))
+        fake.setPackageName(APP_PACKAGE)
         val reader = StepDistanceHealthReader(support(), APP_PACKAGE)
-        val steps = mapOf(DAY to 10_000L, covered to 8_000L)
 
-        reader.reconcileStepDerivedDistance(covered..DAY, steps, strideMeters = 0.7)
-        reader.reconcileStepDerivedDistance(covered..DAY, steps, strideMeters = 0.7)
+        reader.reconcileStepDerivedDistance(covered..DAY, strideMeters = 0.7)
+        reader.reconcileStepDerivedDistance(covered..DAY, strideMeters = 0.7)
 
         val distances = allDistances()
         val own = distances.filter { it.metadata.dataOrigin.packageName == APP_PACKAGE }
@@ -700,8 +703,9 @@ class EntryWritePathsTest {
 
     @Test
     fun `a purge removes the derived records and nothing else`() = onTheTestClock {
+        insertAsAnotherApp(stepsBetween(DAY, 10, 11, 10_000L))
         val reader = StepDistanceHealthReader(support(), APP_PACKAGE)
-        reader.reconcileStepDerivedDistance(DAY..DAY, mapOf(DAY to 10_000L), strideMeters = 0.7)
+        reader.reconcileStepDerivedDistance(DAY..DAY, strideMeters = 0.7)
         val zone = java.time.ZoneId.systemDefault()
         insertAsAnotherApp(
             androidx.health.connect.client.records.DistanceRecord(
@@ -772,6 +776,18 @@ class EntryWritePathsTest {
             TimeRangeFilter.between(DAY_START.minusSeconds(10 * 86_400), DAY_END.plusSeconds(86_400)),
         ),
     ).records
+
+    private fun stepsBetween(day: java.time.LocalDate, fromHour: Long, toHour: Long, count: Long): Record {
+        val zone = java.time.ZoneId.systemDefault()
+        return androidx.health.connect.client.records.StepsRecord(
+            startTime = day.atStartOfDay(zone).toInstant().plusSeconds(fromHour * 3_600),
+            startZoneOffset = null,
+            endTime = day.atStartOfDay(zone).toInstant().plusSeconds(toHour * 3_600),
+            endZoneOffset = null,
+            count = count,
+            metadata = Metadata.manualEntry(),
+        )
+    }
 
     private suspend fun allDistances() = client.readRecords(
         ReadRecordsRequest(

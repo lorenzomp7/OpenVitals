@@ -2178,7 +2178,8 @@
     <string name="settings_activity_recording_auto">Автоматически</string>
     <string name="settings_activity_recording_off">Выключено</string>
     <string name="settings_step_distance_title">Расстояние по шагам</string>
-    <string name="settings_step_distance_body">Для приложений, которые записывают шаги, но не расстояние: оценивать расстояние как количество шагов, умноженное на длину шага, и сохранять его в Health Connect. Заполняются только дни, в которых есть шаги и отсутствует расстояние из других источников.</string>
+    <string name="settings_step_distance_body">Для приложений, которые записывают шаги, но не расстояние: оценивать расстояние как количество шагов, умноженное на длину шага, и сохранять его в Health Connect. Заполняются только часы, в которых есть шаги и отсутствует расстояние из других источников.</string>
+    <string name="settings_step_distance_shared_note">Оценённое расстояние сохраняется в Health Connect и видно другим приложениям.</string>
     <string name="settings_route_distance_title">Расстояние по GPS-маршрутам</string>
     <string name="settings_route_distance_body">Для приложений, которые сохраняют GPS-маршрут, но оценивают расстояние по шагам: тренировка с маршрутом берёт расстояние, темп и скорость из маршрута. Тренировки без маршрута сохраняют записанное расстояние. Для маршрутов из других приложений нужно разрешение «Маршруты тренировок» в Health Connect.</string>
     <string name="settings_step_distance_stride_label">Длина шага</string>
@@ -2927,6 +2928,11 @@
     <string name="data_confidence_source_unavailable">Подробности об источниках для этого агрегированного показателя недоступны</string>
     <string name="data_confidence_source_single">Источник: %1$s</string>
     <string name="data_confidence_source_mixed">Несколько источников: %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">итого без дублей %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">итого Health Connect без дублей %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Отброшено как дубли: %1$s</string>
     <string name="data_confidence_kind_measured">Измеренные записи Health Connect</string>
     <string name="data_confidence_kind_aggregated">Агрегировано из записей Health Connect</string>
     <string name="data_confidence_kind_calculated">Рассчитано OpenVitals</string>

@@ -82,4 +82,18 @@ class DataConfidenceTest {
         assertEquals(DataConfidenceLevel.MEDIUM, confidence.level)
         assertTrue(confidence.warnings.contains(DataConfidenceWarning.MANUAL_ENTRIES))
     }
+
+    @Test fun `no sources raises the no-source warning and any origin removes it`() {
+        val period = DatePeriod(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 5, 1))
+        val tracked = listOf(LocalDate.of(2026, 5, 1))
+
+        val noOrigin = dataConfidence(period, tracked, sampleCount = 12)
+        val oneOrigin = dataConfidence(period, tracked, sampleCount = 12, sources = listOf("com.example.watch"))
+
+        assertTrue(DataConfidenceWarning.NO_SOURCE_DETAILS in noOrigin.warnings)
+        assertEquals(DataSourceConsistency.NOT_AVAILABLE, noOrigin.sourceConsistency)
+        assertTrue(DataConfidenceWarning.NO_SOURCE_DETAILS !in oneOrigin.warnings)
+        assertEquals(DataSourceConsistency.SINGLE_SOURCE, oneOrigin.sourceConsistency)
+        assertEquals(DataConfidenceLevel.HIGH, oneOrigin.level)
+    }
 }

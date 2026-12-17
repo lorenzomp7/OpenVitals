@@ -2213,7 +2213,8 @@
     <string name="settings_activity_recording_auto">自動</string>
     <string name="settings_activity_recording_off">オフ</string>
     <string name="settings_step_distance_title">歩数から距離を算出</string>
-    <string name="settings_step_distance_body">歩数は記録するが距離は記録しないアプリ向けに、歩数 × 歩幅で距離を推定して Health Connect に保存します。歩数があり、他のソースからの距離がない日のみ補完されます。</string>
+    <string name="settings_step_distance_body">歩数は記録するが距離は記録しないアプリ向けに、歩数 × 歩幅で距離を推定して Health Connect に保存します。歩数があり、他のソースからの距離がない時間帯のみ補完されます。</string>
+    <string name="settings_step_distance_shared_note">推定された距離は Health Connect に保存され、他のアプリからも見えます。</string>
     <string name="settings_route_distance_title">GPS ルートから距離を算出</string>
     <string name="settings_route_distance_body">GPS ルートを保存しながら距離を歩数から推定するアプリ向けです。ルートのあるワークアウトは、距離・ペース・速度をルートから求めます。ルートのないワークアウトは記録された距離のままです。他のアプリのルートには、Health Connect で「運動ルート」の権限が必要です。</string>
     <string name="settings_step_distance_stride_label">歩幅</string>
@@ -2956,6 +2957,11 @@
     <string name="data_confidence_source_unavailable">この集計ではソースの詳細を利用できません</string>
     <string name="data_confidence_source_single">ソース: %1$s</string>
     <string name="data_confidence_source_mixed">複数のソース: %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">重複を除いた合計 %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">Health Connect の重複を除いた合計 %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">重複として除外: %1$s</string>
     <string name="data_confidence_kind_measured">Health Connect の測定記録</string>
     <string name="data_confidence_kind_aggregated">Health Connect の記録から集計</string>
     <string name="data_confidence_kind_calculated">OpenVitals が計算</string>

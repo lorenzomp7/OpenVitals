@@ -72,6 +72,12 @@ internal fun StepDistanceBackfillCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
                     )
+                    Text(
+                        text = stringResource(R.string.settings_step_distance_shared_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 }
                 Switch(
                     checked = draftEnabled,

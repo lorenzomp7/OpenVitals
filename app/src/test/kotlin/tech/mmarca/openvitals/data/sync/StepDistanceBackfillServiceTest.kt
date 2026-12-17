@@ -18,7 +18,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import tech.mmarca.openvitals.data.repository.PreferencesRepository
-import tech.mmarca.openvitals.domain.model.DailySteps
 import tech.mmarca.openvitals.domain.model.HealthConnectAvailability
 import tech.mmarca.openvitals.healthconnect.HealthConnectManager
 
@@ -53,7 +52,6 @@ class StepDistanceBackfillServiceTest {
         } else {
             emptySet()
         }
-        coEvery { readDailySteps(any(), any(), any(), any(), any(), any(), any(), any()) } returns emptyList()
     }
 
     private fun prefs(
@@ -76,7 +74,7 @@ class StepDistanceBackfillServiceTest {
         StepDistanceBackfillService(hc, prefs(enabled = false)).syncNow()
 
         coVerify(exactly = 0) { hc.readDailySteps(any(), any(), any(), any(), any(), any(), any(), any()) }
-        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any(), any()) }
+        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any()) }
     }
 
     @Test
@@ -84,25 +82,22 @@ class StepDistanceBackfillServiceTest {
         val hc = hc(granted = setOf(stepsRead, distanceRead))
         StepDistanceBackfillService(hc, prefs()).syncNow()
 
-        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any(), any()) }
+        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any()) }
     }
 
     @Test
     fun `the window spans ninety days and feeds the reconcile`() = runTest {
         val hc = hc()
         val today = LocalDate.now()
-        coEvery {
-            hc.readDailySteps(any(), any(), any(), any(), any(), any(), any(), any())
-        } returns listOf(DailySteps(date = today, steps = 1200L, distanceMeters = 0.0))
 
         StepDistanceBackfillService(hc, prefs(strideMeters = 0.7)).syncNow()
 
         val window = slot<ClosedRange<LocalDate>>()
-        val steps = slot<Map<LocalDate, Long>>()
-        coVerify(exactly = 1) { hc.reconcileStepDerivedDistance(capture(window), capture(steps), 0.7) }
+        coVerify(exactly = 1) { hc.reconcileStepDerivedDistance(capture(window), 0.7) }
         assertEquals(today.minusDays(89), window.captured.start)
         assertEquals(today, window.captured.endInclusive)
-        assertEquals(mapOf(today to 1200L), steps.captured)
+        // The hourly steps are read inside the reconcile, not here.
+        coVerify(exactly = 0) { hc.readDailySteps(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -112,7 +107,7 @@ class StepDistanceBackfillServiceTest {
         StepDistanceBackfillService(hc, prefs()).syncNow()
 
         val window = slot<ClosedRange<LocalDate>>()
-        coVerify(exactly = 1) { hc.reconcileStepDerivedDistance(capture(window), any(), any()) }
+        coVerify(exactly = 1) { hc.reconcileStepDerivedDistance(capture(window), any()) }
         assertEquals(LocalDate.now().minusDays(29), window.captured.start)
     }
 
@@ -123,10 +118,10 @@ class StepDistanceBackfillServiceTest {
 
         service.syncIncremental()
         service.syncIncremental()
-        coVerify(exactly = 1) { hc.reconcileStepDerivedDistance(any(), any(), any()) }
+        coVerify(exactly = 1) { hc.reconcileStepDerivedDistance(any(), any()) }
 
         service.syncNow()
-        coVerify(exactly = 2) { hc.reconcileStepDerivedDistance(any(), any(), any()) }
+        coVerify(exactly = 2) { hc.reconcileStepDerivedDistance(any(), any()) }
     }
 
     @Test
@@ -177,18 +172,19 @@ class StepDistanceBackfillServiceTest {
         StepDistanceBackfillService(hc, prefs()).syncNow()
 
         // Own records only would hide another app's distance, and the pass would write over it.
-        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any(), any()) }
+        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any()) }
     }
 
     @Test
-    fun `a step read that fails skips the reconcile`() = runTest {
+    fun `a reconcile that fails is not counted as a pass and is tried again`() = runTest {
         val hc = hc()
-        coEvery { hc.readDailySteps(any(), any(), any(), any(), any(), any(), any(), any()) } throws
-            IllegalStateException("rate limited")
+        coEvery { hc.reconcileStepDerivedDistance(any(), any()) } throws IllegalStateException("rate limited")
+        val service = StepDistanceBackfillService(hc, prefs())
 
-        StepDistanceBackfillService(hc, prefs()).syncNow()
+        service.syncIncremental()
+        service.syncIncremental()
 
-        // An empty step map reads as 0 steps every day, and the reconcile deletes every record.
-        coVerify(exactly = 0) { hc.reconcileStepDerivedDistance(any(), any(), any()) }
+        // A failed pass leaves the throttle open: the next incremental pass does not wait half an hour.
+        coVerify(exactly = 2) { hc.reconcileStepDerivedDistance(any(), any()) }
     }
 }

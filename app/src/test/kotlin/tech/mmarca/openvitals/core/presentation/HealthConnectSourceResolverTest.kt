@@ -35,4 +35,27 @@ class HealthConnectSourceResolverTest {
 
         assertEquals("Example Tracker", resolved.label)
     }
+
+    @Test
+    fun `label reads the name without loading the icon`() {
+        val context = mockk<Context>()
+        val packageManager = mockk<PackageManager>()
+        val appInfo = ApplicationInfo()
+        every { context.packageManager } returns packageManager
+        every { packageManager.getApplicationInfo("com.example.tracker", 0) } returns appInfo
+        every { packageManager.getApplicationLabel(appInfo) } returns "Example Tracker"
+
+        // A strict mock: asking for the icon would throw.
+        assertEquals("Example Tracker", HealthConnectSourceResolver(context).label("com.example.tracker"))
+    }
+
+    @Test
+    fun `label falls back to the heuristic name when the package is missing`() {
+        val context = mockk<Context>()
+        val packageManager = mockk<PackageManager>()
+        every { context.packageManager } returns packageManager
+        every { packageManager.getApplicationInfo("com.garmin.connect", 0) } throws PackageManager.NameNotFoundException()
+
+        assertEquals("Garmin", HealthConnectSourceResolver(context).label("com.garmin.connect"))
+    }
 }

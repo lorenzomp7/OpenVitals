@@ -26,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.domain.insights.BaselineValue
+import tech.mmarca.openvitals.domain.model.ActivitySourceBreakdown
 import tech.mmarca.openvitals.domain.insights.DataValueKind
 import tech.mmarca.openvitals.domain.insights.DailyGoalProgress
 import tech.mmarca.openvitals.domain.insights.DailyGoalValue
@@ -45,6 +48,7 @@ import tech.mmarca.openvitals.core.period.DatePeriod
 import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.core.presentation.DateTimeFormatterProvider
 import tech.mmarca.openvitals.core.presentation.DisplayValue
+import tech.mmarca.openvitals.core.presentation.HealthConnectSourceResolver
 import tech.mmarca.openvitals.core.presentation.UnitFormatter
 import tech.mmarca.openvitals.ui.components.ChartDaySelection
 import tech.mmarca.openvitals.ui.components.ChartSkeleton
@@ -99,16 +103,53 @@ internal fun ActivityDataConfidenceCard(
     sampleCount: Int,
     accentColor: Color,
     modifier: Modifier = Modifier,
+    /** What each app wrote of the shown total; its apps become the card's sources. */
+    sourceBreakdown: ActivitySourceBreakdown? = null,
+    breakdownValueFormatter: @Composable (Double) -> DisplayValue = { DisplayValue(it.toString(), "") },
+    /** True where the screen's total is not Health Connect's own, so the line names Health Connect's. */
+    breakdownTotalIsHealthConnect: Boolean = false,
 ) {
+    val context = LocalContext.current.applicationContext
+    val labels = remember(sourceBreakdown) {
+        val resolver = HealthConnectSourceResolver(context)
+        sourceBreakdown?.perSource?.map { resolver.label(it.packageName) }.orEmpty()
+    }
+    val itemFormat = stringResource(R.string.data_confidence_source_breakdown_item)
+    val joinFormat = stringResource(R.string.data_confidence_source_breakdown_join)
+    val totalFormat = stringResource(
+        if (breakdownTotalIsHealthConnect) {
+            R.string.data_confidence_source_breakdown_total_hc
+        } else {
+            R.string.data_confidence_source_breakdown_total
+        },
+    )
+    val duplicatesFormat = stringResource(R.string.data_confidence_source_breakdown_duplicates)
+    val sourceLines = if (sourceBreakdown == null) {
+        emptyList()
+    } else {
+        val texts = (sourceBreakdown.perSource.map { it.value } + sourceBreakdown.dedupedTotal + sourceBreakdown.duplicateExcess)
+            .associateWith { breakdownValueFormatter(it).text }
+        sourceBreakdownLines(
+            breakdown = sourceBreakdown,
+            labels = labels,
+            valueText = { texts.getValue(it) },
+            itemFormat = itemFormat,
+            joinFormat = joinFormat,
+            totalFormat = totalFormat,
+            duplicatesFormat = duplicatesFormat,
+        )
+    }
     DataConfidenceCard(
         confidence = dataConfidence(
             period = period,
             trackedDates = trackedDates,
             sampleCount = sampleCount,
+            sources = sourceBreakdown?.perSource?.map { it.packageName }.orEmpty(),
             valueKind = DataValueKind.AGGREGATED,
         ),
         accentColor = accentColor,
         modifier = modifier.then(activityMetricModifier()),
+        sourceLines = sourceLines,
     )
 }
 

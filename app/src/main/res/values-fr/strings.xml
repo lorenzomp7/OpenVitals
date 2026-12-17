@@ -1882,7 +1882,8 @@
     <string name="settings_activity_recording_auto">Auto</string>
     <string name="settings_activity_recording_off">Désactivé</string>
     <string name="settings_step_distance_title">Distance à partir des pas</string>
-    <string name="settings_step_distance_body">Pour les apps qui enregistrent les pas mais pas la distance : estimer la distance en multipliant les pas par la longueur de votre pas et l\'enregistrer dans Santé Connect. Seuls les jours avec des pas et sans distance d\'aucune autre source sont complétés.</string>
+    <string name="settings_step_distance_body">Pour les apps qui enregistrent les pas mais pas la distance : estimer la distance en multipliant les pas par la longueur de votre pas et l\'enregistrer dans Santé Connect. Seules les heures avec des pas et sans distance d\'aucune autre source sont complétées.</string>
+    <string name="settings_step_distance_shared_note">La distance estimée est enregistrée dans Santé Connect et visible aussi par les autres apps.</string>
     <string name="settings_route_distance_title">Distance à partir des itinéraires GPS</string>
     <string name="settings_route_distance_body">Pour les apps qui enregistrent un itinéraire GPS mais estiment la distance à partir des pas : un entraînement avec itinéraire prend sa distance, son allure et sa vitesse de l\'itinéraire. Les entraînements sans itinéraire gardent leur distance enregistrée. Les itinéraires d\'autres apps nécessitent l\'autorisation Itinéraires d\'exercice dans Santé Connect.</string>
     <string name="settings_step_distance_stride_label">Longueur du pas</string>
@@ -2624,6 +2625,11 @@
     <string name="data_confidence_source_unavailable">Détails de la source indisponibles pour cet agrégat</string>
     <string name="data_confidence_source_single">Source : %1$s</string>
     <string name="data_confidence_source_mixed">Sources mixtes : %1$s</string>
+    <string name="data_confidence_source_breakdown_item">%1$s %2$s</string>
+    <string name="data_confidence_source_breakdown_join">%1$s · %2$s</string>
+    <string name="data_confidence_source_breakdown_total">total sans doublons %1$s</string>
+    <string name="data_confidence_source_breakdown_total_hc">total Santé Connect sans doublons %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Écarté comme doublons : %1$s</string>
     <string name="data_confidence_kind_measured">Enregistrements Santé Connect mesurés</string>
     <string name="data_confidence_kind_aggregated">Agrégé à partir des enregistrements Santé Connect</string>
     <string name="data_confidence_kind_calculated">Calculé par OpenVitals</string>

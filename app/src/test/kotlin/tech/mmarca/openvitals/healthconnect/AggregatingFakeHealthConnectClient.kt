@@ -34,6 +34,9 @@ import androidx.health.connect.client.units.Power
 import androidx.health.connect.client.units.Volume
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDateTime
+import java.time.Period
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlin.reflect.KClass
 
@@ -42,6 +45,10 @@ import kotlin.reflect.KClass
  *
  * Series records aggregate over the samples inside the window. Interval records are
  * pro-rated by how much of the record overlaps the window.
+ *
+ * `aggregateGroupByPeriod` cuts the range at local midnight in the system zone and omits an
+ * empty group, as Health Connect does. The real service resolves a bucket edge against each
+ * record's own zone offset, which is unmeasured, so the fake uses one zone for all of them.
  *
  * The pro-rating rule is uncalibrated: real Health Connect behaviour at a window edge is
  * unmeasured. An aggregate assertion here proves our arithmetic has not changed, not what
@@ -56,6 +63,12 @@ class AggregatingFakeHealthConnectClient(
      * Opt in where a test depends on which records a range read returns.
      */
     private val platformTimeRange: Boolean = false,
+    /**
+     * Package names, most trusted first. An aggregate with no origin filter drops a record of
+     * a less trusted origin that overlaps a record of a more trusted one, as Health Connect's
+     * priority list does. Empty keeps every record. The result still names every origin.
+     */
+    private val originPriority: List<String> = emptyList(),
 ) : HealthConnectClient by inner {
 
     /** With [platformTimeRange]: one page, start time in range. */
@@ -105,6 +118,11 @@ class AggregatingFakeHealthConnectClient(
     private fun Record.startInstant(): Instant =
         runCatching { javaClass.getMethod("getStartTime").invoke(this) as Instant }
             .getOrElse { javaClass.getMethod("getTime").invoke(this) as Instant }
+
+    /** An interval record's end; an instantaneous one ends where it starts. */
+    private fun Record.endInstant(): Instant =
+        runCatching { javaClass.getMethod("getEndTime").invoke(this) as Instant }
+            .getOrElse { startInstant() }
 
     override suspend fun aggregate(request: AggregateRequest): AggregationResult {
         val (start, end) = bounds(request.internalTimeRange())
@@ -170,15 +188,47 @@ class AggregatingFakeHealthConnectClient(
         return ReadRecordResponse(record)
     }
 
+    /** Bounds of every aggregateGroupByPeriod request, in call order. */
+    val groupByPeriodRequestRanges = mutableListOf<Pair<LocalDateTime, LocalDateTime>>()
+
     override suspend fun aggregateGroupByPeriod(
         request: AggregateGroupByPeriodRequest,
-    ): List<AggregationResultGroupedByPeriod> =
-        // Not emulated: period bucketing uses each record's zone offset, which we have not measured.
-        // A loud failure beats a wrong number.
-        throw NotImplementedError(
-            "aggregateGroupByPeriod is not emulated: its bucket edges resolve against each " +
-                "record's own zone offset, which is unmeasured. See the class doc.",
-        )
+    ): List<AggregationResultGroupedByPeriod> {
+        val metrics = request.internalMetrics()
+        val filter = request.internalTimeRange()
+        val localStart = filter.localStartTime ?: LocalDateTime.of(1970, 1, 1, 0, 0)
+        val localEnd = filter.localEndTime ?: LocalDateTime.now()
+        val slice = request.internalPeriodSlicer()
+        @Suppress("UNCHECKED_CAST")
+        val origins = request.internal("getDataOriginFilter\$connect_client") as Set<DataOrigin>
+        groupByPeriodRequestRanges += localStart to localEnd
+        val zone = ZoneId.systemDefault()
+
+        val recordsByType = mutableMapOf<KClass<out Record>, List<Record>>()
+        val recordsOf: suspend (KClass<out Record>) -> List<Record> = { type ->
+            recordsByType.getOrPut(type) {
+                readAll(type).filter { origins.isEmpty() || it.metadata.dataOrigin in origins }
+            }
+        }
+
+        val out = mutableListOf<AggregationResultGroupedByPeriod>()
+        var bucketStart = localStart
+        while (bucketStart.isBefore(localEnd)) {
+            val bucketEnd = minOf(bucketStart.plus(slice), localEnd)
+            val result = compute(
+                metrics,
+                bucketStart.atZone(zone).toInstant(),
+                bucketEnd.atZone(zone).toInstant(),
+                recordsOf,
+            )
+            // An empty group is omitted, as with duration buckets.
+            if (metrics.any { result.contains(it.erased()) }) {
+                out.add(AggregationResultGroupedByPeriod(result, bucketStart, bucketEnd))
+            }
+            bucketStart = bucketEnd
+        }
+        return out
+    }
 
     // The arithmetic.
 
@@ -199,11 +249,26 @@ class AggregatingFakeHealthConnectClient(
             val records = recordsOf(spec.recordType)
             if (records.isEmpty()) continue
 
-            val value = spec.compute(records, start, end) ?: continue
+            val value = spec.compute(withoutOutranked(records), start, end) ?: continue
             values[metric.erased()] = value
             records.forEach { origins.add(it.metadata.dataOrigin) }
         }
         return AggregationResult(dataOrigins = origins, metrics = values)
+    }
+
+    /** Drops a record that overlaps one from a more trusted origin, per [originPriority]. */
+    private fun withoutOutranked(records: List<Record>): List<Record> {
+        if (originPriority.isEmpty()) return records
+        fun rank(record: Record): Int =
+            originPriority.indexOf(record.metadata.dataOrigin.packageName)
+                .let { if (it < 0) originPriority.size else it }
+        return records.filter { record ->
+            records.none { other ->
+                rank(other) < rank(record) &&
+                    other.startInstant().isBefore(record.endInstant()) &&
+                    record.startInstant().isBefore(other.endInstant())
+            }
+        }
     }
 
     /** Every record of a type, unbounded on purpose. Overlap is decided on sample and interval times. */
@@ -231,6 +296,9 @@ class AggregatingFakeHealthConnectClient(
 
     private fun Any.internalSlicer(): Duration =
         internal("getTimeRangeSlicer\$connect_client") as Duration
+
+    private fun Any.internalPeriodSlicer(): Period =
+        internal("getTimeRangeSlicer\$connect_client") as Period
 
     private fun Any.internal(getter: String): Any =
         runCatching { javaClass.getMethod(getter).invoke(this)!! }.getOrElse {
