@@ -76,7 +76,11 @@ class StepDistanceHealthReaderTest {
         reader().reconcileStepDerivedDistance(DAY..DAY, strideMeters = 0.7)
 
         val run = allDistances().single { it.metadata.dataOrigin.packageName == ZEPP }
+        // A record can be deleted only by the app that wrote it, in the fake as in Health Connect.
+        fake.setPackageName(ZEPP)
         fake.deleteRecords(DistanceRecord::class, listOf(run.metadata.id), emptyList())
+        fake.setPackageName(APP_PACKAGE)
+        assertThat(allDistances().filter { it.metadata.dataOrigin.packageName == ZEPP }).isEmpty()
         insertAs(ZEPP, distance(5_000.0, at(8), at(9)))
         reader().reconcileStepDerivedDistance(DAY..DAY, strideMeters = 0.7)
 
