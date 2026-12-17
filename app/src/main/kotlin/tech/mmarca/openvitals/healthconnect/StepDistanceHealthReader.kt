@@ -5,9 +5,11 @@ import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.meters
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -22,37 +24,31 @@ internal class StepDistanceHealthReader(
 ) {
     suspend fun reconcileStepDerivedDistance(
         window: ClosedRange<LocalDate>,
-        stepsByDay: Map<LocalDate, Long>,
         strideMeters: Double,
     ) = withContext(Dispatchers.IO) {
         val zone = ZoneId.systemDefault()
-        val (own, foreignDistanceDays) = readWindow(window, zone)
+        // Milliseconds, as Health Connect stores them, so an unchanged block compares equal.
+        val now = Instant.now().truncatedTo(ChronoUnit.MILLIS)
+        // A failed read is null: stop, rather than reconcile against "no steps" and delete every record.
+        val stepsByHour = readStepsByHour(window, zone) ?: return@withContext
+        val (own, foreignHours) = readWindow(window, zone)
 
         val actions = stepDistanceReconcileActions(
-            days = daysIn(window),
-            stepsByDay = stepsByDay,
-            foreignDistanceDays = foreignDistanceDays,
-            ownByDay = own.filter { it.day != null }.associateBy { it.day!! }
-                .mapValues { (day, record) ->
-                    OwnStepDistanceRecord(uid = record.uid, day = day, meters = record.meters)
-                },
-            strideMeters = strideMeters,
+            desired = stepDistanceBlocks(stepsByHour, foreignHours, zone, strideMeters, now),
+            own = own,
         )
-        val malformedOwnUids = own.filter { it.day == null }.map { it.uid }
-        if (actions.isEmpty && malformedOwnUids.isEmpty()) return@withContext
+        if (actions.isEmpty) return@withContext
 
-        val deleteUids = actions.toDeleteUids + malformedOwnUids
-        if (deleteUids.isNotEmpty()) {
+        if (actions.toDeleteUids.isNotEmpty()) {
             support.client().deleteRecords(
                 recordType = DistanceRecord::class,
-                recordIdsList = deleteUids,
+                recordIdsList = actions.toDeleteUids,
                 clientRecordIdsList = emptyList(),
             )
         }
         if (actions.toUpsert.isNotEmpty()) {
-            val now = Instant.now()
             support.client().insertRecords(
-                actions.toUpsert.map { upsert -> upsert.toRecord(zone, now) },
+                actions.toUpsert.map { block -> block.toRecord(zone, now) },
             )
         }
     }
@@ -68,12 +64,26 @@ internal class StepDistanceHealthReader(
         )
     }
 
-    private data class OwnRecordInWindow(val uid: String, val day: LocalDate?, val meters: Double)
+    /** Steps of each local hour of the window, keyed by the hour's start; null when the read failed. */
+    private suspend fun readStepsByHour(window: ClosedRange<LocalDate>, zone: ZoneId): Map<Instant, Long>? {
+        val slices = support.readActiveEnergySlices(
+            start = window.start.atStartOfDay(zone).toInstant(),
+            end = window.endInclusive.plusDays(1).atStartOfDay(zone).toInstant(),
+            bucket = Duration.ofHours(1),
+            includeSteps = true,
+            includeActive = false,
+        ) ?: return null
+        val byHour = mutableMapOf<Instant, Long>()
+        for ((sliceStart, energy) in slices) {
+            if (energy.steps > 0L) byHour.merge(sliceStart.localHour(zone), energy.steps, Long::plus)
+        }
+        return byHour
+    }
 
     private suspend fun readWindow(
         window: ClosedRange<LocalDate>,
         zone: ZoneId,
-    ): Pair<List<OwnRecordInWindow>, Set<LocalDate>> {
+    ): Pair<List<OwnStepDistanceRecord>, Set<Instant>> {
         val startInstant = window.start.atStartOfDay(zone).toInstant()
         val endInstant = window.endInclusive.plusDays(1).atStartOfDay(zone).toInstant()
         val records = support.client().readRecordsPaged(
@@ -83,51 +93,48 @@ internal class StepDistanceHealthReader(
             pageSize = 500,
         )
 
-        val own = mutableListOf<OwnRecordInWindow>()
-        val foreignDistanceDays = mutableSetOf<LocalDate>()
+        val own = mutableListOf<OwnStepDistanceRecord>()
+        val foreignHours = mutableSetOf<Instant>()
         for (record in records) {
             val clientRecordId = record.metadata.clientRecordId
             val isOwn = clientRecordId?.startsWith(StepDistanceClientRecordIdPrefix) == true &&
                 isOpenVitalsRecord(record.metadata.dataOrigin.packageName, appPackageName)
             if (isOwn) {
-                val day = runCatching {
-                    LocalDate.parse(clientRecordId!!.removePrefix(StepDistanceClientRecordIdPrefix))
-                }.getOrNull()
-                own.add(OwnRecordInWindow(record.metadata.id, day, record.distance.inMeters))
+                own.add(
+                    OwnStepDistanceRecord(
+                        uid = record.metadata.id,
+                        clientRecordId = clientRecordId!!,
+                        meters = record.distance.inMeters,
+                        end = record.endTime,
+                    ),
+                )
             } else if (record.distance.inMeters > 0.0) {
-                var day = record.startTime.atZone(zone).toLocalDate()
-                val last = record.endTime.minusMillis(1).atZone(zone).toLocalDate()
-                while (!day.isAfter(last)) {
-                    foreignDistanceDays.add(day)
-                    day = day.plusDays(1)
+                var hour = record.startTime.localHour(zone)
+                val last = maxOf(record.endTime.minusMillis(1), record.startTime).localHour(zone)
+                while (!hour.isAfter(last)) {
+                    foreignHours.add(hour)
+                    hour = hour.plus(Duration.ofHours(1))
                 }
             }
         }
-        return own to foreignDistanceDays
+        return own to foreignHours
     }
 
-    private fun StepDistanceUpsert.toRecord(zone: ZoneId, now: Instant): DistanceRecord {
-        val startInstant = day.atStartOfDay(zone).toInstant()
-        val nextMidnight = day.plusDays(1).atStartOfDay(zone).toInstant()
-        // Today's record must not end in the future.
-        val endInstant = minOf(nextMidnight, now).coerceAtLeast(startInstant.plusSeconds(1))
-        return DistanceRecord(
-            startTime = startInstant,
-            startZoneOffset = zone.rules.getOffset(startInstant),
-            endTime = endInstant,
-            endZoneOffset = zone.rules.getOffset(endInstant),
+    private fun Instant.localHour(zone: ZoneId): Instant =
+        atZone(zone).truncatedTo(ChronoUnit.HOURS).toInstant()
+
+    private fun StepDistanceBlock.toRecord(zone: ZoneId, now: Instant): DistanceRecord =
+        DistanceRecord(
+            startTime = start,
+            startZoneOffset = zone.rules.getOffset(start),
+            endTime = end,
+            endZoneOffset = zone.rules.getOffset(end),
             distance = meters.meters,
             // clientRecordVersion must strictly increase: equal-version behaviour is unspecified.
             metadata = Metadata.manualEntry(
                 device = Device(type = Device.TYPE_PHONE),
-                clientRecordId = "$StepDistanceClientRecordIdPrefix$day",
+                clientRecordId = clientRecordId,
                 clientRecordVersion = now.toEpochMilli(),
             ),
         )
-    }
-
-    private fun daysIn(window: ClosedRange<LocalDate>): List<LocalDate> =
-        generateSequence(window.start) { day ->
-            day.plusDays(1).takeIf { !it.isAfter(window.endInclusive) }
-        }.toList()
 }

@@ -609,10 +609,9 @@ class HealthConnectManager @Inject constructor(
 
     suspend fun reconcileStepDerivedDistance(
         window: ClosedRange<LocalDate>,
-        stepsByDay: Map<LocalDate, Long>,
         strideMeters: Double,
     ) = withSyncEnabled {
-        stepDistanceReader.reconcileStepDerivedDistance(window, stepsByDay, strideMeters)
+        stepDistanceReader.reconcileStepDerivedDistance(window, strideMeters)
     }
 
     suspend fun purgeStepDerivedDistance(window: ClosedRange<LocalDate>) =

@@ -2247,7 +2247,8 @@
     <string name="settings_activity_recording_auto">Auto</string>
     <string name="settings_activity_recording_off">Off</string>
     <string name="settings_step_distance_title">Distance from steps</string>
-    <string name="settings_step_distance_body">For apps that record steps but no distance: estimate distance as steps times your step length and save it to Health Connect. Only days with steps and no distance from any other source are filled.</string>
+    <string name="settings_step_distance_body">For apps that record steps but no distance: estimate distance as steps times your step length and save it to Health Connect. Only hours with steps and no distance from any other source are filled.</string>
+    <string name="settings_step_distance_shared_note">The estimated distance is saved in Health Connect and is visible to other apps too.</string>
     <string name="settings_route_distance_title">Distance from GPS routes</string>
     <string name="settings_route_distance_body">For apps that save a GPS route but estimate distance from steps: a workout with a route takes its distance, pace and speed from the route. Workouts without a route keep their recorded distance. Routes from other apps need the Exercise routes permission in Health Connect.</string>
     <string name="settings_step_distance_stride_label">Step length</string>

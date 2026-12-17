@@ -88,19 +88,11 @@ class StepDistanceBackfillService @Inject constructor(
 
             val today = LocalDate.now()
             val start = hc.historyReadStart(today.minusDays(BackfillWindowDays - 1), today, granted)
-            // Strict: an empty step map reads as "0 steps every day", and the reconcile then
-            // deletes every derived distance record. A failed read must abort the pass.
+            // Strict: a failed read must abort the pass, or the reconcile would read "no steps"
+            // and delete every derived distance record.
             withStrictHealthConnectReads {
-                val stepsByDay = hc.readDailySteps(
-                    startDate = start,
-                    endDate = today,
-                    includeSteps = true,
-                    includeDistance = false,
-                ).associate { it.date to it.steps }
-
                 hc.reconcileStepDerivedDistance(
                     window = start..today,
-                    stepsByDay = stepsByDay,
                     strideMeters = StrideLength.normalize(preferences.strideLengthMeters),
                 )
             }
