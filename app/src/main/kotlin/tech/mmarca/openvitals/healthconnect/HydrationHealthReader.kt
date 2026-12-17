@@ -4,14 +4,12 @@ import android.util.Log
 import androidx.health.connect.client.records.HydrationRecord
 import androidx.health.connect.client.records.metadata.Device
 import androidx.health.connect.client.records.metadata.Metadata
-import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import androidx.health.connect.client.units.Volume
 import tech.mmarca.openvitals.domain.model.DailyHydration
 import tech.mmarca.openvitals.domain.model.HydrationEntry
 import tech.mmarca.openvitals.domain.model.HydrationEntryChange
 import tech.mmarca.openvitals.domain.model.HydrationWriteRequest
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -29,22 +27,13 @@ internal class HydrationHealthReader(
      */
     suspend fun readDailyHydration(startDate: LocalDate, endDate: LocalDate): List<DailyHydration> {
         if (endDate.isBefore(startDate)) return emptyList()
-        val zone = ZoneId.systemDefault()
         return support.withLogging("readDailyHydration[$startDate..$endDate]", emptyList()) {
-            val hydrationByDate = dailyAggregateDateChunks(startDate, endDate)
-                .flatMap { (chunkStart, chunkEnd) ->
-                    support.client().aggregateGroupByDuration(
-                        AggregateGroupByDurationRequest(
-                            metrics = setOf(HydrationRecord.VOLUME_TOTAL),
-                            timeRangeFilter = TimeRangeFilter.between(
-                                chunkStart.atStartOfDay(zone).toInstant(),
-                                chunkEnd.plusDays(1).atStartOfDay(zone).toInstant(),
-                            ),
-                            timeRangeSlicer = Duration.ofDays(1),
-                        )
-                    ).byLocalDate(zone)
+            val hydrationByDate = support.client()
+                .aggregateByLocalDay(setOf(HydrationRecord.VOLUME_TOTAL), startDate, endDate)
+                .groupBy { it.date }
+                .mapValues { (_, days) ->
+                    days.sumOf { it.result[HydrationRecord.VOLUME_TOTAL]?.inLiters ?: 0.0 }
                 }
-                .associate { day -> day.date to day.total { it[HydrationRecord.VOLUME_TOTAL]?.inLiters } }
             dailyHydrationSeries(startDate, endDate, hydrationByDate)
         }
     }

@@ -291,15 +291,12 @@ internal class HeartHealthReader(
             val start = chunkStart.atStartOfDay(zone).toInstant()
             val end = chunkEnd.plusDays(1).atStartOfDay(zone).toInstant()
             support.withLogging("readDailyRestingHR[$start..$end]", emptyList()) {
-                support.client().aggregateGroupByDuration(
-                    AggregateGroupByDurationRequest(
-                        metrics = setOf(RestingHeartRateRecord.BPM_AVG),
-                        timeRangeFilter = TimeRangeFilter.between(start, end),
-                        timeRangeSlicer = Duration.ofDays(1),
-                    )
-                ).byLocalDate(zone).mapNotNull { day ->
-                    val bpm = day.weightedAverage { it[RestingHeartRateRecord.BPM_AVG] }
-                        ?: return@mapNotNull null
+                support.client().aggregateByLocalDay(
+                    setOf(RestingHeartRateRecord.BPM_AVG),
+                    chunkStart,
+                    chunkEnd,
+                ).mapNotNull { day ->
+                    val bpm = day.result[RestingHeartRateRecord.BPM_AVG] ?: return@mapNotNull null
                     DailyRestingHR(
                         date = day.date,
                         bpm = bpm,

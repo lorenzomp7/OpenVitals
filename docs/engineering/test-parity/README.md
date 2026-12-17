@@ -119,11 +119,12 @@ itself differs from Flutter — they need a product decision, not a test:
 
 Fixed during the parity work rather than deferred:
 
-- All six daily aggregate reads now fold same-date buckets through
-  `byLocalDate`. Health Connect clips a range's final bucket, and a 24h slicer
-  is instant-aligned, so a range containing a 25-hour local day returned the
-  leftover hour as a second bucket on the final date — which the readers either
-  emitted twice or let overwrite the whole day.
+- The daily aggregate reads (steps, hydration, nutrition, macros, resting
+  heart rate) go through `aggregateByLocalDay`, which asks Health Connect for
+  period slices cut at local midnight. A 24h duration slicer is instant-aligned,
+  so around a clock change it filed the last or first hour of a day under the
+  neighbouring date, or returned the leftover hour as a second bucket on the
+  final date. `byLocalDate` remains for the hourly heart-rate read.
 - `HistorySyncScheduler` guards each drain individually. Its once-per-open latch
   is claimed before the first drain runs, so an escaping throw starved the other
   two for the life of the process.

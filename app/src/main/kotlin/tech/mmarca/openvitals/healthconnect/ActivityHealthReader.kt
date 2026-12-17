@@ -138,42 +138,37 @@ internal class ActivityHealthReader(
                 if (includeActiveCalories) add(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL)
                 if (includeElevation) add(ElevationGainedRecord.ELEVATION_GAINED_TOTAL)
             }
-            support.client().aggregateGroupByDuration(
-                AggregateGroupByDurationRequest(
-                    metrics = metrics,
-                    timeRangeFilter = TimeRangeFilter.between(start, end),
-                    timeRangeSlicer = Duration.ofDays(1),
-                )
-            ).byLocalDate(zone).map { day ->
+            support.client().aggregateByLocalDay(metrics, startDate, endDate).map { day ->
+                val result = day.result
                 DailySteps(
                     date = day.date,
                     steps = if (includeSteps) {
-                        day.totalLong { it[StepsRecord.COUNT_TOTAL] }
+                        result[StepsRecord.COUNT_TOTAL] ?: 0L
                     } else {
                         0L
                     },
                     distanceMeters = if (includeDistance) {
-                        day.total { it[DistanceRecord.DISTANCE_TOTAL]?.inMeters }
+                        result[DistanceRecord.DISTANCE_TOTAL]?.inMeters ?: 0.0
                     } else {
                         0.0
                     },
                     wheelchairPushes = if (includeWheelchairPushes) {
-                        day.totalLong { it[WheelchairPushesRecord.COUNT_TOTAL] }
+                        result[WheelchairPushesRecord.COUNT_TOTAL] ?: 0L
                     } else {
                         null
                     },
                     floorsClimbed = if (includeFloors) {
-                        day.total { it[FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL] }.toInt()
+                        (result[FloorsClimbedRecord.FLOORS_CLIMBED_TOTAL] ?: 0.0).toInt()
                     } else {
                         null
                     },
                     activeCaloriesKcal = if (includeActiveCalories) {
-                        day.total { it[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories }
+                        result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories ?: 0.0
                     } else {
                         null
                     },
                     elevationGainedMeters = if (includeElevation) {
-                        day.total { it[ElevationGainedRecord.ELEVATION_GAINED_TOTAL]?.inMeters }
+                        result[ElevationGainedRecord.ELEVATION_GAINED_TOTAL]?.inMeters ?: 0.0
                     } else {
                         null
                     },

@@ -4,10 +4,14 @@ import android.os.Build
 import android.util.Log
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregationResult
+import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByDuration
+import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
+import androidx.health.connect.client.time.TimeRangeFilter
 import java.time.Instant
 import java.time.Duration
 import java.time.LocalDate
+import java.time.Period
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.AbstractCoroutineContextElement
@@ -332,6 +336,33 @@ internal fun List<AggregationResultGroupedByDuration>.byLocalDate(
     groupBy { dayBucketDate(it.startTime, it.endTime, zone) }
         .toSortedMap()
         .map { (date, buckets) -> DayBuckets(date, buckets) }
+
+/** One local calendar day of a period-sliced aggregate, with its own total. */
+internal class LocalDayAggregate(val date: LocalDate, val result: AggregationResult)
+
+/**
+ * Daily totals for `[startDate, endDate]`, one per local calendar day that has data.
+ * Health Connect cuts a period slice at local midnight, so a day is 23, 24 or 25
+ * hours long across a DST change and never leaks into the next date, which a
+ * fixed 24h slice does. A day without data is omitted.
+ */
+internal suspend fun HealthConnectClient.aggregateByLocalDay(
+    metrics: Set<AggregateMetric<*>>,
+    startDate: LocalDate,
+    endDate: LocalDate,
+): List<LocalDayAggregate> =
+    dailyAggregateDateChunks(startDate, endDate).flatMap { (chunkStart, chunkEnd) ->
+        aggregateGroupByPeriod(
+            AggregateGroupByPeriodRequest(
+                metrics = metrics,
+                timeRangeFilter = TimeRangeFilter.between(
+                    chunkStart.atStartOfDay(),
+                    chunkEnd.plusDays(1).atStartOfDay(),
+                ),
+                timeRangeSlicer = Period.ofDays(1),
+            ),
+        ).map { group -> LocalDayAggregate(group.startTime.toLocalDate(), group.result) }
+    }
 
 /**
  * The widest range one day-bucketed aggregate request may cover. The
