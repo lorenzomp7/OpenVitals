@@ -2957,6 +2957,8 @@
     <string name="data_confidence_source_unavailable">この集計ではソースの詳細を利用できません</string>
     <string name="data_confidence_source_single">ソース: %1$s</string>
     <string name="data_confidence_source_mixed">複数のソース: %1$s</string>
+    <string name="data_confidence_source_breakdown_total">重複を除いた合計 %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">重複として除外: %1$s</string>
     <string name="data_confidence_kind_measured">Health Connect の測定記録</string>
     <string name="data_confidence_kind_aggregated">Health Connect の記録から集計</string>
     <string name="data_confidence_kind_calculated">OpenVitals が計算</string>

@@ -31,6 +31,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
+import io.mockk.verify
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -204,6 +205,19 @@ class DashboardDataLoaderTest {
 
         assertEquals(8_765L, data.steps)
         coVerify(exactly = 1) { hc.grantedPermissions() }
+    }
+
+    @Test fun `loadDashboard never reads the per-source breakdown`() = runTest {
+        val date = LocalDate.of(2026, 6, 28)
+        val hc = grantingHc(granted = setOf(stepsPermission))
+        coEvery { hc.readSteps(date) } returns 4_000L
+
+        dashboardDataLoader(hc).loadDashboard(
+            DashboardQuery(date = date, visibleMetrics = setOf(DashboardMetric.STEPS)),
+        )
+
+        // One aggregate per app: a detail-screen read, never a tile's.
+        verify(exactly = 0) { hc.activitySourceReader }
     }
 
     @Test fun `loadDashboard reads Health Connect on repeat loads`() = runTest {

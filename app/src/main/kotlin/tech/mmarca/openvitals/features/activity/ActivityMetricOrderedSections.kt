@@ -118,12 +118,17 @@ internal fun LazyListScope.renderActivityMetricOrderedContent(
                 )
             }
         }
-        section(MetricDetailSectionId.DATA_CONFIDENCE, spec.period.start != spec.period.end) {
+        section(
+            MetricDetailSectionId.DATA_CONFIDENCE,
+            spec.period.start != spec.period.end || spec.state.sourceBreakdown != null,
+        ) {
             ActivityDataConfidenceCard(
                 period = spec.period,
                 trackedDates = display.trackedDates,
                 sampleCount = display.sampleCount,
                 accentColor = spec.accentColor,
+                sourceBreakdown = spec.state.sourceBreakdown,
+                breakdownValueFormatter = spec.comparisonValueFormatter,
             )
         }
         section(MetricDetailSectionId.ENTRIES) {

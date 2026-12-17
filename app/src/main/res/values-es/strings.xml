@@ -2033,6 +2033,8 @@
     <string name="data_confidence_source_unavailable">Detalles de origen no disponibles para este agregado</string>
     <string name="data_confidence_source_single">Origen: %1$s</string>
     <string name="data_confidence_source_mixed">Orígenes mixtos: %1$s</string>
+    <string name="data_confidence_source_breakdown_total">Total sin duplicados %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Descartado como duplicados: %1$s</string>
     <string name="data_confidence_kind_measured">Registros medidos de Health Connect</string>
     <string name="data_confidence_kind_aggregated">Agregado desde registros de Health Connect</string>
     <string name="data_confidence_kind_calculated">Calculado por OpenVitals</string>

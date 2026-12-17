@@ -7,6 +7,8 @@ import tech.mmarca.openvitals.domain.query.ActivitiesPeriodData
 import tech.mmarca.openvitals.domain.query.ActivityPeriodData
 import tech.mmarca.openvitals.domain.model.ActivityCadenceSample
 import tech.mmarca.openvitals.domain.model.ActivityProgressPoint
+import tech.mmarca.openvitals.domain.model.ActivitySourceBreakdown
+import tech.mmarca.openvitals.domain.model.ActivitySourceMetric
 import tech.mmarca.openvitals.domain.model.ActivityWriteRequest
 import tech.mmarca.openvitals.domain.model.DailyNutrition
 import tech.mmarca.openvitals.domain.model.DailySteps
@@ -41,6 +43,15 @@ interface ActivityRepository {
     ): List<DailySteps>
 
     suspend fun loadActivityProgress(date: LocalDate = LocalDate.now()): List<ActivityProgressPoint>
+
+    /**
+     * What each app wrote of [metric] in the period, for the detail screen only: 1 plus one
+     * Health Connect call per app. Null when unavailable.
+     */
+    suspend fun loadActivitySourceBreakdown(
+        query: PeriodLoadQuery,
+        metric: ActivitySourceMetric,
+    ): ActivitySourceBreakdown? = null
 
     suspend fun loadWorkouts(start: LocalDate, end: LocalDate): List<ExerciseData>
 

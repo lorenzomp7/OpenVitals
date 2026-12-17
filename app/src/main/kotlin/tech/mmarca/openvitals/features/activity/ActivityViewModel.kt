@@ -19,6 +19,8 @@ import tech.mmarca.openvitals.core.period.PeriodSelectionDriver
 import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.core.period.WeekPeriodMode
 import tech.mmarca.openvitals.domain.model.ActivityProgressPoint
+import tech.mmarca.openvitals.domain.model.ActivitySourceBreakdown
+import tech.mmarca.openvitals.domain.model.ActivitySourceMetric
 import tech.mmarca.openvitals.domain.model.DailyNutrition
 import tech.mmarca.openvitals.domain.model.DailySteps
 import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
@@ -49,6 +51,8 @@ data class ActivityUiState(
     val previousNutrition: List<DailyNutrition> = emptyList(),
     val baselineNutrition: List<DailyNutrition> = emptyList(),
     val activityProgress: List<ActivityProgressPoint> = emptyList(),
+    /** What each app wrote of the shown total; read for steps, distance and active calories only. */
+    val sourceBreakdown: ActivitySourceBreakdown? = null,
     val display: ActivityDisplayState = ActivityDisplayState(),
     val error: ScreenError? = null,
 )
@@ -190,6 +194,8 @@ class ActivityViewModel @Inject constructor(
                 )
             }.onSuccess { result ->
                 if (!isCurrent) return@load
+                val sourceBreakdown = loadSourceBreakdown(query)
+                if (!isCurrent) return@load
                 val display = withContext(dispatchers.default) {
                     ActivityPresentationMapper.build(
                         query = query,
@@ -215,6 +221,7 @@ class ActivityViewModel @Inject constructor(
                     previousNutrition = result.previousNutrition,
                     baselineNutrition = result.baselineNutrition,
                     activityProgress = result.activityProgress,
+                    sourceBreakdown = sourceBreakdown,
                     display = display,
                 )
             }.onFailure {
@@ -225,6 +232,23 @@ class ActivityViewModel @Inject constructor(
                     error = it.toScreenError(),
                 )
             }
+        }
+    }
+
+    /** Only the detail screen of a metric Health Connect can split by app; a failure leaves the card as it was. */
+    private suspend fun loadSourceBreakdown(query: PeriodLoadQuery): ActivitySourceBreakdown? {
+        val metric = when (selectedMetric) {
+            ActivityMetric.STEPS -> ActivitySourceMetric.STEPS
+            ActivityMetric.DISTANCE -> ActivitySourceMetric.DISTANCE
+            ActivityMetric.ACTIVE_CALORIES -> ActivitySourceMetric.ACTIVE_CALORIES
+            else -> return null
+        }
+        return try {
+            repository.loadActivitySourceBreakdown(query, metric)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
         }
     }
 

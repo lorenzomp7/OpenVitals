@@ -5,6 +5,9 @@ import tech.mmarca.openvitals.data.repository.contract.FakePreferences
 import androidx.lifecycle.SavedStateHandle
 import tech.mmarca.openvitals.core.presentation.ScreenError
 import tech.mmarca.openvitals.domain.model.ActivityProgressPoint
+import tech.mmarca.openvitals.domain.model.ActivitySourceBreakdown
+import tech.mmarca.openvitals.domain.model.ActivitySourceMetric
+import tech.mmarca.openvitals.domain.model.SourceTotal
 import tech.mmarca.openvitals.domain.model.DailyNutrition
 import tech.mmarca.openvitals.domain.model.DailySteps
 import tech.mmarca.openvitals.core.period.PeriodLoadQuery
@@ -117,6 +120,57 @@ class ActivityViewModelTest {
         assertEquals(0, vm.uiState.value.display.metric.goalProgress!!.goalMetDays)
         // A goal move is a derivation, not a load.
         coVerify(exactly = 1) { repo.loadActivityPeriod(any(), any(), any()) }
+    }
+
+    // The per-source breakdown: one extra read, in the detail of the metrics that have it.
+
+    @Test fun `the steps detail loads the per-source breakdown once`() = runTest {
+        val repo = emptyRepo()
+        val breakdown = ActivitySourceBreakdown(
+            dedupedTotal = 4_000.0,
+            perSource = listOf(SourceTotal("com.example.watch", 3_000.0), SourceTotal("com.example.phone", 3_000.0)),
+        )
+        coEvery { repo.loadActivitySourceBreakdown(any(), any()) } returns breakdown
+
+        val vm = viewModel(repo, ActivityMetric.STEPS)
+
+        coVerify(exactly = 1) { repo.loadActivitySourceBreakdown(any(), ActivitySourceMetric.STEPS) }
+        assertEquals(breakdown, vm.uiState.value.sourceBreakdown)
+        assertEquals(2_000.0, breakdown.duplicateExcess, 0.0)
+    }
+
+    @Test fun `distance and active calories load their own breakdown`() = runTest {
+        val distanceRepo = emptyRepo()
+        coEvery { distanceRepo.loadActivitySourceBreakdown(any(), any()) } returns null
+        val caloriesRepo = emptyRepo()
+        coEvery { caloriesRepo.loadActivitySourceBreakdown(any(), any()) } returns null
+
+        viewModel(distanceRepo, ActivityMetric.DISTANCE)
+        viewModel(caloriesRepo, ActivityMetric.ACTIVE_CALORIES)
+
+        coVerify(exactly = 1) { distanceRepo.loadActivitySourceBreakdown(any(), ActivitySourceMetric.DISTANCE) }
+        coVerify(exactly = 1) { caloriesRepo.loadActivitySourceBreakdown(any(), ActivitySourceMetric.ACTIVE_CALORIES) }
+    }
+
+    @Test fun `a metric without a breakdown never asks for one`() = runTest {
+        val repo = emptyRepo()
+        coEvery { repo.loadActivitySourceBreakdown(any(), any()) } returns null
+
+        val vm = viewModel(repo, ActivityMetric.FLOORS)
+
+        coVerify(exactly = 0) { repo.loadActivitySourceBreakdown(any(), any()) }
+        assertNull(vm.uiState.value.sourceBreakdown)
+    }
+
+    @Test fun `a breakdown that fails leaves the screen loaded without it`() = runTest {
+        val repo = emptyRepo()
+        coEvery { repo.loadActivitySourceBreakdown(any(), any()) } throws IllegalStateException("boom")
+
+        val vm = viewModel(repo, ActivityMetric.STEPS)
+
+        assertFalse(vm.uiState.value.isLoading)
+        assertNull(vm.uiState.value.error)
+        assertNull(vm.uiState.value.sourceBreakdown)
     }
 
     // Initial state.

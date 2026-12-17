@@ -2625,6 +2625,8 @@
     <string name="data_confidence_source_unavailable">Détails de la source indisponibles pour cet agrégat</string>
     <string name="data_confidence_source_single">Source : %1$s</string>
     <string name="data_confidence_source_mixed">Sources mixtes : %1$s</string>
+    <string name="data_confidence_source_breakdown_total">Total sans doublons %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Écarté comme doublons : %1$s</string>
     <string name="data_confidence_kind_measured">Enregistrements Santé Connect mesurés</string>
     <string name="data_confidence_kind_aggregated">Agrégé à partir des enregistrements Santé Connect</string>
     <string name="data_confidence_kind_calculated">Calculé par OpenVitals</string>

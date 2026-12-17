@@ -2967,6 +2967,8 @@
     <string name="data_confidence_source_unavailable">Lähdetiedot eivät ole saatavilla tälle koosteelle</string>
     <string name="data_confidence_source_single">Lähde: %1$s</string>
     <string name="data_confidence_source_mixed">Useita lähteitä: %1$s</string>
+    <string name="data_confidence_source_breakdown_total">Yhteensä ilman kaksoiskappaleita %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Hylätty kaksoiskappaleina: %1$s</string>
     <string name="data_confidence_kind_measured">Mitatut Health Connect -tietueet</string>
     <string name="data_confidence_kind_aggregated">Koostettu Health Connect -tietueista</string>
     <string name="data_confidence_kind_calculated">OpenVitalsin laskema</string>

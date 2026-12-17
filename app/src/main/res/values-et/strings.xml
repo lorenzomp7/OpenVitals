@@ -2041,6 +2041,8 @@
     <string name="data_confidence_source_unavailable">Selle koondandme jaoks allika üksikasjad ei ole saadaval</string>
     <string name="data_confidence_source_single">Allikas: %1$s</string>
     <string name="data_confidence_source_mixed">Segatud allikad: %1$s</string>
+    <string name="data_confidence_source_breakdown_total">Kokku ilma duplikaatideta %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">Duplikaatidena kõrvale jäetud: %1$s</string>
     <string name="data_confidence_kind_measured">Mõõdetud Health Connecti kirjed</string>
     <string name="data_confidence_kind_aggregated">Koondatud Health Connecti kirjetest</string>
     <string name="data_confidence_kind_calculated">OpenVitalsi arvutatud</string>

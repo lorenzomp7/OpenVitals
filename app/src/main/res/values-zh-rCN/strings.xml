@@ -2622,6 +2622,8 @@
     <string name="data_confidence_source_unavailable">此汇总项无来源详情</string>
     <string name="data_confidence_source_single">来源：%1$s</string>
     <string name="data_confidence_source_mixed">混合来源：%1$s</string>
+    <string name="data_confidence_source_breakdown_total">去重后合计 %1$s</string>
+    <string name="data_confidence_source_breakdown_duplicates">作为重复项排除：%1$s</string>
     <string name="data_confidence_kind_measured">Health Connect 实测记录</string>
     <string name="data_confidence_kind_aggregated">由 Health Connect 记录汇总</string>
     <string name="data_confidence_kind_calculated">由 OpenVitals 计算</string>
