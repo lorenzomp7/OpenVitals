@@ -129,4 +129,23 @@ class HrvTrendTest {
         assertTrue(series.all { it.normalLowMs == null && it.normalHighMs == null })
         assertEquals(50.0, checkNotNull(series.last().sevenDayMeanMs), 0.0001)
     }
+
+    @Test
+    fun fourteenNormalNightsAreEnoughAndTheWindowEdgesAreSixtySixAndSeven() {
+        val recent = (0L..6L).map { DailyHrv(ref.minusDays(it), 50.0) }
+        val fourteen = (0L..13L).map { DailyHrv(ref.minusDays(7 + it), if (it % 2 == 0L) 40.0 else 60.0) }
+
+        val enough = hrvTrend(fourteen + recent, ref)
+        assertEquals(14, enough.baselineNights)
+        assertNotNull(enough.normalLowMs)
+
+        // ref-67 is outside the normal, ref-66 is inside, ref-6 belongs to the recent week.
+        val edges = listOf(
+            DailyHrv(ref.minusDays(67), 90.0),
+            DailyHrv(ref.minusDays(66), 90.0),
+            DailyHrv(ref.minusDays(6), 90.0),
+        )
+        val trend = hrvTrend(fourteen + recent.filter { it.date != ref.minusDays(6) } + edges, ref)
+        assertEquals(15, trend.baselineNights)
+    }
 }
