@@ -124,4 +124,48 @@ class CardioLoadDisciplinesTest {
 
         assertEquals(35.0, day.total, tolerance)
     }
+
+    @Test
+    fun `overlapping sessions are scaled down so the parts equal the day's load`() {
+        val run = CardioLoadTimeWindow(start, start.plusSeconds(40 * 60L))
+        val ride = CardioLoadTimeWindow(start.plusSeconds(20 * 60L), start.plusSeconds(60 * 60L))
+        val samples = (0..60).map { HeartRateSample(start.plusSeconds(it * 60L), 150L, source = "watch") }
+        val estimate = calculateCardioLoad(
+            steps = null,
+            samples = samples,
+            restingHeartRate = 60L,
+            baselineRestingHeartRate = null,
+            observedMaxHeartRate = null,
+            activityWindows = listOf(run, ride),
+            explicitMaxHeartRate = 190L,
+        )
+        assertTrue(estimate.usedTrimp)
+        fun sessionTrimp(window: CardioLoadTimeWindow) = calculateCardioLoad(
+            steps = null,
+            samples = samples,
+            restingHeartRate = 60L,
+            baselineRestingHeartRate = null,
+            observedMaxHeartRate = null,
+            activityWindows = listOf(window),
+            explicitMaxHeartRate = 190L,
+            onlyInsideActivityWindows = true,
+        ).trimpScore ?: 0.0
+        // The minutes shared by the two sessions count twice when each is scored alone.
+        assertTrue(sessionTrimp(run) + sessionTrimp(ride) > estimate.score.toDouble())
+
+        val loads = calculateDisciplineLoads(
+            dayEstimate = estimate,
+            samples = samples,
+            sessions = listOf(
+                DisciplineSession(ExerciseSessionRecord.EXERCISE_TYPE_RUNNING, run),
+                DisciplineSession(ExerciseSessionRecord.EXERCISE_TYPE_BIKING, ride),
+            ),
+            sex = null,
+        )
+
+        assertEquals(estimate.score.toDouble(), loads.values.sum(), tolerance)
+        assertTrue(loads.getValue(CardioLoadDiscipline.RUNNING) > 0.0)
+        assertTrue(loads.getValue(CardioLoadDiscipline.CYCLING) > 0.0)
+        assertTrue(CardioLoadDiscipline.OTHER !in loads)
+    }
 }

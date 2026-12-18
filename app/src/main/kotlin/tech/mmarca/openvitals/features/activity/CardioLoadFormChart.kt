@@ -122,20 +122,32 @@ internal fun CardioLoadFormChart(
                 LegendEntry(disciplineColor(discipline, outline), stringResource(disciplineLabel(discipline)))
             }
             LegendEntry(WorkoutColor, stringResource(R.string.cardio_form_fitness))
-            LegendEntry(HeartColor, stringResource(R.string.cardio_form_fatigue))
+            LegendEntry(HeartColor, stringResource(R.string.cardio_form_fatigue), dashed = true)
         }
     }
 }
 
 @Composable
-private fun LegendEntry(color: Color, label: String) {
+private fun LegendEntry(color: Color, label: String, dashed: Boolean = false) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        // The swatch is decoration: the label next to it says everything.
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .background(color),
-        )
+        // The swatch is decoration: the label next to it says everything. A dashed one matches the dashed line.
+        if (dashed) {
+            Canvas(modifier = Modifier.size(width = 16.dp, height = 10.dp)) {
+                drawLine(
+                    color = color,
+                    start = Offset(0f, size.height / 2f),
+                    end = Offset(size.width, size.height / 2f),
+                    strokeWidth = 2.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx())),
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .background(color),
+            )
+        }
         Spacer(Modifier.width(Spacing.xs))
         Text(
             text = label,

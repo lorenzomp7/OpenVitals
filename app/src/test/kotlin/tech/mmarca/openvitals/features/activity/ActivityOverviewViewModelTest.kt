@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import tech.mmarca.openvitals.data.repository.contract.FakePreferences
 import tech.mmarca.openvitals.core.presentation.ScreenError
 import tech.mmarca.openvitals.domain.insights.CardioLoadConfidence
+import tech.mmarca.openvitals.domain.insights.CardioLoadDiscipline
 import tech.mmarca.openvitals.domain.insights.CardioLoadMethod
+import tech.mmarca.openvitals.domain.insights.DisciplineLoadDay
 import tech.mmarca.openvitals.domain.preferences.ActivityWeekMode
 import tech.mmarca.openvitals.domain.preferences.BiologicalSex
 import tech.mmarca.openvitals.domain.preferences.BodyProfile
@@ -22,10 +24,14 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
@@ -329,7 +335,7 @@ class ActivityOverviewViewModelTest {
     }
 
     @Test
-    fun `load asks for the ninety days before the fresh thirty`() = runTest {
+    fun `load asks the loader for the sixty days before the fresh thirty`() = runTest {
         val loader = emptyHistoryLoader()
 
         overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
@@ -339,7 +345,7 @@ class ActivityOverviewViewModelTest {
 
     @Test
     fun `cardio insights carry heart points when there is heart rate`() = runTest {
-        val start = Instant.parse("${today}T12:00:00Z")
+        val start = today.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
         val heartRateSamples = (0..30).map { minute ->
             HeartRateSample(start.plusSeconds(minute * 60L), 140L, source = "watch")
         }
@@ -355,6 +361,50 @@ class ActivityOverviewViewModelTest {
         assertTrue(insights.heartPoints != null)
         assertTrue(vm.uiState.value.today.heartPoints!! > 0.0)
         assertTrue(vm.uiState.value.today.disciplineLoads.values.sum() > 0.0)
+    }
+
+    private fun olderLoads() = (0 until 60).map {
+        DisciplineLoadDay(today.minusDays(89L - it), mapOf(CardioLoadDiscipline.RUNNING to 10.0))
+    }
+
+    @Test
+    fun `the form appears once the older days are there`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        coEvery { loader.olderDays(any(), any(), any()) } returns olderLoads()
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+    }
+
+    @Test
+    fun `an incomplete history hides the form instead of counting the missing days as rest`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        var calls = 0
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers { if (++calls == 1) olderLoads() else null }
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        vm.load(today)
+
+        assertNull(vm.uiState.value.cardioInsights!!.trainingForm)
+    }
+
+    @Test
+    fun `a load that is no longer current does not overwrite the newer one`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        val gate = CompletableDeferred<List<DisciplineLoadDay>?>()
+        var calls = 0
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers { if (++calls == 1) gate.await() else olderLoads() }
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+        vm.load(today)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        gate.complete(null)
+
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
     }
 
     @Test

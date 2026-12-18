@@ -183,9 +183,12 @@ class ActivityOverviewViewModel @Inject constructor(
                 if (!isCurrent) return@load
                 val profile = bodyProfilePreferences.bodyProfile().normalized(end)
                 val weekMode = _uiState.value.activityWeekMode.toWeekPeriodMode()
+                val previousForm = _uiState.value.cardioInsights?.trainingForm
                 val (days, insights) = withContext(dispatchers.default) {
                     val loaded = result.toDays(start, end, profile)
+                    // The form of the last load stays until the new one is ready.
                     loaded to buildCardioLoadInsights(loaded, null, today, weekMode)
+                        .copy(trainingForm = previousForm)
                 }
                 if (!isCurrent) return@load
                 _uiState.value = _uiState.value.copy(
@@ -197,6 +200,7 @@ class ActivityOverviewViewModel @Inject constructor(
                 // The older days come second: the screen is already usable, the form fills in.
                 val older = cardioLoadHistoryLoader.olderDays(end, start, profile)
                 if (!isCurrent) return@load
+                // A history with a day missing is no history: the form stays hidden (null).
                 val withForm = withContext(dispatchers.default) {
                     buildCardioLoadInsights(days, older, today, weekMode)
                 }

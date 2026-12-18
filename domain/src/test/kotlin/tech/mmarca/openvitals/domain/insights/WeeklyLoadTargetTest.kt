@@ -112,4 +112,13 @@ class WeeklyLoadTargetTest {
         assertEquals(1.3, target.ratio!!, tolerance)
         assertEquals(TrainingLoadStatus.IMPROVING, target.status)
     }
+
+    @Test
+    fun `a ratio of exactly zero point eight is still maintaining`() {
+        // Last week 7 x 9 = 63, the 21 days before 21 x 12 = 252: average 315 / 4, ratio 63 / 78.75 = 0.8.
+        val target = calculateWeeklyLoadTarget(month { if (it >= 21) 9.0 else 12.0 }, today)
+
+        assertEquals(0.8, target.ratio!!, tolerance)
+        assertEquals(TrainingLoadStatus.MAINTAINING, target.status)
+    }
 }

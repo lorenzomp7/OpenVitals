@@ -13,8 +13,9 @@ import java.time.ZoneId
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -23,6 +24,7 @@ import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
 import tech.mmarca.openvitals.data.repository.contract.HeartRepository
 import tech.mmarca.openvitals.domain.insights.CardioLoadDiscipline
 import tech.mmarca.openvitals.domain.insights.DisciplineLoadDay
+import tech.mmarca.openvitals.domain.preferences.BiologicalSex
 import tech.mmarca.openvitals.domain.preferences.BodyProfile
 import tech.mmarca.openvitals.healthconnect.HealthConnectManager
 import tech.mmarca.openvitals.util.MainDispatcherRule
@@ -34,7 +36,8 @@ class CardioLoadHistoryLoaderTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
-    private val end = LocalDate.of(2026, 8, 31)
+    // The loader reads only for a range that ends today.
+    private val end = LocalDate.now(ZoneId.systemDefault())
     private val freshStart = end.minusDays(29)
     private val rangeStart = end.minusDays(89)
     private val profile = BodyProfile()
@@ -45,11 +48,11 @@ class CardioLoadHistoryLoaderTest {
     private val file by lazy { File(folder.root, "cardio_load_history/daily.txt") }
     private val store by lazy { CardioLoadHistoryStore(file, mainDispatcherRule.dispatcherProvider) }
     private val loader by lazy {
-        CardioLoadHistoryLoader(activityRepository, heartRepository, store, healthConnectManager)
+        CardioLoadHistoryLoader(activityRepository, heartRepository, store, healthConnectManager, mainDispatcherRule.dispatcherProvider)
     }
 
     private val fingerprint: String
-        get() = "${ZoneId.systemDefault().id}|${Integer.toHexString(profile.signature(end).hashCode())}"
+        get() = cardioLoadHistoryFingerprint(profile, ZoneId.systemDefault())
 
     @Before
     fun setUp() {
@@ -79,7 +82,7 @@ class CardioLoadHistoryLoaderTest {
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertEquals(60, result.size)
+        assertEquals(60, result!!.size)
         coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
         coVerify(exactly = 0) { activityRepository.loadWorkouts(any(), any()) }
     }
@@ -91,7 +94,7 @@ class CardioLoadHistoryLoaderTest {
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertEquals(60, result.size)
+        assertEquals(60, result!!.size)
         assertEquals(rangeStart, result.first().date)
         assertEquals(freshStart.minusDays(1), result.last().date)
         // The days already kept keep their numbers.
@@ -102,18 +105,18 @@ class CardioLoadHistoryLoaderTest {
     }
 
     @Test
-    fun `without a read of other apps' data nothing is read or written`() = runTest {
+    fun `without a read of other apps' data the answer is null and nothing is read or written`() = runTest {
         coEvery { healthConnectManager.readsOtherAppsDataNow() } returns false
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertTrue(result.isEmpty())
+        assertNull(result)
         coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
         assertFalse(file.exists())
     }
 
     @Test
-    fun `a failed read leaves the cache as it was`() = runTest {
+    fun `a failed read answers null and leaves the cache as it was`() = runTest {
         store.write(fingerprint, daysFrom(rangeStart, 40))
         val before = file.readText()
         coEvery {
@@ -122,7 +125,7 @@ class CardioLoadHistoryLoaderTest {
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertEquals(40, result.size)
+        assertNull(result)
         assertEquals(before, file.readText())
     }
 
@@ -134,7 +137,7 @@ class CardioLoadHistoryLoaderTest {
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertTrue(result.isEmpty())
+        assertNull(result)
         assertFalse(file.exists())
     }
 
@@ -144,20 +147,20 @@ class CardioLoadHistoryLoaderTest {
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertEquals(60, result.size)
+        assertEquals(60, result!!.size)
         coVerify { heartRepository.loadHeartRateSamples(rangeStart, rangeStart.plusDays(14)) }
         assertEquals(60, store.read(fingerprint)!!.size)
     }
 
     @Test
-    fun `without heart rate access nothing is read or written`() = runTest {
+    fun `without heart rate access the answer is null and nothing is read or written`() = runTest {
         coEvery { heartRepository.hasHeartRateReadAccess() } returns false
         store.write(fingerprint, daysFrom(rangeStart, 40))
         val before = file.readText()
 
         val result = loader.olderDays(end, freshStart, profile)
 
-        assertEquals(40, result.size)
+        assertNull(result)
         coVerify(exactly = 0) { activityRepository.loadWorkouts(any(), any()) }
         assertEquals(before, file.readText())
     }
@@ -174,7 +177,85 @@ class CardioLoadHistoryLoaderTest {
     fun `a fresh range shorter than the history window has no older days`() = runTest {
         val result = loader.olderDays(end, rangeStart, profile)
 
-        assertTrue(result.isEmpty())
+        assertEquals(emptyList<DisciplineLoadDay>(), result)
         coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
+    }
+
+    @Test
+    fun `a past day with a covered cache is answered without reading`() = runTest {
+        val pastEnd = end.minusDays(5)
+        val pastStart = pastEnd.minusDays(89)
+        store.write(fingerprint, daysFrom(pastStart, 60))
+
+        val result = loader.olderDays(pastEnd, pastEnd.minusDays(29), profile)
+
+        assertEquals(60, result!!.size)
+        coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
+    }
+
+    @Test
+    fun `a past day with a partial cache answers null and neither reads nor writes`() = runTest {
+        val pastEnd = end.minusDays(5)
+        val pastStart = pastEnd.minusDays(89)
+        store.write(fingerprint, daysFrom(pastStart, 40))
+        val before = file.readText()
+
+        val result = loader.olderDays(pastEnd, pastEnd.minusDays(29), profile)
+
+        assertNull(result)
+        coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
+        coVerify(exactly = 0) { healthConnectManager.readsOtherAppsDataNow() }
+        assertEquals(before, file.readText())
+    }
+
+    @Test
+    fun `a block of fifteen days already in the cache is not read`() = runTest {
+        // The first fifteen days are missing, the next fifteen cached, the last thirty missing.
+        store.write(fingerprint, daysFrom(rangeStart.plusDays(15), 15))
+
+        val result = loader.olderDays(end, freshStart, profile)
+
+        assertEquals(60, result!!.size)
+        coVerify(exactly = 3) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
+        coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(rangeStart.plusDays(15), any<LocalDate>()) }
+        coVerify { heartRepository.loadHeartRateSamples(rangeStart.plusDays(30), rangeStart.plusDays(44)) }
+    }
+
+    @Test
+    fun `a write keeps the cached days outside the range up to the last hundred and twenty`() = runTest {
+        // end - 139 .. end - 90: twenty days past the limit, thirty inside it, none in the range.
+        store.write(fingerprint, daysFrom(end.minusDays(139), 50) + daysFrom(rangeStart, 40))
+
+        val result = loader.olderDays(end, freshStart, profile)
+
+        assertEquals(60, result!!.size)
+        assertEquals(rangeStart, result.first().date)
+        val written = store.read(fingerprint)!!
+        assertEquals(90, written.size)
+        assertEquals(end.minusDays(119), written.first().date)
+        assertEquals(freshStart.minusDays(1), written.last().date)
+    }
+
+    @Test
+    fun `the fingerprint ignores weight and height and follows sex`() {
+        val zone = ZoneId.of("Europe/Rome")
+        val base = BodyProfile(weightKg = 70.0, heightCm = 175.0, sex = BiologicalSex.MALE)
+
+        assertEquals(
+            cardioLoadHistoryFingerprint(base, zone),
+            cardioLoadHistoryFingerprint(base.copy(weightKg = 82.0, heightCm = 180.0), zone),
+        )
+        assertNotEquals(
+            cardioLoadHistoryFingerprint(base, zone),
+            cardioLoadHistoryFingerprint(base.copy(sex = BiologicalSex.FEMALE), zone),
+        )
+        assertNotEquals(
+            cardioLoadHistoryFingerprint(base, zone),
+            cardioLoadHistoryFingerprint(base.copy(maxHeartRateBpm = 190), zone),
+        )
+        assertNotEquals(
+            cardioLoadHistoryFingerprint(base, zone),
+            cardioLoadHistoryFingerprint(base, ZoneId.of("Asia/Tokyo")),
+        )
     }
 }
