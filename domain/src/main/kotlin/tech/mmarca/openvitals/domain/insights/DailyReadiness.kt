@@ -1,10 +1,13 @@
 package tech.mmarca.openvitals.domain.insights
 
+import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.model.DashboardMetric
+import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyIntensityMinutes
 
 enum class ReadinessState {
@@ -70,8 +73,6 @@ enum class HrvStatus {
     BALANCED,
     LOW,
     HIGH,
-    UNUSUALLY_LOW,
-    UNUSUALLY_HIGH,
     NEEDS_MORE_HRV,
 }
 
@@ -143,71 +144,70 @@ data class DailyReadinessInsight(
 )
 
 /**
- * HRV against its 28-day median. HRV norms differ per person, so the
- * comparison is with the person's own baseline. Bands ±15 % and ±30 %: app
- * heuristic, no published source.
+ * The 7-night HRV against the person's own 60-night normal ([hrvTrend]): below the band
+ * is LOW, above it HIGH, inside it BALANCED. Under 14 nights of history, or with no night
+ * in the last 7 days, it is NEEDS_MORE_HRV. [HrvStatusInsight.baselineRmssdMs] is the
+ * centre of the normal range (its geometric mean).
  */
 fun calculateHrvStatus(
-    hrvRmssdMs: Double?,
-    baselineRmssdMs: Double?,
+    nightly: List<DailyHrv>,
+    referenceDate: LocalDate,
     hasHrvData: Boolean,
 ): HrvStatusInsight {
-    if (!hasHrvData || hrvRmssdMs == null || hrvRmssdMs <= 0.0) {
+    val trend = hrvTrend(nightly, referenceDate)
+    val current = trend.sevenDayMeanMs
+    if (!hasHrvData || current == null) {
         return HrvStatusInsight(
             status = HrvStatus.NEEDS_MORE_HRV,
             label = "Needs more HRV",
             detail = "HRV was not available for this day.",
-            currentRmssdMs = hrvRmssdMs,
-            baselineRmssdMs = baselineRmssdMs,
+            currentRmssdMs = current.takeIf { hasHrvData },
+            baselineRmssdMs = null,
             percentFromBaseline = null,
         )
     }
-    if (baselineRmssdMs == null || baselineRmssdMs <= 0.0) {
+    val low = trend.normalLowMs
+    val high = trend.normalHighMs
+    val percent = trend.percentFromNormal
+    if (trend.status == HrvTrendStatus.COLLECTING || low == null || high == null || percent == null) {
         return HrvStatusInsight(
             status = HrvStatus.NEEDS_MORE_HRV,
             label = "Needs more HRV",
             detail = "HRV is recorded, but there is not enough history yet for a personal baseline.",
-            currentRmssdMs = hrvRmssdMs,
-            baselineRmssdMs = baselineRmssdMs,
+            currentRmssdMs = current,
+            baselineRmssdMs = null,
             percentFromBaseline = null,
         )
     }
 
-    val percent = ((hrvRmssdMs - baselineRmssdMs) / baselineRmssdMs * 100.0).roundToInt()
-    val status = when {
-        percent <= -30 -> HrvStatus.UNUSUALLY_LOW
-        percent <= -15 -> HrvStatus.LOW
-        percent >= 30 -> HrvStatus.UNUSUALLY_HIGH
-        percent >= 15 -> HrvStatus.HIGH
+    val status = when (trend.status) {
+        HrvTrendStatus.BELOW_NORMAL -> HrvStatus.LOW
+        HrvTrendStatus.ABOVE_NORMAL -> HrvStatus.HIGH
         else -> HrvStatus.BALANCED
     }
     val label = when (status) {
-        HrvStatus.BALANCED -> "Balanced"
-        HrvStatus.LOW -> "Low"
-        HrvStatus.HIGH -> "High"
-        HrvStatus.UNUSUALLY_LOW -> "Unusually low"
-        HrvStatus.UNUSUALLY_HIGH -> "Unusually high"
+        HrvStatus.BALANCED -> "Within normal"
+        HrvStatus.LOW -> "Below normal"
+        HrvStatus.HIGH -> "Above normal"
         HrvStatus.NEEDS_MORE_HRV -> "Needs more HRV"
     }
     val comparison = when {
-        percent == 0 -> "near your usual baseline"
-        percent > 0 -> "$percent% above your usual baseline"
-        else -> "${abs(percent)}% below your usual baseline"
+        percent == 0 -> "near your normal"
+        percent > 0 -> "$percent% above your normal"
+        else -> "${abs(percent)}% below your normal"
     }
     val detail = when (status) {
-        HrvStatus.BALANCED -> "HRV is $comparison."
-        HrvStatus.LOW -> "HRV is $comparison, which can point to incomplete recovery."
-        HrvStatus.HIGH -> "HRV is $comparison. Higher HRV can be positive when other signals agree."
-        HrvStatus.UNUSUALLY_LOW -> "HRV is $comparison, outside your usual range."
-        HrvStatus.UNUSUALLY_HIGH -> "HRV is $comparison, outside your usual range."
+        HrvStatus.BALANCED -> "Your 7-night HRV is $comparison."
+        HrvStatus.LOW -> "Your 7-night HRV is $comparison, which can point to incomplete recovery."
+        HrvStatus.HIGH -> "Your 7-night HRV is $comparison. Higher HRV can be positive when other signals agree."
         HrvStatus.NEEDS_MORE_HRV -> "HRV status needs more data."
     }
     return HrvStatusInsight(
         status = status,
         label = label,
         detail = detail,
-        currentRmssdMs = hrvRmssdMs,
-        baselineRmssdMs = baselineRmssdMs,
+        currentRmssdMs = current,
+        baselineRmssdMs = sqrt(low * high),
         percentFromBaseline = percent,
     )
 }
@@ -294,10 +294,9 @@ fun calculateDailyReadiness(
     goals: DailyReadinessGoalInputs = DailyReadinessGoalInputs(),
 ): DailyReadinessInsight {
     val hrv = data.hrvRmssdMs
-    val hrvBaseline = data.hrvBaselineRmssdMs
     val hrvStatus = calculateHrvStatus(
-        hrvRmssdMs = hrv,
-        baselineRmssdMs = hrvBaseline,
+        nightly = data.hrvNightlyHistory,
+        referenceDate = data.date,
         hasHrvData = DashboardMetric.HRV in data.loadedMetrics,
     )
     val intensityMinutes = calculateIntensityMinutesReadiness(
@@ -307,7 +306,7 @@ fun calculateDailyReadiness(
     val physiologicalStress = calculatePhysiologicalStress(data)
 
     val signals = sleepContribution(data) +
-        hrvContribution(data, hrv, hrvBaseline, hrvStatus) +
+        hrvContribution(data, hrv, hrvStatus) +
         restingHeartRateContribution(data) +
         trainingLoadContribution(data) +
         intensityMinutesContribution(data, intensityMinutes) +

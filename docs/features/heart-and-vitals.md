@@ -19,7 +19,7 @@ Heart metrics:
 
 - Average heart rate.
 - Resting heart rate.
-- HRV. Its personal baseline compares in natural log (`logScale`): the average is the geometric mean and the usual range is exp(mean ± SD), since HRV skews right.
+- HRV. One value per day, the night that ends on it (the same figure the dashboard and Daily Readiness use; a daytime reading is shown labelled "Daytime reading" when no night has one). Week, Month and Year draw the night values as light points, their 7-day mean as a line and the normal range of each day as a band, with a grey mark on a day with no reading (`features/heart/HrvTrendChart.kt`). Its personal baseline compares in natural log (`logScale`): the average is the geometric mean and the usual range is exp(mean ± SD), since HRV skews right.
 
 Vitals metrics:
 

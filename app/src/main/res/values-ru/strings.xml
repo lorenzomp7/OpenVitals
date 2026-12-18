@@ -552,6 +552,11 @@
     <string name="metric_average_heart_rate">Средняя частота сердечных сокращений</string>
     <string name="metric_resting_heart_rate">Частота сердечных сокращений в состоянии покоя</string>
     <string name="metric_hrv">Вариабельность сердечного ритма (ВСР)</string>
+    <string name="hrv_trend_seven_day">Среднее за 7 дней</string>
+    <string name="hrv_trend_normal">нормальный диапазон</string>
+    <string name="hrv_trend_no_reading">нет измерения</string>
+    <string name="hrv_trend_daytime">Дневное измерение</string>
+    <string name="hrv_trend_legend">Затенённая полоса: %1$s · Серые метки: %2$s</string>
     <string name="metric_cardio_load">Кардионагрузка</string>
     <string name="metric_weekly_cardio_load">Кардионагрузка за неделю</string>
     <string name="metric_energy_burned">Всего калорий</string>

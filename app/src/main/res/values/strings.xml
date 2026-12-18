@@ -583,6 +583,11 @@
     <string name="metric_average_heart_rate">Average heart rate</string>
     <string name="metric_resting_heart_rate">Resting heart rate</string>
     <string name="metric_hrv">Heart rate variability (HRV)</string>
+    <string name="hrv_trend_seven_day">7-day average</string>
+    <string name="hrv_trend_normal">normal range</string>
+    <string name="hrv_trend_no_reading">no reading</string>
+    <string name="hrv_trend_daytime">Daytime reading</string>
+    <string name="hrv_trend_legend">Shaded band: %1$s · Grey marks: %2$s</string>
     <string name="metric_cardio_load">Cardio load</string>
     <string name="metric_weekly_cardio_load">Weekly cardio</string>
     <string name="metric_energy_burned">Total calories</string>

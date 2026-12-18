@@ -22,6 +22,7 @@ import androidx.health.connect.client.units.Length
 import androidx.health.connect.client.units.Volume
 import tech.mmarca.openvitals.domain.model.HeartRateInsightBucketDuration
 import tech.mmarca.openvitals.domain.model.MaxHeartRateInsightAggregateBuckets
+import tech.mmarca.openvitals.domain.model.SleepData
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -33,6 +34,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -530,30 +534,95 @@ class HealthConnectAggregateReadTest {
         assertThat(avg).isEqualTo(63L)
     }
 
-    @Test
-    fun `readDailyHRV buckets a burst of readings so it does not outvote the spot checks`() = runTest(testDispatcher) {
-        val zone = ZoneId.systemDefault()
-        val dayStart = date.atStartOfDay(zone).toInstant()
-        fun hrv(at: Instant, ms: Double) = HeartRateVariabilityRmssdRecord(
-            time = at,
-            zoneOffset = null,
-            heartRateVariabilityMillis = ms,
-            metadata = Metadata.autoRecorded(watch),
-        )
-        // Three occupied minutes: (40 + 60 + 20) / 3 = 40. The per-sample mean said 21.
-        val spots = listOf(
-            hrv(dayStart.plusSeconds(9L * 3_600), 40.0),
-            hrv(dayStart.plusSeconds(15L * 3_600), 60.0),
-        )
-        val burst = (0L until 60L).map { second ->
-            hrv(dayStart.plusSeconds(23L * 3_600 + second), 20.0)
-        }
-        val client = seeded(*(spots + burst).toTypedArray())
-        val reader = HeartHealthReader(support(client), APP_PACKAGE)
+    private fun hrvAt(at: Instant, ms: Double) = HeartRateVariabilityRmssdRecord(
+        time = at,
+        zoneOffset = null,
+        heartRateVariabilityMillis = ms,
+        metadata = Metadata.autoRecorded(watch),
+    )
 
-        val day = reader.readDailyHRV(startDate = date, endDate = date).single()
-        assertThat(day.date).isEqualTo(date)
-        assertThat(day.rmssdMs).isWithin(1e-9).of(40.0)
+    /** 23:00 the evening before [date] to 07:00 on it, in the device zone. */
+    private fun nightEndingOn(date: LocalDate, id: String = "night-$date"): SleepData {
+        val zone = ZoneId.systemDefault()
+        val start = date.minusDays(1).atStartOfDay(zone).plusHours(23).toInstant()
+        val end = date.atStartOfDay(zone).plusHours(7).toInstant()
+        return SleepData(
+            id = id,
+            startTime = start,
+            endTime = end,
+            durationMs = Duration.between(start, end).toMillis(),
+            source = "watch",
+        )
+    }
+
+    @Test
+    fun `readDailyHRV gives the night that ends on the day, in ln, and leaves out readings outside the session`() =
+        runTest(testDispatcher) {
+            val zone = ZoneId.systemDefault()
+            val dayStart = date.atStartOfDay(zone).toInstant()
+            val client = seeded(
+                // The evening before, inside the session: belongs to `date`.
+                hrvAt(dayStart.minusSeconds(3_600), 40.0),
+                hrvAt(dayStart.plusSeconds(3L * 3_600), 90.0),
+                // Awake: a high afternoon reading must not enter the night.
+                hrvAt(dayStart.plusSeconds(14L * 3_600), 150.0),
+            )
+            val reader = HeartHealthReader(support(client), APP_PACKAGE)
+
+            val day = reader.readDailyHRV(date, date) { _, _ -> listOf(nightEndingOn(date)) }.single()
+
+            assertThat(day.date).isEqualTo(date)
+            assertThat(day.isDaytime).isFalse()
+            // The geometric mean of 40 and 90 is 60; the plain mean says 65 and the 150 would say 93.
+            assertThat(day.rmssdMs).isWithin(1e-9).of(60.0)
+        }
+
+    @Test
+    fun `readDailyHRV without a session falls back to the first morning reading, marked daytime`() =
+        runTest(testDispatcher) {
+            val zone = ZoneId.systemDefault()
+            val dayStart = date.atStartOfDay(zone).toInstant()
+            val client = seeded(
+                hrvAt(dayStart.plusSeconds(9L * 3_600), 44.0),
+                hrvAt(dayStart.plusSeconds(8L * 3_600), 38.0),
+                hrvAt(dayStart.plusSeconds(15L * 3_600), 150.0),
+            )
+            val reader = HeartHealthReader(support(client), APP_PACKAGE)
+
+            val day = reader.readDailyHRV(date, date) { _, _ -> emptyList() }.single()
+
+            assertThat(day.isDaytime).isTrue()
+            assertThat(day.rmssdMs).isWithin(1e-9).of(38.0)
+        }
+
+    @Test
+    fun `readDailyHRV has no value for a day whose only readings are outside any night and the morning`() =
+        runTest(testDispatcher) {
+            val dayStart = date.atStartOfDay(ZoneId.systemDefault()).toInstant()
+            val client = seeded(hrvAt(dayStart.plusSeconds(15L * 3_600), 150.0))
+            val reader = HeartHealthReader(support(client), APP_PACKAGE)
+
+            assertThat(reader.readDailyHRV(date, date) { _, _ -> listOf(nightEndingOn(date)) }).isEmpty()
+        }
+
+    /**
+     * The sleep read takes a read permit of its own. Held inside the HRV read's permit, two
+     * concurrent reads would each hold one and wait for another: a deadlock the virtual-time
+     * timeout turns into a failure.
+     */
+    @Test
+    fun `readDailyHRV reads the sleep sessions outside its own permit`() = runTest(testDispatcher) {
+        val client = seeded()
+        val support = support(client)
+        val reader = HeartHealthReader(support, APP_PACKAGE)
+        val sessions: suspend (Instant, Instant) -> List<SleepData> = { _, _ ->
+            support.withLogging("readSleepSessions", emptyList<SleepData>()) { listOf(nightEndingOn(date)) }
+        }
+
+        withTimeout(60_000L) {
+            val reads = List(4) { async { reader.readDailyHRV(date, date, sessions) } }
+            reads.awaitAll()
+        }
     }
 
     // The day value the Heart Day shows: minute buckets, so a burst of readings is one vote.

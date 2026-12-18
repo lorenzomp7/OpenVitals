@@ -86,6 +86,7 @@ data class HeartUiState(
     val previousDayRestingBpm: Long? = null,
     val dayHrvSamples: List<HrvSample> = emptyList(),
     val dayHrvMs: Double? = null,
+    val dayHrv: DailyHrv? = null,
     val previousDayHrvMs: Double? = null,
     val dailyRestingHR: List<DailyRestingHR> = emptyList(),
     val previousDailyRestingHR: List<DailyRestingHR> = emptyList(),

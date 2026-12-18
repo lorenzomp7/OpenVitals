@@ -160,6 +160,11 @@ object DashboardAggregator {
             } else {
                 base.hrvBaselineRmssdMs
             },
+            hrvNightlyHistory = if (DashboardMetric.HRV in projection.loadedMetrics) {
+                projection.hrvNightlyHistory
+            } else {
+                base.hrvNightlyHistory
+            },
             weeklyCardioLoad = if (DashboardMetric.WEEKLY_CARDIO_LOAD in projection.loadedMetrics) {
                 projection.weeklyCardioLoad
             } else {

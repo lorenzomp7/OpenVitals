@@ -326,6 +326,10 @@ Two implemented features intentionally do not follow the canonical period-detail
 - `features/caffeine` is a caffeine-specific analytics and setup experience with custom ranges, active-caffeine modeling, timing guidance, and beverage/nutrition context.
 - `features/bodyenergy` is a selected-day derived wellness detail, not a `Day / Week / Month / Year` metric screen.
 
+### HRV by night
+
+`HeartHealthReader.readDailyHRV` returns one `DailyHrv` per day, and that day's value is the night that ends on it: `domain/insights/NightlyHrv.kt` takes the readings inside the main sleep session that ends on the day (so the evening before belongs to the day the night ends on), averages them in ln, and falls back to the first reading from 00:00 to 12:00 marked `isDaytime`. The reader reads the sleep sessions through a function it is handed (`HealthConnectManager` passes `SleepHealthReader::readSleepSessions`), and calls it outside its own `withLogging`: both take a permit of the reader semaphore, and two nested permits would let two concurrent reads wait on each other. Three places show a day's HRV and all use this value: `readDailyHRV` (the Heart period and day screens, through `HeartRepository`), the dashboard (`data/repository/dashboard/DashboardHrvReads.kt`, which feeds `DashboardData.hrvRmssdMs`, the 66-night `hrvNightlyHistory` for Daily Readiness, and the sleep score's overnight input) and the Heart day. `domain/insights/HrvTrend.kt` holds the 7-night status against the 60-night normal range. A new place that shows a day's HRV uses these, not a mean of the day's samples.
+
 ### Cross-metric insights
 
 Cross-metric insight calculations should live in `domain/insights`, even when the card is rendered by one feature. The feature ViewModel or use case can load the secondary signal, and the presentation mapper can attach the resulting insight to the feature display state.

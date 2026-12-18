@@ -275,4 +275,9 @@
         <item quantity="many">على مدى %d يومًا</item>
         <item quantity="other">على مدى %d يوم</item>
     </plurals>
+    <string name="hrv_trend_seven_day">متوسط 7 أيام</string>
+    <string name="hrv_trend_normal">النطاق الطبيعي</string>
+    <string name="hrv_trend_no_reading">لا توجد قراءة</string>
+    <string name="hrv_trend_daytime">قراءة نهارية</string>
+    <string name="hrv_trend_legend">المنطقة المظللة: %1$s · العلامات الرمادية: %2$s</string>
 </resources>

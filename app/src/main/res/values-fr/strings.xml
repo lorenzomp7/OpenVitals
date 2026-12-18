@@ -479,6 +479,11 @@
     <string name="metric_average_heart_rate">Fréquence cardiaque moyenne</string>
     <string name="metric_resting_heart_rate">Fréquence cardiaque au repos</string>
     <string name="metric_hrv">Variabilité de la fréquence cardiaque (VFC)</string>
+    <string name="hrv_trend_seven_day">Moyenne sur 7 jours</string>
+    <string name="hrv_trend_normal">plage normale</string>
+    <string name="hrv_trend_no_reading">aucune mesure</string>
+    <string name="hrv_trend_daytime">Mesure de jour</string>
+    <string name="hrv_trend_legend">Bande ombrée : %1$s · Repères gris : %2$s</string>
     <string name="metric_cardio_load">Charge cardio</string>
     <string name="metric_weekly_cardio_load">Cardio hebdomadaire</string>
     <string name="metric_energy_burned">Calories totales</string>

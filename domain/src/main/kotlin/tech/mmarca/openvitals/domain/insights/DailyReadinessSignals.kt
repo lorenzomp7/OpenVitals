@@ -155,43 +155,19 @@ internal fun sleepContribution(data: DashboardData): ReadinessContribution = rea
 internal fun hrvContribution(
     data: DashboardData,
     hrv: Double?,
-    hrvBaseline: Double?,
     hrvStatus: HrvStatusInsight,
 ): ReadinessContribution = readinessSignal {
     if (DashboardMetric.HRV in data.loadedMetrics && hrv != null && hrv > 0.0) {
         availableSignals += 1
-        if (hrvBaseline != null && hrvBaseline > 0.0) {
+        if (hrvStatus.status != HrvStatus.NEEDS_MORE_HRV) {
             baselineSignals += 1
             when (hrvStatus.status) {
-                HrvStatus.UNUSUALLY_LOW -> {
-                    score -= 17
-                    bodyEnergyScore -= 11
-                    trainingReadinessScore -= 19
-                    elevatedBodySignals += 1
-                    addFactor(
-                        kind = ReadinessFactorKind.HRV_BELOW_BASELINE,
-                        label = "HRV Status: ${hrvStatus.label}",
-                        detail = hrvStatus.detail,
-                        impact = ReadinessFactorImpact.WARNING,
-                    )
-                }
                 HrvStatus.LOW -> {
                     score -= 8
                     bodyEnergyScore -= 5
                     trainingReadinessScore -= 10
                     addFactor(
                         kind = ReadinessFactorKind.HRV_BELOW_BASELINE,
-                        label = "HRV Status: ${hrvStatus.label}",
-                        detail = hrvStatus.detail,
-                        impact = ReadinessFactorImpact.NEGATIVE,
-                    )
-                }
-                HrvStatus.UNUSUALLY_HIGH -> {
-                    score -= 4
-                    bodyEnergyScore -= 2
-                    trainingReadinessScore -= 3
-                    addFactor(
-                        kind = ReadinessFactorKind.HRV_ABOVE_BASELINE,
                         label = "HRV Status: ${hrvStatus.label}",
                         detail = hrvStatus.detail,
                         impact = ReadinessFactorImpact.NEGATIVE,

@@ -516,7 +516,7 @@ internal fun HrvStatisticsContent(
         countUnitPluralsRes = R.plurals.unit_days,
         period = period,
         baselineCurrentValue = average,
-        baselineValues = baselineEntries.map { BaselineValue(it.date, it.rmssdMs) },
+        baselineValues = baselineEntries.filterNot { it.isDaytime }.map { BaselineValue(it.date, it.rmssdMs) },
         baselineLogScale = true,
     )
 }

@@ -75,8 +75,8 @@ class FunctionLengthRatchetTest {
         const val MaxLines = 150
         const val GiantLines = 450
 
-        /** The count on 2026-10-23, after the Apple Health report builder left the import service. */
-        const val MaxLongFunctions = 52
+        /** The count on 2026-12-18, after the HRV screen content was split in two. */
+        const val MaxLongFunctions = 51
 
         /** Each ceiling is the length on 2026-09-21 plus about 20 lines. */
         val GiantCeilings = mapOf(

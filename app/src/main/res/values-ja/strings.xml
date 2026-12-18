@@ -548,6 +548,11 @@
     <string name="metric_average_heart_rate">平均心拍数</string>
     <string name="metric_resting_heart_rate">安静時心拍数</string>
     <string name="metric_hrv">心拍変動 (HRV)</string>
+    <string name="hrv_trend_seven_day">7日間平均</string>
+    <string name="hrv_trend_normal">通常範囲</string>
+    <string name="hrv_trend_no_reading">測定なし</string>
+    <string name="hrv_trend_daytime">日中の測定</string>
+    <string name="hrv_trend_legend">網掛けの帯: %1$s · グレーの印: %2$s</string>
     <string name="metric_cardio_load">有酸素負荷</string>
     <string name="metric_weekly_cardio_load">週間の有酸素</string>
     <string name="metric_energy_burned">総カロリー</string>

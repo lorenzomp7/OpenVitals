@@ -164,4 +164,41 @@ class HeartPresentationMapperTest {
         assertFalse(display.hasDayHrv)
         assertNotNull(display.hrvRangeSummary)
     }
+
+    @Test fun `hrv day display counts a night value even with no raw readings`() {
+        val result = HeartPeriodLoadResult(
+            dayHrvMs = 38.5,
+            dayHrv = DailyHrv(anchorDate, 38.5),
+        )
+
+        val display = HeartPresentationMapper.build(
+            query = dayQuery,
+            metric = HeartMetric.HRV,
+            result = result,
+        ).metric
+
+        assertTrue(display.hasData)
+        assertTrue(display.hasDayHrv)
+        assertEquals(listOf(anchorDate), display.vitalsTrackedDates)
+    }
+
+    @Test fun `hrv baseline values leave out daytime stand-ins`() {
+        val result = HeartPeriodLoadResult(
+            dayHrvMs = 40.0,
+            dayHrv = DailyHrv(anchorDate, 40.0),
+            baselineDailyHrv = listOf(
+                DailyHrv(anchorDate.minusDays(3), 50.0),
+                DailyHrv(anchorDate.minusDays(2), 150.0, isDaytime = true),
+                DailyHrv(anchorDate.minusDays(1), 52.0),
+            ),
+        )
+
+        val display = HeartPresentationMapper.build(
+            query = dayQuery,
+            metric = HeartMetric.HRV,
+            result = result,
+        ).metric
+
+        assertEquals(listOf(50.0, 52.0), display.hrvBaselineValues.map { it.value })
+    }
 }

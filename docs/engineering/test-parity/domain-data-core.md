@@ -154,7 +154,8 @@ Kotlin counterpart: app/src/test/kotlin/tech/mmarca/openvitals/domain/insights/D
 | aLowStartStillCountsAfterAMidDayRecovery | PORTED | DailyReadinessTest.kt: `aDrainedStartCountsEvenWhenTheDayHasRecovered` | — |
 | aChargedBatteryLiftsTheVerdict | PORTED | DailyReadinessTest.kt: `chargedBodyEnergyIsAPositiveFactor` | Kotlin asserts an exact +6 score delta instead of a greater-than |
 | recoveryDayWhenSleepHrvAndRestingHeartRateArePoor | PORTED | DailyReadinessTest.kt: `recoveryDayWhenSleepHrvAndRestingHeartRateArePoor` | — |
-| hrvStatusUsesPersonalBaselineThresholds | PORTED | DailyReadinessTest.kt: `hrvStatusUsesPersonalBaselineThresholds` | — |
+| hrvStatusUsesPersonalBaselineThresholds | DIVERGED | DailyReadinessTest.kt: `hrvStatusUsesTheSevenNightTrendAgainstTheNormalBand`, `hrvStatusNeedsFourteenNightsAndALastWeek`, `aLowHrvSubtractsEightAndNoLongerCountsAsAnElevatedBodySignal` | Kotlin compares the 7-night mean with the 60-night normal band (below, within, above, collecting) instead of the Flutter 15 % and 30 % bands around a 28-day median; no "unusually" states |
+| — | KOTLIN-ONLY | NightlyHrvTest.kt, HrvTrendTest.kt | The night that ends on a day, in ln, with a daytime stand-in; the 7-night trend, the 60-night normal range and its series |
 | checkSymptomsWhenTemperatureSignalIsUnusual | PORTED | DailyReadinessTest.kt: `checkSymptomsWhenTemperatureSignalIsUnusual` | — |
 | intensityMinutesReadinessUsesWeeklyPace | PORTED | DailyReadinessTest.kt: `intensityMinutesReadinessUsesWeeklyPace` | — |
 | unknownWhenNoSignalsAreAvailable | PORTED | DailyReadinessTest.kt: `unknownWhenNoSignalsAreAvailable` | — |

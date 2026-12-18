@@ -33,7 +33,7 @@ time. Sleep charges per minute slept, scaled by three things:
 
 - **How well the night went.** See below; this is usually the biggest of the
   three.
-- **Overnight HRV**, against the personal baseline.
+- **Overnight HRV**, against the personal baseline: the median of the 28 nights before the day. The night's value is the readings inside the main sleep session, averaged in ln (see [Daily Readiness](daily-readiness.md#hrv-status)).
 - **Breathing rate**, which penalises a night spent above the usual.
 
 **Drain** comes from basal metabolism (a gentle downward slope whenever nothing

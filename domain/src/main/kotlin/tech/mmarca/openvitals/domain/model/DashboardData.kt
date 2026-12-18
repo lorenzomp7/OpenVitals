@@ -34,6 +34,8 @@ data class DashboardData(
     val restingHeartRateBaselineBpm: Long? = null,
     val hrvRmssdMs: Double? = null,
     val hrvBaselineRmssdMs: Double? = null,
+    /** Nightly HRV for the 66 days up to [date] (the day's own value last), for the 7-night trend. */
+    val hrvNightlyHistory: List<DailyHrv> = emptyList(),
     val hrvSampleCount: Int = 0,
     val hrvSampleStartTime: Instant? = null,
     val hrvSampleEndTime: Instant? = null,
@@ -166,6 +168,7 @@ fun DashboardData.mergeLoaded(other: DashboardData): DashboardData =
         },
         hrvRmssdMs = if (DashboardMetric.HRV in other.loadedMetrics) other.hrvRmssdMs else hrvRmssdMs,
         hrvBaselineRmssdMs = if (DashboardMetric.HRV in other.loadedMetrics) other.hrvBaselineRmssdMs else hrvBaselineRmssdMs,
+        hrvNightlyHistory = if (DashboardMetric.HRV in other.loadedMetrics) other.hrvNightlyHistory else hrvNightlyHistory,
         hrvSampleCount = if (DashboardMetric.HRV in other.loadedMetrics) other.hrvSampleCount else hrvSampleCount,
         hrvSampleStartTime = if (DashboardMetric.HRV in other.loadedMetrics) {
             other.hrvSampleStartTime

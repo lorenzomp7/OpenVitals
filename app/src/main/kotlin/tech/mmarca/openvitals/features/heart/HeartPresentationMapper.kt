@@ -37,6 +37,7 @@ object HeartPresentationMapper {
             previousDayRestingBpm = result.previousDayRestingBpm,
             dayHrvSamples = result.dayHrvSamples,
             dayHrvMs = result.dayHrvMs,
+            dayHrv = result.dayHrv,
             previousDayHrvMs = result.previousDayHrvMs,
             dailyRestingHR = result.dailyRestingHR,
             previousDailyRestingHR = result.previousDailyRestingHR,
@@ -150,6 +151,7 @@ private fun HeartUiState.toLoadResult(): HeartPeriodLoadResult =
         previousDayRestingBpm = previousDayRestingBpm,
         dayHrvSamples = dayHrvSamples,
         dayHrvMs = dayHrvMs,
+        dayHrv = dayHrv,
         previousDayHrvMs = previousDayHrvMs,
         dailyRestingHR = dailyRestingHR,
         previousDailyRestingHR = previousDailyRestingHR,
@@ -250,7 +252,9 @@ private fun hrvDisplay(
         hrvDayComparison = result.dayHrvMs?.let { current ->
             result.previousDayHrvMs?.let { previous -> periodComparison(current, previous) }
         },
-        hrvBaselineValues = result.baselineDailyHrv.map { BaselineValue(it.date, it.rmssdMs) },
+        hrvBaselineValues = result.baselineDailyHrv
+            .filterNot { it.isDaytime }
+            .map { BaselineValue(it.date, it.rmssdMs) },
         vitalsTrackedDates = if (hasDayHrv) listOf(query.selectedDate) else sorted.map { it.date },
         vitalsSampleCount = if (hasDayHrv) result.dayHrvSamples.size.coerceAtLeast(1) else sorted.size,
     )

@@ -621,4 +621,9 @@
         <item quantity="one">σε %d ημέρα</item>
         <item quantity="other">σε %d ημέρες</item>
     </plurals>
+    <string name="hrv_trend_seven_day">Μέσος όρος 7 ημερών</string>
+    <string name="hrv_trend_normal">φυσιολογικό εύρος</string>
+    <string name="hrv_trend_no_reading">καμία μέτρηση</string>
+    <string name="hrv_trend_daytime">Μέτρηση ημέρας</string>
+    <string name="hrv_trend_legend">Σκιασμένη ζώνη: %1$s · Γκρι σημάδια: %2$s</string>
 </resources>

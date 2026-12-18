@@ -273,4 +273,9 @@
         <item quantity="two">על פני %d ימים</item>
         <item quantity="other">על פני %d ימים</item>
     </plurals>
+    <string name="hrv_trend_seven_day">ממוצע 7 ימים</string>
+    <string name="hrv_trend_normal">טווח תקין</string>
+    <string name="hrv_trend_no_reading">אין מדידה</string>
+    <string name="hrv_trend_daytime">מדידת יום</string>
+    <string name="hrv_trend_legend">הרצועה המוצללת: %1$s · סימנים אפורים: %2$s</string>
 </resources>

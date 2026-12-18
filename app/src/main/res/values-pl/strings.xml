@@ -579,6 +579,11 @@
     <string name="metric_average_heart_rate">Średnie tętno</string>
     <string name="metric_resting_heart_rate">Tętno spoczynkowe</string>
     <string name="metric_hrv">Zmienność rytmu serca (HRV)</string>
+    <string name="hrv_trend_seven_day">Średnia z 7 dni</string>
+    <string name="hrv_trend_normal">zakres normalny</string>
+    <string name="hrv_trend_no_reading">brak pomiaru</string>
+    <string name="hrv_trend_daytime">Pomiar dzienny</string>
+    <string name="hrv_trend_legend">Zacieniowany pas: %1$s · Szare znaczniki: %2$s</string>
     <string name="metric_cardio_load">Obciążenie kardio</string>
     <string name="metric_weekly_cardio_load">Tygodniowe kardio</string>
     <string name="metric_energy_burned">Kalorie całkowite</string>

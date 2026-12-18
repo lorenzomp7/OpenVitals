@@ -25,6 +25,7 @@ import tech.mmarca.openvitals.core.period.PeriodLoadQuery
 import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.domain.model.HealthConnectAvailability
 import tech.mmarca.openvitals.domain.model.HeartRateSample
+import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.HrvSample
 import tech.mmarca.openvitals.domain.model.RestingHeartRateSample
 import tech.mmarca.openvitals.healthconnect.HealthConnectManager
@@ -178,7 +179,7 @@ class HeartRepositoryTest {
         coVerify(exactly = 0) { hc.readRestingHeartRate(date) }
     }
 
-    @Test fun `DAY HRV uses raw full samples for selected day graph`() = runTest {
+    @Test fun `DAY HRV lists the raw samples and takes the day's value from the night`() = runTest {
         val date = LocalDate.of(2026, 6, 27)
         val zone = ZoneId.systemDefault()
         val start = date.atStartOfDay(zone).toInstant()
@@ -187,6 +188,7 @@ class HeartRepositoryTest {
             HrvSample(Instant.parse("2026-06-27T00:00:00Z"), 44.0, "sensor"),
             HrvSample(Instant.parse("2026-06-27T00:05:00Z"), 46.0, "sensor"),
         )
+        val night = DailyHrv(date, 38.5)
         val query = PeriodLoadQuery(
             range = TimeRange.DAY,
             anchorDate = date,
@@ -196,15 +198,36 @@ class HeartRepositoryTest {
         every { hc.availability() } returns HealthConnectAvailability.AVAILABLE
         coEvery { hc.grantedPermissions() } returns setOf(hrvPermission)
         coEvery { hc.readHrvSamples(any(), any()) } returns rawSamples
-        coEvery { hc.readDailyHRV(any(), any()) } returns emptyList()
+        coEvery { hc.readDailyHRV(date, date) } returns listOf(night)
+        coEvery { hc.readDailyHRV(query.windows.baseline.start, query.windows.baseline.end) } returns emptyList()
 
         val data = HeartRepositoryImpl(hc).loadHeartPeriod(query, HeartPeriodMetric.HRV)
 
         assertEquals(rawSamples, data.dayHrvSamples)
-        assertEquals(45.0, data.dayHrvMs ?: 0.0, 0.01)
+        // Not the 45 the two readings average to: the night's own value.
+        assertEquals(38.5, data.dayHrvMs ?: 0.0, 0.01)
+        assertEquals(night, data.dayHrv)
         assertNull(data.previousDayHrvMs)
         coVerify(exactly = 1) { hc.readHrvSamples(start, end) }
-        coVerify(exactly = 0) { hc.readDailyHRV(date, date) }
+        coVerify(exactly = 1) { hc.readDailyHRV(date, date) }
         coVerify(exactly = 1) { hc.readDailyHRV(query.windows.baseline.start, query.windows.baseline.end) }
+    }
+
+    @Test fun `DAY HRV with no night leaves the day's value empty rather than averaging the readings`() = runTest {
+        val date = LocalDate.of(2026, 6, 27)
+        val query = PeriodLoadQuery(range = TimeRange.DAY, anchorDate = date, today = date)
+        val hc = mockk<HealthConnectManager>()
+        every { hc.availability() } returns HealthConnectAvailability.AVAILABLE
+        coEvery { hc.grantedPermissions() } returns setOf(hrvPermission)
+        coEvery { hc.readHrvSamples(any(), any()) } returns listOf(
+            HrvSample(Instant.parse("2026-06-27T15:00:00Z"), 150.0, "sensor"),
+        )
+        coEvery { hc.readDailyHRV(any(), any()) } returns emptyList()
+
+        val data = HeartRepositoryImpl(hc).loadHeartPeriod(query, HeartPeriodMetric.HRV)
+
+        assertEquals(1, data.dayHrvSamples.size)
+        assertNull(data.dayHrvMs)
+        assertNull(data.dayHrv)
     }
 }

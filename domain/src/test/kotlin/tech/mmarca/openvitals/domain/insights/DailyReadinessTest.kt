@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.DashboardData
 import tech.mmarca.openvitals.domain.model.DashboardMetric
 import tech.mmarca.openvitals.domain.model.DashboardWeeklyCardioLoad
@@ -29,6 +30,7 @@ class DailyReadinessTest {
                 restingHeartRateBaselineBpm = 58,
                 hrvRmssdMs = 62.0,
                 hrvBaselineRmssdMs = 56.0,
+                hrvNightlyHistory = nightlyHistory(recentMs = 58.0, normalMs = 56.0),
                 avgHeartRateBpm = 68,
                 weeklyCardioLoad = weeklyLoad(current = 90, target = 100, today = 12),
                 weeklyIntensityMinutes = weeklyIntensity(minutes = 160, today = 34),
@@ -68,6 +70,7 @@ class DailyReadinessTest {
                 restingHeartRateBaselineBpm = 58,
                 hrvRmssdMs = 35.0,
                 hrvBaselineRmssdMs = 55.0,
+                hrvNightlyHistory = nightlyHistory(recentMs = 35.0, normalMs = 55.0),
                 avgHeartRateBpm = 94,
                 weeklyCardioLoad = weeklyLoad(current = 145, target = 100, today = 20),
                 loadedMetrics = setOf(
@@ -82,7 +85,7 @@ class DailyReadinessTest {
 
         assertEquals(ReadinessState.REST, insight.state)
         assertEquals(ReadinessRecommendationType.REST, insight.recommendationType)
-        assertEquals(HrvStatus.UNUSUALLY_LOW, insight.hrvStatus.status)
+        assertEquals(HrvStatus.LOW, insight.hrvStatus.status)
         assertEquals(PhysiologicalStressLevel.HIGH, insight.physiologicalStress.level)
         assertTrue(insight.recoveryModeSuggested)
         assertTrue(insight.score < 40)
@@ -90,40 +93,71 @@ class DailyReadinessTest {
         assertTrue(insight.recommendation.contains("Avoid intense training"))
     }
 
+    /** 60 nights around [normalMs] (10 % either side, alternating), then 7 nights at [recentMs]. */
+    private fun nightlyHistory(recentMs: Double, normalMs: Double): List<DailyHrv> =
+        (7L..66L).map { DailyHrv(date.minusDays(it), if (it % 2 == 0L) normalMs * 0.9 else normalMs * 1.1) } +
+            (0L..6L).map { DailyHrv(date.minusDays(it), recentMs) }
+
     @Test
-    fun hrvStatusUsesPersonalBaselineThresholds() {
+    fun hrvStatusUsesTheSevenNightTrendAgainstTheNormalBand() {
         assertEquals(
             HrvStatus.BALANCED,
-            calculateHrvStatus(hrvRmssdMs = 51.0, baselineRmssdMs = 50.0, hasHrvData = true).status,
+            calculateHrvStatus(nightlyHistory(55.0, 56.0), date, hasHrvData = true).status,
         )
         assertEquals(
             HrvStatus.LOW,
-            calculateHrvStatus(hrvRmssdMs = 42.0, baselineRmssdMs = 50.0, hasHrvData = true).status,
-        )
-        assertEquals(
-            HrvStatus.UNUSUALLY_LOW,
-            calculateHrvStatus(hrvRmssdMs = 34.0, baselineRmssdMs = 50.0, hasHrvData = true).status,
+            calculateHrvStatus(nightlyHistory(40.0, 56.0), date, hasHrvData = true).status,
         )
         assertEquals(
             HrvStatus.HIGH,
-            calculateHrvStatus(hrvRmssdMs = 58.0, baselineRmssdMs = 50.0, hasHrvData = true).status,
+            calculateHrvStatus(nightlyHistory(80.0, 56.0), date, hasHrvData = true).status,
         )
+        val low = calculateHrvStatus(nightlyHistory(40.0, 56.0), date, hasHrvData = true)
+        assertEquals(40.0, checkNotNull(low.currentRmssdMs), 0.0001)
+        assertTrue(checkNotNull(low.percentFromBaseline) < 0)
+        assertEquals(55.7, checkNotNull(low.baselineRmssdMs), 0.1)
+    }
+
+    @Test
+    fun hrvStatusNeedsFourteenNightsAndALastWeek() {
+        val tenNights = (0L..9L).map { DailyHrv(date.minusDays(it), 50.0) }
         assertEquals(
-            HrvStatus.UNUSUALLY_HIGH,
-            calculateHrvStatus(hrvRmssdMs = 66.0, baselineRmssdMs = 50.0, hasHrvData = true).status,
+            HrvStatus.NEEDS_MORE_HRV,
+            calculateHrvStatus(tenNights, date, hasHrvData = true).status,
+        )
+        // The normal is there, but no night in the last 7 days.
+        val staleHistory = nightlyHistory(50.0, 56.0).filter { it.date.isBefore(date.minusDays(6)) }
+        assertEquals(
+            HrvStatus.NEEDS_MORE_HRV,
+            calculateHrvStatus(staleHistory, date, hasHrvData = true).status,
         )
         assertEquals(
             HrvStatus.NEEDS_MORE_HRV,
-            calculateHrvStatus(hrvRmssdMs = null, baselineRmssdMs = 50.0, hasHrvData = true).status,
+            calculateHrvStatus(nightlyHistory(50.0, 56.0), date, hasHrvData = false).status,
         )
         assertEquals(
             HrvStatus.NEEDS_MORE_HRV,
-            calculateHrvStatus(hrvRmssdMs = 50.0, baselineRmssdMs = null, hasHrvData = true).status,
+            calculateHrvStatus(emptyList(), date, hasHrvData = true).status,
         )
-        assertEquals(
-            HrvStatus.NEEDS_MORE_HRV,
-            calculateHrvStatus(hrvRmssdMs = 50.0, baselineRmssdMs = 50.0, hasHrvData = false).status,
+    }
+
+    @Test
+    fun aLowHrvSubtractsEightAndNoLongerCountsAsAnElevatedBodySignal() {
+        fun data(recent: Double) = DashboardData(
+            date = date,
+            hrvRmssdMs = recent,
+            hrvNightlyHistory = nightlyHistory(recentMs = recent, normalMs = 56.0),
+            loadedMetrics = setOf(DashboardMetric.HRV),
         )
+
+        val balanced = calculateDailyReadiness(data(56.0))
+        val low = calculateDailyReadiness(data(30.0))
+        val veryLow = calculateDailyReadiness(data(15.0))
+
+        // BALANCED adds 5 and LOW takes 8, however far below the band the week is.
+        assertEquals(13, balanced.score - low.score)
+        assertEquals(low.score, veryLow.score)
+        assertTrue(low.factors.none { it.kind == ReadinessFactorKind.STRESS_HIGH })
     }
 
     @Test
@@ -137,6 +171,7 @@ class DailyReadinessTest {
                 restingHeartRateBaselineBpm = 58,
                 hrvRmssdMs = 38.0,
                 hrvBaselineRmssdMs = 55.0,
+                hrvNightlyHistory = nightlyHistory(recentMs = 38.0, normalMs = 55.0),
                 latestBodyTemperatureCelsius = 38.0,
                 loadedMetrics = setOf(
                     DashboardMetric.SLEEP,
@@ -206,6 +241,7 @@ class DailyReadinessTest {
                 restingHeartRateBaselineBpm = 58,
                 hrvRmssdMs = 35.0,
                 hrvBaselineRmssdMs = 55.0,
+                hrvNightlyHistory = nightlyHistory(recentMs = 35.0, normalMs = 55.0),
                 avgHeartRateBpm = 94,
                 weeklyCardioLoad = weeklyLoad(current = 145, target = 100, today = 20),
                 loadedMetrics = setOf(
@@ -365,6 +401,7 @@ class DailyReadinessTest {
             restingHeartRateBaselineBpm = 56,
             hrvRmssdMs = 58.0,
             hrvBaselineRmssdMs = 56.0,
+            hrvNightlyHistory = nightlyHistory(recentMs = 57.0, normalMs = 56.0),
             avgHeartRateBpm = 66,
             bodyEnergyTimeline = bodyEnergy,
             loadedMetrics = setOf(

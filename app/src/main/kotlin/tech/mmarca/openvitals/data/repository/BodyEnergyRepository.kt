@@ -381,6 +381,7 @@ class BodyEnergyRepositoryImpl(
         }
         val hrvBaseline = async {
             heartRepository.loadDailyHRV(baselineStart, baselineEnd)
+                .filterNot { it.isDaytime }
                 .map { it.rmssdMs }
                 .filter { it > 0.0 }
                 .medianDoubleOrNull()

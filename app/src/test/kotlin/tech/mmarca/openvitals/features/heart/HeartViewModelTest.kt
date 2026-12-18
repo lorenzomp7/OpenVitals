@@ -69,6 +69,7 @@ class HeartViewModelTest {
                         previousDayRestingBpm = repo.loadRestingHeartRate(windows.previous.start),
                         baselineDailyRestingHR = repo.loadDailyRestingHR(windows.baseline.start, windows.baseline.end),
                         dayHrvMs = repo.loadHrvRmssd(query.selectedDate),
+                        dayHrv = repo.loadDailyHRV(query.selectedDate, query.selectedDate).firstOrNull(),
                         previousDayHrvMs = repo.loadHrvRmssd(windows.previous.start),
                         baselineDailyHrv = repo.loadDailyHRV(windows.baseline.start, windows.baseline.end),
                     )
@@ -114,6 +115,7 @@ class HeartViewModelTest {
                 HeartPeriodMetric.HRV -> if (query.range == TimeRange.DAY) {
                     HeartPeriodData(
                         dayHrvMs = repo.loadHrvRmssd(query.selectedDate),
+                        dayHrv = repo.loadDailyHRV(query.selectedDate, query.selectedDate).firstOrNull(),
                         baselineDailyHrv = repo.loadDailyHRV(windows.baseline.start, windows.baseline.end),
                     )
                 } else {
@@ -413,6 +415,17 @@ class HeartViewModelTest {
         val vm = heartViewModel(repo, emptyVitalsRepo(), selectedMetric = HeartMetric.RESTING_HEART_RATE)
         vm.selectRange(TimeRange.DAY)
         assertNull(vm.uiState.value.dayRestingBpm)
+    }
+
+    @Test fun `DAY range carries the day's night value and its daytime flag into the state`() = runTest {
+        val repo = emptyRepo()
+        coEvery { repo.loadDailyHRV(any(), any()) } returns listOf(DailyHrv(today, 41.0, isDaytime = true))
+        val vm = heartViewModel(repo, emptyVitalsRepo(), selectedMetric = HeartMetric.HRV)
+        vm.selectRange(TimeRange.DAY)
+
+        val dayHrv = vm.uiState.value.dayHrv
+        assertEquals(41.0, dayHrv!!.rmssdMs, 0.001)
+        assertTrue(dayHrv.isDaytime)
     }
 
     @Test fun `DAY range leaves dayHrvMs null when repo returns null`() = runTest {
