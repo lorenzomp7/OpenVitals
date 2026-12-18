@@ -616,4 +616,9 @@
     <string name="dashboard_detail_label_blood_pressure">ΑΠ</string>
     <string name="dashboard_detail_label_blood_glucose">Γλυκόζη</string>
     <string name="dashboard_detail_label_skin_temperature">Θερμ. δέρματος</string>
+    <string name="baseline_status_building">Η βάση αναφοράς δημιουργείται (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">σε %d ημέρα</item>
+        <item quantity="other">σε %d ημέρες</item>
+    </plurals>
 </resources>

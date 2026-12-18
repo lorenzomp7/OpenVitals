@@ -1075,6 +1075,13 @@
     <string name="baseline_status_below">Ниже</string>
     <string name="baseline_status_unusual_high">Необычно высокое значение</string>
     <string name="baseline_status_unusual_low">Необычно низкое значение</string>
+    <string name="baseline_status_building">Базовый уровень формируется (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">за %d день</item>
+        <item quantity="few">за %d дня</item>
+        <item quantity="many">за %d дней</item>
+        <item quantity="other">за %d дня</item>
+    </plurals>
     <string name="section_metric_context">Контекст</string>
     <string name="interpretation_bp_title">Категория артериального давления</string>
     <string name="interpretation_bp_optimal">Оптимальное</string>

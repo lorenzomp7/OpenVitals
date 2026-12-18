@@ -720,6 +720,12 @@
     <string name="baseline_status_below">Por debajo</string>
     <string name="baseline_status_unusual_high">Alto inusual</string>
     <string name="baseline_status_unusual_low">Bajo inusual</string>
+    <string name="baseline_status_building">Base en construcción (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">en %d día</item>
+        <item quantity="many">en %d de días</item>
+        <item quantity="other">en %d días</item>
+    </plurals>
     <string name="section_metric_context">Contexto</string>
     <string name="interpretation_bp_title">Categoría de presión arterial</string>
     <string name="interpretation_bp_optimal">Óptima</string>

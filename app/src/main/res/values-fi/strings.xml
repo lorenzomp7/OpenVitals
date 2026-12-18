@@ -1120,6 +1120,11 @@
     <string name="baseline_status_below">Alle</string>
     <string name="baseline_status_unusual_high">Epätavallisen korkea</string>
     <string name="baseline_status_unusual_low">Epätavallisen matala</string>
+    <string name="baseline_status_building">Perustaso muodostumassa (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">%d päivältä</item>
+        <item quantity="other">%d päivältä</item>
+    </plurals>
     <string name="section_metric_context">Tausta</string>
     <string name="interpretation_bp_title">Verenpaineluokka</string>
     <string name="interpretation_bp_optimal">Optimaalinen</string>

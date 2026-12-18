@@ -792,6 +792,10 @@
     <string name="baseline_status_below">偏低</string>
     <string name="baseline_status_unusual_high">异常偏高</string>
     <string name="baseline_status_unusual_low">异常偏低</string>
+    <string name="baseline_status_building">基线建立中 (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="other">基于 %d 天</item>
+    </plurals>
     <string name="section_metric_context">背景</string>
     <string name="interpretation_bp_title">血压分类</string>
     <string name="interpretation_bp_optimal">理想</string>

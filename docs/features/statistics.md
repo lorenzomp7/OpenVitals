@@ -28,7 +28,7 @@ Depending on the metric, OpenVitals can show:
 - Active days or logged days.
 - Reading counts and sample counts.
 - Previous-period comparison.
-- Personal baseline.
+- Personal baseline: the mean and sample standard deviation of the 30, 60 or 90 days before the period (the period's own first day is left out, so a day never moves its own average). The main window is the shortest one with at least 7 days. From 7 days the tile reads above, usual or below; "unusual" needs 14 days. Under 7 days it reads "Baseline building (n/14)" with no sign or deviation. The usual-range tile says how many days it rests on.
 - Goal progress and streaks.
 
 ## Charts And Entries

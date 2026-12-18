@@ -334,7 +334,7 @@ internal fun SingleBodyMetricStatisticsContent(
                     insight = personalBaselineInsight(
                         currentValue = current,
                         values = baselineValues,
-                        referenceDate = period.start.minusDays(1),
+                        referenceDate = period.start,
                     ),
                     unitFormatter = unitFormatter,
                     valueFormatter = comparisonValueFormatter,
@@ -416,7 +416,7 @@ internal fun BodyNumericStatisticsContent(
                 insight = personalBaselineInsight(
                     currentValue = baselineCurrentValue,
                     values = baselineValues,
-                    referenceDate = period.start.minusDays(1),
+                    referenceDate = period.start,
                 ),
                 unitFormatter = unitFormatter,
                 valueFormatter = comparisonValueFormatter,

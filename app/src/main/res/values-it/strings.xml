@@ -719,6 +719,12 @@
     <string name="baseline_status_below">Inferiore</string>
     <string name="baseline_status_unusual_high">Insolito alto</string>
     <string name="baseline_status_unusual_low">Insolito basso</string>
+    <string name="baseline_status_building">Linea di base in costruzione (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">su %d giorno</item>
+        <item quantity="many">su %d di giorni</item>
+        <item quantity="other">su %d giorni</item>
+    </plurals>
     <string name="section_metric_context">Contesto</string>
     <string name="interpretation_bp_title">Categoria pressione sanguigna</string>
     <string name="interpretation_bp_optimal">Ottimale</string>

@@ -798,6 +798,13 @@
     <string name="baseline_status_below">Pod</string>
     <string name="baseline_status_unusual_high">Neobvykle vysoké</string>
     <string name="baseline_status_unusual_low">Neobvykle nízké</string>
+    <string name="baseline_status_building">Základní hodnota se vytváří (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">za %d den</item>
+        <item quantity="few">za %d dny</item>
+        <item quantity="many">za %d dne</item>
+        <item quantity="other">za %d dní</item>
+    </plurals>
     <string name="section_metric_context">Souvislosti</string>
     <string name="interpretation_bp_title">Kategorie krevního tlaku</string>
     <string name="interpretation_bp_optimal">Optimální</string>

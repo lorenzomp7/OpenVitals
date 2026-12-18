@@ -207,7 +207,7 @@ internal fun HydrationStatistics(
             insight = personalBaselineInsight(
                 currentValue = summary.averageLiters,
                 values = display.baselineValues,
-                referenceDate = period.start.minusDays(1),
+                referenceDate = period.start,
             ),
             unitFormatter = unitFormatter,
             valueFormatter = { unitFormatter.hydration(it) },

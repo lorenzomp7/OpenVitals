@@ -794,6 +794,12 @@
     <string name="baseline_status_below">Abaixo</string>
     <string name="baseline_status_unusual_high">Invulgarmente alto</string>
     <string name="baseline_status_unusual_low">Invulgarmente baixo</string>
+    <string name="baseline_status_building">Linha de base em construção (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">em %d dia</item>
+        <item quantity="many">em %d de dias</item>
+        <item quantity="other">em %d dias</item>
+    </plurals>
     <string name="section_metric_context">Contexto</string>
     <string name="interpretation_bp_title">Categoria de tensão arterial</string>
     <string name="interpretation_bp_optimal">Ótima</string>

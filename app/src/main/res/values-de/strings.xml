@@ -715,6 +715,11 @@
     <string name="baseline_status_below">Darunter</string>
     <string name="baseline_status_unusual_high">Ungewöhnlich hoch</string>
     <string name="baseline_status_unusual_low">Ungewöhnlich niedrig</string>
+    <string name="baseline_status_building">Basiswert im Aufbau (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">über %d Tag</item>
+        <item quantity="other">über %d Tage</item>
+    </plurals>
     <string name="section_metric_context">Kontext</string>
     <string name="interpretation_bp_title">Blutdruckkategorie</string>
     <string name="interpretation_bp_optimal">Optimal</string>

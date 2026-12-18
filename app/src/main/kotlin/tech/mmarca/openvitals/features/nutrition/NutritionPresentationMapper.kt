@@ -127,7 +127,7 @@ private fun buildMetricDisplay(
         baselineInsight = personalBaselineInsight(
             currentValue = averageValue,
             values = baselineSeries.values.map { BaselineValue(it.date, it.value) },
-            referenceDate = period.start.minusDays(1),
+            referenceDate = period.start,
         ),
     )
 }

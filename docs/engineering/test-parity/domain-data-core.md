@@ -246,8 +246,9 @@ Kotlin counterpart: app/src/test/kotlin/tech/mmarca/openvitals/domain/insights/P
 | marksValuesInsideStandardDeviationAsUsual | PORTED | PersonalBaselineTest.kt: `marksValuesInsideStandardDeviationAsUsual` | — |
 | marksValuesOutsideUsualRangeButBelowAnomalyThreshold | PORTED | PersonalBaselineTest.kt: `marksValuesOutsideUsualRangeButBelowAnomalyThreshold` | — |
 | marksTwoStandardDeviationsAsAnomaly | PORTED | PersonalBaselineTest.kt: `marksTwoStandardDeviationsAsAnomaly` | — |
-| returnsNullWhenThereAreNotEnoughSamples | PORTED | PersonalBaselineTest.kt: `returnsNullWhenThereAreNotEnoughSamples` | — |
+| returnsNullWhenThereAreNotEnoughSamples | PORTED | PersonalBaselineTest.kt: `returnsNullWhenThereAreNoSamples` | Renamed: with 1 to 6 samples the baseline is now BUILDING, only 0 samples is null |
 | — | KOTLIN-ONLY | PersonalBaselineTest.kt: `dropsZeroAndNegativeDaysByDefault`, `keepsZeroAndNegativeDaysForASignedMetric` | `includeNonPositive`: a signed metric (skin temperature variation) keeps its negative days |
+| — | KOTLIN-ONLY | PersonalBaselineTest.kt: `aTodayExtremeDoesNotMoveItsOwnAverage`, `fiveSamplesNeverReadUnusual`, `sevenToThirteenSamplesAllowAboveBelowButNotUnusual`, `fourteenSamplesAllowUnusual`, `usesSampleStandardDeviation`, `primaryWindowIsShortestWithEnoughSamples`, `logScaleComparesInLn` | The window ends the day before the reference date; 7 samples for above/below, 14 for unusual, sample standard deviation, shortest window with enough samples, `logScale` for HRV |
 
 ## test/domain/insights/route_elevation_test.dart
 Kotlin counterpart: app/src/test/kotlin/tech/mmarca/openvitals/domain/insights/RouteElevationTest.kt

@@ -1097,6 +1097,13 @@
     <string name="baseline_status_below">Poniżej</string>
     <string name="baseline_status_unusual_high">Nietypowo wysoko</string>
     <string name="baseline_status_unusual_low">Nietypowo nisko</string>
+    <string name="baseline_status_building">Poziom bazowy w budowie (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">z %d dnia</item>
+        <item quantity="few">z %d dni</item>
+        <item quantity="many">z %d dni</item>
+        <item quantity="other">z %d dnia</item>
+    </plurals>
     <string name="section_metric_context">Kontekst</string>
     <string name="interpretation_bp_title">Kategoria ciśnienia krwi</string>
     <string name="interpretation_bp_optimal">Optymalne</string>

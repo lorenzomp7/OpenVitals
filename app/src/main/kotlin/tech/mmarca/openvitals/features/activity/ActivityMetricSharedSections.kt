@@ -299,7 +299,7 @@ internal fun ActivityPeriodStatisticsGrid(
             insight = personalBaselineInsight(
                 currentValue = baselineCurrentValue,
                 values = baselineValues,
-                referenceDate = period.start.minusDays(1),
+                referenceDate = period.start,
             ),
             unitFormatter = unitFormatter,
             valueFormatter = comparisonValueFormatter,

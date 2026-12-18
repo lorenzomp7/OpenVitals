@@ -267,4 +267,10 @@
     <string name="dashboard_detail_label_blood_pressure">לחץ דם</string>
     <string name="dashboard_detail_label_blood_glucose">סוכר</string>
     <string name="dashboard_detail_label_skin_temperature">טמפ׳ עור</string>
+    <string name="baseline_status_building">קו הבסיס בבנייה (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">על פני %d יום</item>
+        <item quantity="two">על פני %d ימים</item>
+        <item quantity="other">על פני %d ימים</item>
+    </plurals>
 </resources>

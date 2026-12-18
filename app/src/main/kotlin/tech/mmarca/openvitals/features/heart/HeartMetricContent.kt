@@ -685,6 +685,7 @@ internal fun LazyListScope.hrvContent(
                         period = period,
                         baselineCurrentValue = hrvMs,
                         baselineValues = display.hrvBaselineValues,
+                        baselineLogScale = true,
                     )
                 },
                 entries = {

@@ -19,7 +19,7 @@ Heart metrics:
 
 - Average heart rate.
 - Resting heart rate.
-- HRV.
+- HRV. Its personal baseline compares in natural log (`logScale`): the average is the geometric mean and the usual range is exp(mean ± SD), since HRV skews right.
 
 Vitals metrics:
 

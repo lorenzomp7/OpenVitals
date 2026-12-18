@@ -64,7 +64,7 @@ object MindfulnessPresentationMapper {
             baselineInsight = personalBaselineInsight(
                 currentValue = dailyMinutes.map { it.minutes }.takeIf { it.isNotEmpty() }?.average() ?: 0.0,
                 values = baselineValues,
-                referenceDate = selectedPeriod.start.minusDays(1),
+                referenceDate = selectedPeriod.start,
             ),
             crossMetricInsight = crossMetricInsight(
                 primaryValues = dailyMinutes.map { CrossMetricValue(it.date, it.minutes) },

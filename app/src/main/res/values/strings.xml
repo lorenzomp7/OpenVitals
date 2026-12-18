@@ -1106,6 +1106,11 @@
     <string name="baseline_status_below">Below</string>
     <string name="baseline_status_unusual_high">Unusual high</string>
     <string name="baseline_status_unusual_low">Unusual low</string>
+    <string name="baseline_status_building">Baseline building (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">over %d day</item>
+        <item quantity="other">over %d days</item>
+    </plurals>
     <string name="section_metric_context">Context</string>
     <string name="interpretation_bp_title">Blood pressure category</string>
     <string name="interpretation_bp_optimal">Optimal</string>

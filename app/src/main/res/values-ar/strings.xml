@@ -266,4 +266,13 @@
     <string name="dashboard_detail_label_blood_pressure">ضغط الدم</string>
     <string name="dashboard_detail_label_blood_glucose">الجلوكوز</string>
     <string name="dashboard_detail_label_skin_temperature">حرارة الجلد</string>
+    <string name="baseline_status_building">جارٍ بناء خط الأساس (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="zero">على مدى %d يوم</item>
+        <item quantity="one">على مدى %d يوم</item>
+        <item quantity="two">على مدى %d يومين</item>
+        <item quantity="few">على مدى %d أيام</item>
+        <item quantity="many">على مدى %d يومًا</item>
+        <item quantity="other">على مدى %d يوم</item>
+    </plurals>
 </resources>

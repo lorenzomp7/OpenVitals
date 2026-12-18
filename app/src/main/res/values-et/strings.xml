@@ -716,6 +716,11 @@
     <string name="baseline_status_below">Alla</string>
     <string name="baseline_status_unusual_high">Ebatavaliselt kõrge</string>
     <string name="baseline_status_unusual_low">Ebatavaliselt madal</string>
+    <string name="baseline_status_building">Lähtetase kujuneb (%1$d/%2$d)</string>
+    <plurals name="stat_baseline_days">
+        <item quantity="one">%d päeva põhjal</item>
+        <item quantity="other">%d päeva põhjal</item>
+    </plurals>
     <string name="section_metric_context">Kontekst</string>
     <string name="interpretation_bp_title">Vererõhu kategooria</string>
     <string name="interpretation_bp_optimal">Optimaalne</string>

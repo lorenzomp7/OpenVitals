@@ -478,7 +478,7 @@ private fun WorkoutStatisticsSectionContent(
                 insight = personalBaselineInsight(
                     currentValue = dailyMinutes.takeIf { it.isNotEmpty() }?.average() ?: 0.0,
                     values = baselineValues,
-                    referenceDate = period.start.minusDays(1),
+                    referenceDate = period.start,
                 ),
                 unitFormatter = unitFormatter,
                 valueFormatter = { unitFormatter.minutes(it.roundToLong()) },
