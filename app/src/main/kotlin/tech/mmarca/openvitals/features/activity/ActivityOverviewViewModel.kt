@@ -6,8 +6,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import tech.mmarca.openvitals.domain.insights.CardioLoadConfidence
 import tech.mmarca.openvitals.domain.insights.CardioLoadEstimate
-import tech.mmarca.openvitals.domain.insights.CardioLoadTimeWindow
-import tech.mmarca.openvitals.domain.insights.calculateCardioLoad
+import tech.mmarca.openvitals.domain.insights.CardioLoadDiscipline
 import tech.mmarca.openvitals.core.presentation.ScreenError
 import tech.mmarca.openvitals.core.presentation.toScreenError
 import tech.mmarca.openvitals.core.performance.DefaultDispatcherProvider
@@ -59,6 +58,9 @@ data class ActivityOverviewDay(
     val workouts: List<ExerciseData> = emptyList(),
     val hrvRmssdMs: Double? = null,
     val cardioLoadScore: CardioLoadEstimate = CardioLoadEstimate.NoData,
+    /** Null when the day's heart rate cannot be used. */
+    val heartPoints: Double? = null,
+    val disciplineLoads: Map<CardioLoadDiscipline, Double> = emptyMap(),
 ) {
     val hasActivity: Boolean
         get() = steps > 0L ||
@@ -82,6 +84,7 @@ data class ActivityOverviewUiState(
     val days: List<ActivityOverviewDay> = emptyList(),
     val activityWeekMode: ActivityWeekMode = ActivityWeekMode.MONDAY_TO_SUNDAY,
     val weeklyCardioGoal: Double = MetricDailyGoalKey.WEEKLY_CARDIO_LOAD.defaultValue,
+    val cardioInsights: CardioLoadInsights? = null,
     val error: ScreenError? = null,
 ) {
     val today: ActivityOverviewDay
@@ -105,6 +108,7 @@ class ActivityOverviewViewModel @Inject constructor(
     private val calorieDisplayPreferences: CalorieDisplayPreferences,
     private val bodyProfilePreferences: BodyProfilePreferences,
     private val dailyGoalPreferences: DailyGoalPreferences,
+    private val cardioLoadHistoryLoader: CardioLoadHistoryLoader,
     private val dispatchers: DispatcherProvider = DefaultDispatcherProvider,
     savedStateHandle: androidx.lifecycle.SavedStateHandle,
 ) : ViewModel() {
@@ -178,15 +182,31 @@ class ActivityOverviewViewModel @Inject constructor(
             }.onSuccess { result ->
                 if (!isCurrent) return@load
                 val profile = bodyProfilePreferences.bodyProfile().normalized(end)
-                val days = withContext(dispatchers.default) {
-                    result.toDays(start, end, profile)
+                val weekMode = _uiState.value.activityWeekMode.toWeekPeriodMode()
+                // Only the form of the same day stays: another day's form would be a wrong one.
+                val previousForm = _uiState.value.cardioInsights?.trainingForm?.takeIf { it.latest.date == today }
+                val (days, insights) = withContext(dispatchers.default) {
+                    val loaded = result.toDays(start, end, profile)
+                    // The form of the last load of this day stays until the new one is ready.
+                    loaded to buildCardioLoadInsights(loaded, null, today, weekMode)
+                        .copy(trainingForm = previousForm)
                 }
                 if (!isCurrent) return@load
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     selectedDate = today,
                     days = days,
+                    cardioInsights = insights,
                 )
+                // The older days come second: the screen is already usable, the form fills in.
+                val older = cardioLoadHistoryLoader.olderDays(end, start, profile)
+                if (!isCurrent) return@load
+                // A history with a day missing is no history: the form stays hidden (null).
+                val withForm = withContext(dispatchers.default) {
+                    buildCardioLoadInsights(days, older, today, weekMode)
+                }
+                if (!isCurrent) return@load
+                _uiState.value = _uiState.value.copy(cardioInsights = withForm)
             }.onFailure { error ->
                 if (!isCurrent) return@load
                 _uiState.value = _uiState.value.copy(
@@ -259,8 +279,19 @@ class ActivityOverviewViewModel @Inject constructor(
             val daySteps = stepsByDate[date]
             val dayNutrition = nutritionByDate[date]
             val dayHrv = hrvByDate[date]
-            val dayWorkouts = workouts.overlapping(date, zone)
+            val dayWorkouts = workouts.overlappingDay(date, zone)
             val daySamples = heartRateSamplesByDate[date].orEmpty()
+            val dayLoad = computeCardioLoadDay(
+                date = date,
+                steps = daySteps,
+                samples = daySamples,
+                workouts = dayWorkouts,
+                restingHeartRate = restingHeartRateByDate[date]?.bpm,
+                baselineRestingHeartRate = baselineRestingHeartRate,
+                observedMaxHeartRate = observedMaxHeartRate,
+                profile = profile,
+                zone = zone,
+            )
             ActivityOverviewDay(
                 date = date,
                 steps = daySteps?.steps ?: 0L,
@@ -270,38 +301,11 @@ class ActivityOverviewViewModel @Inject constructor(
                 energyBurnedSource = dayNutrition?.caloriesBurnedSource ?: CaloriesBurnedSource.NO_DATA,
                 workouts = dayWorkouts,
                 hrvRmssdMs = dayHrv?.rmssdMs,
-                cardioLoadScore = calculateCardioLoad(
-                    steps = daySteps,
-                    samples = daySamples,
-                    restingHeartRate = restingHeartRateByDate[date]?.bpm,
-                    baselineRestingHeartRate = baselineRestingHeartRate,
-                    observedMaxHeartRate = observedMaxHeartRate,
-                    activityWindows = dayWorkouts.toCardioLoadTimeWindows(date, zone),
-                    ageYears = profile.ageYears(date),
-                    explicitMaxHeartRate = profile.maxHeartRateBpm?.toLong(),
-                    sex = profile.sex,
-                ),
+                cardioLoadScore = dayLoad.estimate,
+                heartPoints = dayLoad.heartPoints,
+                disciplineLoads = dayLoad.disciplineLoads,
             )
         }.toList()
-    }
-}
-
-private fun List<ExerciseData>.overlapping(date: LocalDate, zone: ZoneId): List<ExerciseData> {
-    val dayStart = date.atStartOfDay(zone).toInstant()
-    val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
-    return filter { workout ->
-        workout.endTime.isAfter(dayStart) && workout.startTime.isBefore(dayEnd)
-    }.sortedByDescending { it.startTime }
-}
-
-private fun List<ExerciseData>.toCardioLoadTimeWindows(date: LocalDate, zone: ZoneId): List<CardioLoadTimeWindow> {
-    val dayStart = date.atStartOfDay(zone).toInstant()
-    val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
-    return mapNotNull { workout ->
-        CardioLoadTimeWindow(
-            start = maxOf(workout.startTime, dayStart),
-            end = minOf(workout.endTime, dayEnd),
-        ).takeIf { it.durationMinutes > 0.0 }
     }
 }
 

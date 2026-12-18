@@ -39,7 +39,9 @@ import tech.mmarca.openvitals.domain.insights.BanisterTrimpUrl
 import tech.mmarca.openvitals.domain.insights.CardioLoadConfidence
 import tech.mmarca.openvitals.domain.insights.CardioLoadEstimate
 import tech.mmarca.openvitals.domain.insights.CardioLoadMethod
+import tech.mmarca.openvitals.domain.insights.GabbettTrainingInjuryUrl
 import tech.mmarca.openvitals.domain.insights.GulatiMaxHeartRateUrl
+import tech.mmarca.openvitals.domain.insights.NesPaiStudyUrl
 import tech.mmarca.openvitals.domain.insights.TanakaMaxHeartRateUrl
 import tech.mmarca.openvitals.domain.insights.TrainingLoadReviewUrl
 import tech.mmarca.openvitals.core.presentation.DisplayValue
@@ -79,6 +81,7 @@ fun CardioLoadDetailScreen(
             else -> CardioLoadDetailContent(
                 day = state.today,
                 weeklyGoal = state.weeklyCardioGoal,
+                insights = state.cardioInsights,
                 onChangeWeeklyGoal = viewModel::changeWeeklyCardioGoal,
                 unitFormatter = unitFormatter,
             )
@@ -90,6 +93,7 @@ fun CardioLoadDetailScreen(
 private fun CardioLoadDetailContent(
     day: ActivityOverviewDay,
     weeklyGoal: Double,
+    insights: CardioLoadInsights?,
     onChangeWeeklyGoal: (Int) -> Unit,
     unitFormatter: UnitFormatter,
 ) {
@@ -119,6 +123,34 @@ private fun CardioLoadDetailContent(
                     onChangeGoal = onChangeWeeklyGoal,
                     modifier = detailCardModifier(),
                 )
+            }
+            if (insights != null) {
+                item { SectionHeader(stringResource(R.string.cardio_heart_points_title)) }
+                item {
+                    HeartPointsCard(
+                        week = insights.heartPoints,
+                        unitFormatter = unitFormatter,
+                        modifier = detailCardModifier(),
+                    )
+                }
+                item { SectionHeader(stringResource(R.string.cardio_load_status_title)) }
+                item {
+                    TrainingStatusCard(
+                        target = insights.weeklyLoadTarget,
+                        unitFormatter = unitFormatter,
+                        modifier = detailCardModifier(),
+                    )
+                }
+                insights.trainingForm?.let { form ->
+                    item { SectionHeader(stringResource(R.string.cardio_form_title)) }
+                    item {
+                        TrainingFormCard(
+                            summary = form,
+                            unitFormatter = unitFormatter,
+                            modifier = detailCardModifier(),
+                        )
+                    }
+                }
             }
             item { SectionHeader(stringResource(R.string.cardio_load_calculation_title)) }
             item {
@@ -366,6 +398,14 @@ private fun ReferencesCard(
             ReferenceLinkButton(
                 title = stringResource(R.string.cardio_load_reference_gulati),
                 url = GulatiMaxHeartRateUrl,
+            )
+            ReferenceLinkButton(
+                title = stringResource(R.string.cardio_load_reference_nes),
+                url = NesPaiStudyUrl,
+            )
+            ReferenceLinkButton(
+                title = stringResource(R.string.cardio_load_reference_gabbett),
+                url = GabbettTrainingInjuryUrl,
             )
             ReferenceLinkButton(
                 title = stringResource(R.string.cardio_load_reference_health_connect),

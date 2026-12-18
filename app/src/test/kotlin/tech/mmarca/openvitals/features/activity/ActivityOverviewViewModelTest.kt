@@ -4,7 +4,9 @@ import androidx.lifecycle.SavedStateHandle
 import tech.mmarca.openvitals.data.repository.contract.FakePreferences
 import tech.mmarca.openvitals.core.presentation.ScreenError
 import tech.mmarca.openvitals.domain.insights.CardioLoadConfidence
+import tech.mmarca.openvitals.domain.insights.CardioLoadDiscipline
 import tech.mmarca.openvitals.domain.insights.CardioLoadMethod
+import tech.mmarca.openvitals.domain.insights.DisciplineLoadDay
 import tech.mmarca.openvitals.domain.preferences.ActivityWeekMode
 import tech.mmarca.openvitals.domain.preferences.BiologicalSex
 import tech.mmarca.openvitals.domain.preferences.BodyProfile
@@ -22,10 +24,16 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import tech.mmarca.openvitals.domain.insights.MetricDailyGoalKey
@@ -42,6 +50,7 @@ class ActivityOverviewViewModelTest {
         activityRepository: ActivityRepository,
         heartRepository: HeartRepository,
         preferences: FakePreferences = FakePreferences(),
+        cardioLoadHistoryLoader: CardioLoadHistoryLoader = emptyHistoryLoader(),
     ) = ActivityOverviewViewModel(
         activityRepository = activityRepository,
         heartRepository = heartRepository,
@@ -49,9 +58,14 @@ class ActivityOverviewViewModelTest {
         calorieDisplayPreferences = preferences,
         bodyProfilePreferences = preferences,
         dailyGoalPreferences = preferences,
+        cardioLoadHistoryLoader = cardioLoadHistoryLoader,
         dispatchers = mainDispatcherRule.dispatcherProvider,
         savedStateHandle = SavedStateHandle(),
     )
+
+    private fun emptyHistoryLoader(): CardioLoadHistoryLoader = mockk<CardioLoadHistoryLoader>(relaxed = true).also {
+        coEvery { it.olderDays(any(), any(), any()) } returns emptyList()
+    }
 
     private fun activityRepo(
         steps: List<DailySteps> = emptyList(),
@@ -320,6 +334,111 @@ class ActivityOverviewViewModelTest {
             heartRepo.loadDailyRestingHR(today.minusDays(29), today)
             heartRepo.loadDailyHRV(today.minusDays(29), today)
         }
+    }
+
+    @Test
+    fun `load asks the loader for the sixty days before the fresh thirty`() = runTest {
+        val loader = emptyHistoryLoader()
+
+        overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+
+        coVerify { loader.olderDays(today, today.minusDays(29), any()) }
+    }
+
+    @Test
+    fun `cardio insights carry heart points when there is heart rate`() = runTest {
+        val start = today.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant()
+        val heartRateSamples = (0..30).map { minute ->
+            HeartRateSample(start.plusSeconds(minute * 60L), 140L, source = "watch")
+        }
+        val vm = overviewViewModel(
+            activityRepository = activityRepo(),
+            heartRepository = heartRepo(
+                heartRateSamples = heartRateSamples,
+                restingHeartRate = listOf(DailyRestingHR(today, 60L)),
+            ),
+        )
+
+        val insights = vm.uiState.value.cardioInsights!!
+        assertTrue(insights.heartPoints != null)
+        assertTrue(vm.uiState.value.today.heartPoints!! > 0.0)
+        assertTrue(vm.uiState.value.today.disciplineLoads.values.sum() > 0.0)
+    }
+
+    private fun olderLoads() = (0 until 60).map {
+        DisciplineLoadDay(today.minusDays(89L - it), mapOf(CardioLoadDiscipline.RUNNING to 10.0))
+    }
+
+    @Test
+    fun `the form appears once the older days are there`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        coEvery { loader.olderDays(any(), any(), any()) } returns olderLoads()
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+    }
+
+    @Test
+    fun `an incomplete history hides the form instead of counting the missing days as rest`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        var calls = 0
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers { if (++calls == 1) olderLoads() else null }
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        vm.load(today)
+
+        assertNull(vm.uiState.value.cardioInsights!!.trainingForm)
+    }
+
+    @Test
+    fun `the form of the last load stays while the same day loads again and goes when the day changes`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        val gate = CompletableDeferred<List<DisciplineLoadDay>?>()
+        var calls = 0
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers { if (++calls == 1) olderLoads() else gate.await() }
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        vm.load(today)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        vm.load(today.minusDays(1))
+        assertNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        gate.complete(null)
+    }
+
+    @Test
+    fun `a load that is no longer current does not overwrite the newer one`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        val gate = CompletableDeferred<List<DisciplineLoadDay>?>()
+        var calls = 0
+        // The first read ignores its cancellation, so only the `isCurrent` check stops it.
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers {
+            if (++calls == 1) withContext(NonCancellable) { gate.await() } else olderLoads()
+        }
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+        vm.load(today)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        gate.complete(null)
+
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+    }
+
+    @Test
+    fun `cardio insights have no heart points and no status without data`() = runTest {
+        val vm = overviewViewModel(activityRepo(), heartRepo())
+
+        val insights = vm.uiState.value.cardioInsights!!
+        assertEquals(null, insights.heartPoints)
+        assertEquals(null, insights.weeklyLoadTarget.status)
+        assertEquals(null, insights.trainingForm)
     }
 
     @Test
