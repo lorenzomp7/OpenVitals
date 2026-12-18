@@ -59,4 +59,25 @@ class CardioLoadHistoryCodecTest {
     fun `empty text is not a history`() {
         assertNull(CardioLoadHistoryCodec.decode("", "one"))
     }
+
+    @Test
+    fun `a negative or non finite number spoils the text`() {
+        val base = CardioLoadHistoryCodec.encode("one", days)
+
+        assertNull(CardioLoadHistoryCodec.decode(base + "2026-06-04;-1.0;0;0;0;0\n", "one"))
+        assertNull(CardioLoadHistoryCodec.decode(base + "2026-06-04;NaN;0;0;0;0\n", "one"))
+        assertNull(CardioLoadHistoryCodec.decode(base + "2026-06-04;Infinity;0;0;0;0\n", "one"))
+    }
+
+    @Test
+    fun `a history without days round trips as empty`() {
+        val text = CardioLoadHistoryCodec.encode("one", emptyList())
+
+        assertEquals(emptyList<DisciplineLoadDay>(), CardioLoadHistoryCodec.decode(text, "one"))
+    }
+
+    @Test
+    fun `a text cut after the header is not a history`() {
+        assertNull(CardioLoadHistoryCodec.decode("openvitals-cardio-load-history 1\n", "one"))
+    }
 }

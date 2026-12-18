@@ -81,4 +81,35 @@ class WeeklyLoadTargetTest {
         assertEquals(60.0, target.lastSevenDaysLoad, tolerance)
         assertEquals(27, target.daysWithData)
     }
+
+    @Test
+    fun `days with data but no load at all give no status`() {
+        val target = calculateWeeklyLoadTarget(month { 0.0 }, today)
+
+        assertEquals(28, target.daysWithData)
+        assertNull(target.ratio)
+        assertNull(target.status)
+        assertNull(target.recommendedMin)
+    }
+
+    @Test
+    fun `no days at all give an empty target`() {
+        val target = calculateWeeklyLoadTarget(emptyList(), today)
+
+        assertEquals(0, target.daysWithData)
+        assertEquals(0.0, target.lastSevenDaysLoad, tolerance)
+        assertNull(target.status)
+    }
+
+    @Test
+    fun `a ratio of exactly one point three is still improving`() {
+        // 28-day total 4 x 70 = 280 with the last week at 91: ratio 91 / 70 = 1.3.
+        val target = calculateWeeklyLoadTarget(
+            month { if (it >= 21) 13.0 else (280.0 - 91.0) / 21.0 },
+            today,
+        )
+
+        assertEquals(1.3, target.ratio!!, tolerance)
+        assertEquals(TrainingLoadStatus.IMPROVING, target.status)
+    }
 }

@@ -137,4 +137,44 @@ class CardioLoadHistoryLoaderTest {
         assertTrue(result.isEmpty())
         assertFalse(file.exists())
     }
+
+    @Test
+    fun `a cache of another fingerprint is not used and the days are read again`() = runTest {
+        store.write("another zone|ffff", daysFrom(rangeStart, 60))
+
+        val result = loader.olderDays(end, freshStart, profile)
+
+        assertEquals(60, result.size)
+        coVerify { heartRepository.loadHeartRateSamples(rangeStart, rangeStart.plusDays(14)) }
+        assertEquals(60, store.read(fingerprint)!!.size)
+    }
+
+    @Test
+    fun `without heart rate access nothing is read or written`() = runTest {
+        coEvery { heartRepository.hasHeartRateReadAccess() } returns false
+        store.write(fingerprint, daysFrom(rangeStart, 40))
+        val before = file.readText()
+
+        val result = loader.olderDays(end, freshStart, profile)
+
+        assertEquals(40, result.size)
+        coVerify(exactly = 0) { activityRepository.loadWorkouts(any(), any()) }
+        assertEquals(before, file.readText())
+    }
+
+    @Test
+    fun `a freshly read range is read in blocks of fifteen days`() = runTest {
+        loader.olderDays(end, freshStart, profile)
+
+        coVerify(exactly = 4) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
+        coVerify(exactly = 1) { heartRepository.loadDailyRestingHR(any(), any()) }
+    }
+
+    @Test
+    fun `a fresh range shorter than the history window has no older days`() = runTest {
+        val result = loader.olderDays(end, rangeStart, profile)
+
+        assertTrue(result.isEmpty())
+        coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
+    }
 }

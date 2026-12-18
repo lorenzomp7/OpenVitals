@@ -118,4 +118,39 @@ class HeartPointsTest {
         assertNull(calculateHeartPointsWeek(week(null, null, null, null, null, null, null), firstDay.plusDays(6)))
         assertNotNull(calculateHeartPointsWeek(week(null, null, null, null, null, null, 0.0), firstDay.plusDays(6)))
     }
+
+    @Test
+    fun `samples out of order or twice at the same time give the same points`() {
+        val ordered = halfHour(133)
+        val shuffled = (ordered.reversed() + ordered.take(5))
+
+        assertEquals(20.0, calculateDailyHeartPoints(shuffled, 60L, 160L)!!, tolerance)
+    }
+
+    @Test
+    fun `a gap of exactly five minutes still counts and a longer one does not`() {
+        val start = Instant.parse("2026-08-03T10:00:00Z")
+        val five = listOf(
+            HeartRateSample(start, 133L, source = "watch"),
+            HeartRateSample(start.plusSeconds(5 * 60L), 133L, source = "watch"),
+        )
+
+        assertEquals(5.0 * 2.0 / 3.0, calculateDailyHeartPoints(five, 60L, 160L)!!, tolerance)
+    }
+
+    @Test
+    fun `heart rate only outside the seven days is not enough`() {
+        val days = week(20.0, null, null, null, null, null, null)
+
+        assertNull(calculateHeartPointsWeek(days, firstDay.plusDays(7)))
+    }
+
+    @Test
+    fun `a week with a day without heart rate still sums the others`() {
+        val result = calculateHeartPointsWeek(week(null, 40.0, null, 3.0, null, null, 20.0), firstDay.plusDays(6))!!
+
+        assertEquals(63.0, result.total, tolerance)
+        assertEquals(0.0, result.expiringTomorrow, tolerance)
+        assertNull(result.days.first().points)
+    }
 }
