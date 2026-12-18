@@ -867,6 +867,55 @@ class DashboardDataLoaderTest {
         assertEquals(3, data.hrvSampleCount)
     }
 
+    @Test fun `loadDashboard takes the night HRV when only HRV is asked for and the Sleep tile is not read`() = runTest {
+        val date = LocalDate.of(2026, 6, 10)
+        val hc = grantingHc(granted = setOf(sleepPermission, hrvPermission))
+        val night = SleepData(
+            id = "night",
+            startTime = atLocal(date.minusDays(1), 23),
+            endTime = atLocal(date, 7),
+            durationMs = Duration.ofHours(8).toMillis(),
+            source = "watch",
+        )
+        coEvery { hc.readSleepSessions(any(), any()) } returns listOf(night)
+        coEvery { hc.readHrvSamples(any(), any()) } returns listOf(
+            HrvSample(atLocal(date.minusDays(1), 23).plusSeconds(1_800), 40.0, "watch"),
+            HrvSample(atLocal(date, 3), 90.0, "watch"),
+            HrvSample(atLocal(date, 8), 20.0, "watch"),
+            HrvSample(atLocal(date, 14), 150.0, "watch"),
+        )
+        coEvery { hc.readDailyHRV(any(), any()) } returns emptyList()
+
+        val data = dashboardDataLoader(hc).loadDashboard(
+            DashboardQuery(date = date, visibleMetrics = setOf(DashboardMetric.HRV)),
+        )
+
+        // The night's 40 and 90 in ln, not the first morning reading and not the afternoon one.
+        assertEquals(60.0, data.hrvRmssdMs ?: 0.0, 0.01)
+        assertEquals(false, data.hrvNightlyHistory.single().isDaytime)
+        coVerify(exactly = 1) { hc.readSleepSessions(atLocal(date.minusDays(1), 0), atLocal(date.plusDays(1), 0)) }
+        coVerify(exactly = 0) { hc.readSleepData(any(), any(), any()) }
+    }
+
+    @Test fun `loadDashboard reads no sleep sessions for HRV without the sleep permission and shows no error`() = runTest {
+        val date = LocalDate.of(2026, 6, 10)
+        val hc = grantingHc(granted = setOf(hrvPermission))
+        coEvery { hc.readHrvSamples(any(), any()) } returns listOf(
+            HrvSample(atLocal(date, 8), 38.0, "watch"),
+        )
+        coEvery { hc.readDailyHRV(any(), any()) } returns emptyList()
+
+        val data = dashboardDataLoader(hc).loadDashboard(
+            DashboardQuery(date = date, visibleMetrics = setOf(DashboardMetric.HRV)),
+        )
+
+        // The first morning reading stands in for the night, and no sleep read was tried.
+        assertEquals(38.0, data.hrvRmssdMs ?: 0.0, 0.01)
+        assertTrue(data.hrvNightlyHistory.single().isDaytime)
+        coVerify(exactly = 0) { hc.readSleepSessions(any(), any()) }
+        assertTrue(data.missingPermissions.isEmpty())
+    }
+
     @Test fun `loadDashboard leaves the HRV of a day with only afternoon readings empty`() = runTest {
         val date = LocalDate.of(2026, 6, 10)
         val hc = grantingHc(granted = setOf(hrvPermission))
@@ -921,7 +970,8 @@ class DashboardDataLoaderTest {
 
         val data = loadOvernightVitals(hc, date)
 
-        coVerify(exactly = 1) { hc.readHrvSamples(nightStart, dayEnd) }
+        // HRV reads from midnight of the day before, as the Heart screen does, not from the night window.
+        coVerify(exactly = 1) { hc.readHrvSamples(atLocal(date.minusDays(1), 0), dayEnd) }
         coVerify(exactly = 1) { hc.readRestingHeartRateSamples(nightStart, dayEnd) }
         coVerify(exactly = 1) { hc.readLatestSpO2InWindow(nightStart, dayEnd) }
         coVerify(exactly = 1) { hc.readRespiratoryRateEntries(nightStart, dayEnd) }
@@ -988,7 +1038,7 @@ class DashboardDataLoaderTest {
         val hc = overnightVitalsHc(listOf(VitalsReading(atLocal(date.minusDays(1), 22), 55.0)))
         val included = loadOvernightVitals(hc, date, window)
 
-        coVerify(exactly = 1) { hc.readHrvSamples(atLocal(date.minusDays(1), 21), any()) }
+        coVerify(exactly = 1) { hc.readHrvSamples(atLocal(date.minusDays(1), 0), any()) }
         assertEquals(1, included.hrvSampleCount)
         assertEquals(55L, included.restingHeartRateBpm)
         assertEquals(55.0, included.latestSpO2Percent ?: 0.0, 0.01)

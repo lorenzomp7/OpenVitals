@@ -1,5 +1,6 @@
 package tech.mmarca.openvitals.data.repository.dashboard
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.medianDoubleValuesOrNull
@@ -8,6 +9,7 @@ import tech.mmarca.openvitals.domain.insights.nightlyHrvForDate
 import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.HrvSample
 import tech.mmarca.openvitals.domain.model.SleepData
+import tech.mmarca.openvitals.healthconnect.HealthConnectManager
 
 /**
  * Days back from the dashboard day that its HRV history reads: the normal range takes the 60
@@ -63,3 +65,17 @@ internal fun dashboardHrv(
         nightlyHistory = earlier + listOfNotNull(day),
     )
 }
+
+/**
+ * Where the day's HRV readings begin: midnight of the day before, the same start the Heart
+ * screen reads from, so one night gives one value on both.
+ */
+internal fun dashboardHrvReadStart(date: LocalDate, zone: ZoneId): Instant =
+    date.minusDays(1).atStartOfDay(zone).toInstant()
+
+/** The sleep sessions that can hold the night ending on [date], for a load that does not read the Sleep tile. */
+internal suspend fun readDashboardHrvSessions(
+    hc: HealthConnectManager,
+    date: LocalDate,
+    zone: ZoneId,
+): List<SleepData> = hc.readSleepSessions(dashboardHrvReadStart(date, zone), date.plusDays(1).atStartOfDay(zone).toInstant())

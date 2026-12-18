@@ -33,7 +33,7 @@ time. Sleep charges per minute slept, scaled by three things:
 
 - **How well the night went.** See below; this is usually the biggest of the
   three.
-- **Overnight HRV**, against the personal baseline: the median of the 28 nights before the day. The night's value is the readings inside the main sleep session, averaged in ln (see [Daily Readiness](daily-readiness.md#hrv-status)).
+- **Overnight HRV**, against the personal baseline: the median of the 28 nights before the day. The night's value is the readings inside the main sleep session, averaged in ln (see [Daily Readiness](daily-readiness.md#hrv-status)). The baseline is made of nights only: a day with no sleep session has a daytime stand-in (its first morning reading), which never enters the median, so without sessions of sleep there is no baseline and the HRV factor stays neutral (no extra drain, no charge penalty). A test (`BodyEnergyRepositoryTest`) holds this.
 - **Breathing rate**, which penalises a night spent above the usual.
 
 **Drain** comes from basal metabolism (a gentle downward slope whenever nothing

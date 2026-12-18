@@ -252,4 +252,30 @@ class StressTrackingTest {
             source = "test",
         )
     }
+
+    private fun hrvStress(history: List<tech.mmarca.openvitals.domain.model.DailyHrv>) = calculatePhysiologicalStress(
+        DashboardData(
+            date = date,
+            avgHeartRateBpm = 62,
+            restingHeartRateBpm = 55,
+            restingHeartRateBaselineBpm = 56,
+            hrvRmssdMs = 20.0,
+            hrvBaselineRmssdMs = 55.0,
+            hrvNightlyHistory = history,
+            loadedMetrics = setOf(
+                DashboardMetric.AVG_HEART_RATE,
+                DashboardMetric.RESTING_HEART_RATE,
+                DashboardMetric.HRV,
+            ),
+        )
+    )
+
+    @Test
+    fun aDaytimeHrvIsNotComparedWithTheNightlyBaseline() {
+        val daytime = hrvStress(listOf(tech.mmarca.openvitals.domain.model.DailyHrv(date, 20.0, isDaytime = true)))
+        val night = hrvStress(listOf(tech.mmarca.openvitals.domain.model.DailyHrv(date, 20.0)))
+
+        assertEquals(null, daytime.hrvPercentFromBaseline)
+        assertEquals(-64, night.hrvPercentFromBaseline)
+    }
 }

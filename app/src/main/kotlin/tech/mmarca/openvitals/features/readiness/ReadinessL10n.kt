@@ -2,7 +2,8 @@ package tech.mmarca.openvitals.features.readiness
 
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import kotlin.math.abs
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.domain.insights.HrvStatus
@@ -73,41 +74,59 @@ fun intensityConfidenceRes(confidence: IntensityMinutesConfidence): Int = when (
     IntensityMinutesConfidence.NO_DATA -> R.string.readiness_intensity_confidence_none
 }
 
+/** Resolves a string resource with its format arguments. */
+internal typealias ReadinessStringSource = (id: Int, args: List<Any>) -> String
+
 /** "Below normal · Your 7-night HRV is 12% below your normal, ..." */
 @Composable
-fun hrvStatusLine(insight: HrvStatusInsight): String {
-    val label = stringResource(hrvStatusLabelRes(insight.status))
+fun hrvStatusLine(insight: HrvStatusInsight): String = hrvStatusText(insight, readinessStringSource())
+
+/** "On track · 70/150 moderate-equivalent min this week, on pace for day 3. high confidence." */
+@Composable
+fun intensityMinutesLine(insight: IntensityMinutesReadinessInsight): String =
+    intensityMinutesText(insight, readinessStringSource())
+
+@Composable
+private fun readinessStringSource(): ReadinessStringSource {
+    // Reading the configuration makes the line follow a language change, as stringResource does.
+    LocalConfiguration.current
+    val resources = LocalContext.current.resources
+    return { id, args -> resources.getString(id, *args.toTypedArray()) }
+}
+
+/** The HRV line, the numbers in the places the sentences give them. [string] resolves a resource. */
+internal fun hrvStatusText(insight: HrvStatusInsight, string: ReadinessStringSource): String {
+    val label = string(hrvStatusLabelRes(insight.status), emptyList())
     val res = hrvStatusDetailRes(insight)
     val detail = when (insight.status) {
         HrvStatus.LOW,
         HrvStatus.HIGH,
-        -> stringResource(res, abs(insight.percentFromBaseline ?: 0))
+        -> string(res, listOf(abs(insight.percentFromBaseline ?: 0)))
         HrvStatus.BALANCED,
         HrvStatus.NEEDS_MORE_HRV,
-        -> stringResource(res)
+        -> string(res, emptyList())
     }
     return "$label · $detail"
 }
 
-/** "On track · 70/150 moderate-equivalent min this week, on pace for day 3. high confidence." */
-@Composable
-fun intensityMinutesLine(insight: IntensityMinutesReadinessInsight): String {
-    val label = stringResource(intensityStatusLabelRes(insight.status))
+/** The intensity-minutes line: minutes and target, then the day or the expected minutes, then the confidence. */
+internal fun intensityMinutesText(insight: IntensityMinutesReadinessInsight, string: ReadinessStringSource): String {
+    val label = string(intensityStatusLabelRes(insight.status), emptyList())
     val res = intensityDetailRes(insight.status)
     val minutes = insight.moderateEquivalentMinutes ?: 0
     val target = insight.targetMinutes
     val detail = when (insight.status) {
-        IntensityMinutesStatus.NEEDS_MORE_DATA -> return "$label · ${stringResource(res)}"
+        IntensityMinutesStatus.NEEDS_MORE_DATA -> return "$label · ${string(res, emptyList())}"
         IntensityMinutesStatus.GOAL_MET -> {
             val today = insight.todayModerateEquivalentMinutes ?: 0
-            val sentence = stringResource(res, minutes, target)
+            val sentence = string(res, listOf(minutes, target))
             // Only a day that added minutes says so, and only once the goal is met.
-            if (today > 0) "$sentence ${stringResource(R.string.readiness_intensity_today_added, today)}" else sentence
+            if (today > 0) "$sentence ${string(R.string.readiness_intensity_today_added, listOf(today))}" else sentence
         }
-        IntensityMinutesStatus.ON_TRACK -> stringResource(res, minutes, target, insight.daysElapsed)
-        IntensityMinutesStatus.BEHIND -> stringResource(res, minutes, target, insight.expectedByNowMinutes)
-        IntensityMinutesStatus.LOW -> stringResource(res, minutes, target)
+        IntensityMinutesStatus.ON_TRACK -> string(res, listOf(minutes, target, insight.daysElapsed))
+        IntensityMinutesStatus.BEHIND -> string(res, listOf(minutes, target, insight.expectedByNowMinutes))
+        IntensityMinutesStatus.LOW -> string(res, listOf(minutes, target))
     }
-    val confidence = stringResource(intensityConfidenceRes(insight.confidence))
-    return "$label · ${stringResource(R.string.readiness_intensity_with_confidence, detail, confidence)}"
+    val confidence = string(intensityConfidenceRes(insight.confidence), emptyList())
+    return "$label · ${string(R.string.readiness_intensity_with_confidence, listOf(detail, confidence))}"
 }

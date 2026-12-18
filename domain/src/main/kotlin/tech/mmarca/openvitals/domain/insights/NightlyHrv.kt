@@ -68,16 +68,29 @@ private fun nightlyHrvOf(
                 !sample.time.isAfter(mainSession.endTime)
         }
         if (night.isNotEmpty()) {
-            return DailyHrv(date = date, rmssdMs = night.geometricMeanMs())
+            return DailyHrv(
+                date = date,
+                rmssdMs = night.geometricMeanMs(),
+                lowMs = night.minOf { it.rmssdMs },
+                highMs = night.maxOf { it.rmssdMs },
+                readingCount = night.size,
+            )
         }
     }
     val morningStart = date.atStartOfDay(zone).toInstant()
-    val morningEnd = date.atStartOfDay(zone).plusHours(MorningFallbackEndHour.toLong()).toInstant()
+    val morningEnd = date.atTime(MorningFallbackEndHour, 0).atZone(zone).toInstant()
     val firstOfMorning = samples
         .filter { it.rmssdMs > 0.0 && !it.time.isBefore(morningStart) && it.time.isBefore(morningEnd) }
         .minByOrNull { it.time }
         ?: return null
-    return DailyHrv(date = date, rmssdMs = firstOfMorning.rmssdMs, isDaytime = true)
+    return DailyHrv(
+        date = date,
+        rmssdMs = firstOfMorning.rmssdMs,
+        isDaytime = true,
+        lowMs = firstOfMorning.rmssdMs,
+        highMs = firstOfMorning.rmssdMs,
+        readingCount = 1,
+    )
 }
 
 private fun List<HrvSample>.geometricMeanMs(): Double = exp(map { ln(it.rmssdMs) }.average())

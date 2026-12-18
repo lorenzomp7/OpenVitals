@@ -61,4 +61,8 @@ data class DailyHrv(
     val date: LocalDate,
     val rmssdMs: Double,
     val isDaytime: Boolean = false,
+    /** The lowest and highest reading the value was taken from, and how many there were. */
+    val lowMs: Double? = null,
+    val highMs: Double? = null,
+    val readingCount: Int = 0,
 )

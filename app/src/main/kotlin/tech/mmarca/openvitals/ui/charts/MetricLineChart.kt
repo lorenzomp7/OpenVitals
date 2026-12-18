@@ -880,11 +880,27 @@ private fun DrawScope.drawMetricLineSeries(
             ),
         )
     }
-    if (drawDots && drawn.size <= MaxDotPoints) {
-        drawn.forEach { point ->
-            drawCircle(color = color, radius = 3.5.dp.toPx(), center = point)
-        }
+    seriesDotOffsets(positioned, drawn, size.width, drawLine, drawDots).forEach { point ->
+        drawCircle(color = color, radius = 3.5.dp.toPx(), center = point)
     }
+}
+
+/**
+ * Where a series puts its dots. With a line, dots show only while the decimated line is short
+ * enough ([MaxDotPoints]) to read as dots. A series of dots alone (no line) always shows every
+ * point inside the viewport: a year of nights is its own picture, never decimated away.
+ */
+internal fun seriesDotOffsets(
+    positioned: List<Offset>,
+    drawn: List<Offset>,
+    width: Float,
+    drawLine: Boolean,
+    drawDots: Boolean,
+): List<Offset> = when {
+    !drawDots -> emptyList()
+    !drawLine -> positioned.filter { it.x in 0f..width }
+    drawn.size <= MaxDotPoints -> drawn
+    else -> emptyList()
 }
 
 /**

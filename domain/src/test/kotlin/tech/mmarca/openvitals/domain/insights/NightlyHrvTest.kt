@@ -158,4 +158,60 @@ class NightlyHrvTest {
         // The last day is a daytime reading: it gets no input, and the earlier ones carry on.
         assertEquals(setOf(day.minusDays(2), day.minusDays(1)), inputs.keys)
     }
+
+    @Test
+    fun theMorningEndsAtNoonOnTheClockOnTheSpringForwardDay() {
+        val rome = ZoneId.of("Europe/Rome")
+        val sunday = LocalDate.of(2027, 3, 28)
+        fun local(hour: Int, minute: Int) = sunday.atTime(hour, minute).atZone(rome).toInstant()
+
+        // 12:30 on the clock is after noon; twelve elapsed hours after midnight would be 13:00.
+        assertNull(nightlyHrvForDate(sunday, listOf(reading(local(12, 30), 40.0)), emptyList(), rome))
+        val morning = checkNotNull(
+            nightlyHrvForDate(sunday, listOf(reading(local(11, 30), 41.0)), emptyList(), rome),
+        )
+        assertEquals(41.0, morning.rmssdMs, 0.0001)
+        assertTrue(morning.isDaytime)
+    }
+
+    @Test
+    fun theMorningEndsAtNoonOnTheClockOnTheFallBackDay() {
+        val rome = ZoneId.of("Europe/Rome")
+        val sunday = LocalDate.of(2026, 10, 25)
+        fun local(hour: Int, minute: Int) = sunday.atTime(hour, minute).atZone(rome).toInstant()
+
+        // 11:30 on the clock is before noon; twelve elapsed hours after midnight would be 11:00.
+        val morning = checkNotNull(
+            nightlyHrvForDate(sunday, listOf(reading(local(11, 30), 43.0)), emptyList(), rome),
+        )
+        assertEquals(43.0, morning.rmssdMs, 0.0001)
+        assertNull(nightlyHrvForDate(sunday, listOf(reading(local(12, 0), 43.0)), emptyList(), rome))
+    }
+
+    @Test
+    fun theNightValueCarriesTheReadingsItWasTakenFrom() {
+        val samples = listOf(
+            reading(at(day.minusDays(1), 23, 30), 40.0),
+            reading(at(day, 3), 90.0),
+            reading(at(day, 5), 60.0),
+            reading(at(day, 14), 150.0),
+        )
+
+        val value = checkNotNull(nightlyHrvForDate(day, samples, listOf(night(day)), zone))
+
+        // The afternoon 150 is outside the session: it is in neither the mean nor the range.
+        assertEquals(40.0, value.lowMs!!, 0.0001)
+        assertEquals(90.0, value.highMs!!, 0.0001)
+        assertEquals(3, value.readingCount)
+        assertTrue(value.rmssdMs in value.lowMs!!..value.highMs!!)
+    }
+
+    @Test
+    fun aDaytimeStandInIsItsOwnRange() {
+        val value = checkNotNull(nightlyHrvForDate(day, listOf(reading(at(day, 8), 38.0)), emptyList(), zone))
+
+        assertEquals(38.0, value.lowMs!!, 0.0001)
+        assertEquals(38.0, value.highMs!!, 0.0001)
+        assertEquals(1, value.readingCount)
+    }
 }

@@ -415,7 +415,11 @@ class DashboardDataLoader @Inject constructor(
                 .medianLongOrNull()
         }
         val hrvSamples = readIfNeeded(wants(DashboardMetric.HRV), readHrvPermission, "HRV samples") {
-            hc.readHrvSamples(nightStart, effectiveDayEnd)
+            hc.readHrvSamples(dashboardHrvReadStart(date, zone), effectiveDayEnd)
+        }
+        // The Sleep tile reads the sessions itself; without it the day's HRV still needs the night.
+        val hrvSleepSessions = readIfNeeded(sleep == null && wants(DashboardMetric.HRV), readSleepPermission, "HRV sleep sessions") {
+            readDashboardHrvSessions(hc, date, zone)
         }
         val hrvHistory = readIfNeeded(
             calculateDerivedMetrics && query.includeHistoricalBaselines && wants(DashboardMetric.HRV),
@@ -564,7 +568,7 @@ class DashboardDataLoader @Inject constructor(
         val dashboardSleep = sleep?.await()
         val trainingSignals = weeklyTrainingSignals?.await()
         val dayHrvSamples = hrvSamples?.await().orEmpty()
-        val hrv = dashboardHrv(date, dayHrvSamples, dashboardSleep?.scoreSessions, hrvHistory?.await(), zone)
+        val hrv = dashboardHrv(date, dayHrvSamples, dashboardSleep?.scoreSessions ?: hrvSleepSessions?.await(), hrvHistory?.await(), zone)
         val latestBodyFatPercent = bodyFat?.await()
         // Where no device measured them, lean mass, bone and water are estimated (never written).
         val composition = tech.mmarca.openvitals.healthconnect.EstimatedBmr.bodyComposition(latestWeight?.weightKg, latestBodyFatPercent)

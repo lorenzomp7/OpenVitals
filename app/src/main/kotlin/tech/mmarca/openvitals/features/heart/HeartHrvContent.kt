@@ -3,14 +3,16 @@ package tech.mmarca.openvitals.features.heart
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
+import kotlin.math.exp
+import kotlin.math.ln
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.core.period.DatePeriod
 import tech.mmarca.openvitals.core.presentation.DateTimeFormatterProvider
 import tech.mmarca.openvitals.core.presentation.MetricDetailSectionContext
 import tech.mmarca.openvitals.core.presentation.UnitFormatter
-import tech.mmarca.openvitals.core.stats.timeBucketedAverageOrNull
 import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.VitalsMeasurementType
 import tech.mmarca.openvitals.ui.components.ChartDaySelection
@@ -56,8 +58,43 @@ internal fun LazyListScope.hrvContent(
 }
 
 /**
+ * The period's figure for the normal-range comparison: the geometric mean (the mean in ln)
+ * of the nights only, the same scale the range is drawn on. A daytime stand-in is not a night.
+ */
+internal fun hrvBaselineCurrentValue(entries: List<DailyHrv>): Double? =
+    entries.filterNot { it.isDaytime }
+        .map { it.rmssdMs }
+        .filter { it > 0.0 }
+        .takeIf { it.isNotEmpty() }
+        ?.let { values -> exp(values.map { ln(it) }.average()) }
+
+/**
+ * What the day card and its statistics show: the night's value and the readings it was taken
+ * from, so the average always falls between the low and the high.
+ */
+internal data class HrvDayFigures(
+    val valueMs: Double,
+    val lowMs: Double,
+    val highMs: Double,
+    val readings: Int,
+    val isDaytime: Boolean,
+)
+
+/** The figures of [night]; a day with no night and no morning reading has none, and shows no value. */
+internal fun hrvDayFigures(night: DailyHrv?): HrvDayFigures? = night?.let {
+    HrvDayFigures(
+        valueMs = it.rmssdMs,
+        lowMs = it.lowMs ?: it.rmssdMs,
+        highMs = it.highMs ?: it.rmssdMs,
+        readings = it.readingCount.coerceAtLeast(1),
+        isDaytime = it.isDaytime,
+    )
+}
+
+/**
  * The day's HRV is the night that ended on it, the figure the dashboard and the readiness
- * use. With no night, the day's readings averaged stand in and the card says daytime.
+ * use. With no night, the first reading of the morning stands in and the card says daytime;
+ * with neither the day has no value, only its readings (timeline and list) if there are any.
  */
 private fun LazyListScope.hrvDayContent(
     state: HeartUiState,
@@ -70,15 +107,7 @@ private fun LazyListScope.hrvDayContent(
 ) {
     val display = state.display.metric
     val dayHrvSamples = state.dayHrvSamples.sortedBy { it.time }
-    val hrvValues = dayHrvSamples.map { it.rmssdMs }
-    val night = state.dayHrv
-    val hrvMs = night?.rmssdMs
-        ?: dayHrvSamples.timeBucketedAverageOrNull(time = { it.time }, value = { it.rmssdMs })
-        ?: state.dayHrvMs
-        ?: return
-    val isDaytime = night == null || night.isDaytime
-    val lowHrvMs = hrvValues.minOrNull() ?: hrvMs
-    val highHrvMs = hrvValues.maxOrNull() ?: hrvMs
+    val figures = hrvDayFigures(state.dayHrv)
     renderChartMetricSections(
         sectionContext = sectionContext,
         selectedRange = state.selectedRange,
@@ -97,13 +126,15 @@ private fun LazyListScope.hrvDayContent(
         } else {
             null
         },
-        highlightCard = {
-            HRVDayCard(
-                rmssdMs = hrvMs,
-                isDaytime = isDaytime,
-                unitFormatter = unitFormatter,
-                modifier = metricModifier(),
-            )
+        highlightCard = figures?.let { day ->
+            @Composable {
+                HRVDayCard(
+                    rmssdMs = day.valueMs,
+                    isDaytime = day.isDaytime,
+                    unitFormatter = unitFormatter,
+                    modifier = metricModifier(),
+                )
+            }
         },
         dataConfidence = {
             if (dayHrvSamples.isNotEmpty()) {
@@ -123,24 +154,26 @@ private fun LazyListScope.hrvDayContent(
                 )
             }
         },
-        statistics = {
-            HeartNumericStatisticsContent(
-                unitFormatter = unitFormatter,
-                average = unitFormatter.hrv(hrvMs),
-                low = unitFormatter.hrv(lowHrvMs),
-                high = unitFormatter.hrv(highHrvMs),
-                readings = dayHrvSamples.size.coerceAtLeast(1),
-                comparison = display.hrvDayComparison,
-                selectedRange = state.selectedRange,
-                comparisonValueFormatter = { unitFormatter.hrv(it) },
-                icon = Icons.Outlined.FavoriteBorder,
-                accentColor = HeartColor,
-                period = period,
-                // A daytime figure is not a night: the normal range is not offered against it.
-                baselineCurrentValue = hrvMs.takeUnless { isDaytime },
-                baselineValues = display.hrvBaselineValues,
-                baselineLogScale = true,
-            )
+        statistics = figures?.let { day ->
+            @Composable {
+                HeartNumericStatisticsContent(
+                    unitFormatter = unitFormatter,
+                    average = unitFormatter.hrv(day.valueMs),
+                    low = unitFormatter.hrv(day.lowMs),
+                    high = unitFormatter.hrv(day.highMs),
+                    readings = day.readings,
+                    comparison = display.hrvDayComparison,
+                    selectedRange = state.selectedRange,
+                    comparisonValueFormatter = { value -> unitFormatter.hrv(value) },
+                    icon = Icons.Outlined.FavoriteBorder,
+                    accentColor = HeartColor,
+                    period = period,
+                    // A daytime figure is not a night: the normal range is not offered against it.
+                    baselineCurrentValue = day.valueMs.takeUnless { day.isDaytime },
+                    baselineValues = display.hrvBaselineValues,
+                    baselineLogScale = true,
+                )
+            }
         },
         entries = {
             if (dayHrvSamples.isNotEmpty()) {
@@ -154,9 +187,9 @@ private fun LazyListScope.hrvDayContent(
                     onEdit = { onEditVitalsMeasurement(VitalsMeasurementType.HRV, it.id) },
                     onDelete = { onDeleteVitalsMeasurement(VitalsMeasurementType.HRV, it.id) },
                 )
-            } else {
+            } else if (figures != null) {
                 HeartDailyEntryListContent(
-                    entries = listOf(DailyHrv(state.selectedDate, hrvMs, isDaytime)),
+                    entries = listOf(DailyHrv(state.selectedDate, figures.valueMs, figures.isDaytime)),
                     date = { it.date },
                     value = { unitFormatter.hrv(it.rmssdMs).text },
                     dateTimeFormatterProvider = dateTimeFormatterProvider,
