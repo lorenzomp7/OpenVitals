@@ -118,7 +118,7 @@ class CardioLoadHistoryLoader @Inject constructor(
                 date = date,
                 steps = steps[date],
                 samples = samplesByDate[date].orEmpty(),
-                workouts = workouts.overlapping(date, zone),
+                workouts = workouts.overlappingDay(date, zone),
                 restingHeartRate = restingByDate[date],
                 baselineRestingHeartRate = cardioLoadRestingBaseline(restingByDate, date),
                 observedMaxHeartRate = blockMax,

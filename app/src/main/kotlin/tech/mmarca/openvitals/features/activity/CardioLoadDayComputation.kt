@@ -66,7 +66,7 @@ internal fun computeCardioLoadDay(
     )
 }
 
-internal fun List<ExerciseData>.overlapping(date: LocalDate, zone: ZoneId): List<ExerciseData> {
+internal fun List<ExerciseData>.overlappingDay(date: LocalDate, zone: ZoneId): List<ExerciseData> {
     val dayStart = date.atStartOfDay(zone).toInstant()
     val dayEnd = date.plusDays(1).atStartOfDay(zone).toInstant()
     return filter { workout ->

@@ -274,7 +274,7 @@ class ActivityOverviewViewModel @Inject constructor(
             val daySteps = stepsByDate[date]
             val dayNutrition = nutritionByDate[date]
             val dayHrv = hrvByDate[date]
-            val dayWorkouts = workouts.overlapping(date, zone)
+            val dayWorkouts = workouts.overlappingDay(date, zone)
             val daySamples = heartRateSamplesByDate[date].orEmpty()
             val dayLoad = computeCardioLoadDay(
                 date = date,
