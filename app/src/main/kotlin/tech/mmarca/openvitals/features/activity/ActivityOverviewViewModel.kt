@@ -183,10 +183,11 @@ class ActivityOverviewViewModel @Inject constructor(
                 if (!isCurrent) return@load
                 val profile = bodyProfilePreferences.bodyProfile().normalized(end)
                 val weekMode = _uiState.value.activityWeekMode.toWeekPeriodMode()
-                val previousForm = _uiState.value.cardioInsights?.trainingForm
+                // Only the form of the same day stays: another day's form would be a wrong one.
+                val previousForm = _uiState.value.cardioInsights?.trainingForm?.takeIf { it.latest.date == today }
                 val (days, insights) = withContext(dispatchers.default) {
                     val loaded = result.toDays(start, end, profile)
-                    // The form of the last load stays until the new one is ready.
+                    // The form of the last load of this day stays until the new one is ready.
                     loaded to buildCardioLoadInsights(loaded, null, today, weekMode)
                         .copy(trainingForm = previousForm)
                 }

@@ -27,7 +27,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -392,11 +394,33 @@ class ActivityOverviewViewModelTest {
     }
 
     @Test
+    fun `the form of the last load stays while the same day loads again and goes when the day changes`() = runTest {
+        val loader = mockk<CardioLoadHistoryLoader>()
+        val gate = CompletableDeferred<List<DisciplineLoadDay>?>()
+        var calls = 0
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers { if (++calls == 1) olderLoads() else gate.await() }
+
+        val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        vm.load(today)
+        assertNotNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        vm.load(today.minusDays(1))
+        assertNull(vm.uiState.value.cardioInsights!!.trainingForm)
+
+        gate.complete(null)
+    }
+
+    @Test
     fun `a load that is no longer current does not overwrite the newer one`() = runTest {
         val loader = mockk<CardioLoadHistoryLoader>()
         val gate = CompletableDeferred<List<DisciplineLoadDay>?>()
         var calls = 0
-        coEvery { loader.olderDays(any(), any(), any()) } coAnswers { if (++calls == 1) gate.await() else olderLoads() }
+        // The first read ignores its cancellation, so only the `isCurrent` check stops it.
+        coEvery { loader.olderDays(any(), any(), any()) } coAnswers {
+            if (++calls == 1) withContext(NonCancellable) { gate.await() } else olderLoads()
+        }
 
         val vm = overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
         vm.load(today)

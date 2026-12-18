@@ -27,8 +27,8 @@ private const val KeptDays = 120L
 
 /**
  * The cache key of the days kept: the time zone and the only profile fields that enter a day's
- * load (birth, sex, resting and maximum heart rate). Weight and height do not, so changing them
- * keeps the days.
+ * load (birth, sex, maximum heart rate). The resting heart rate is read from Health Connect, not
+ * from the profile, and weight and height do not enter either, so changing them keeps the days.
  */
 internal fun cardioLoadHistoryFingerprint(
     profile: BodyProfile,
@@ -39,7 +39,6 @@ internal fun cardioLoadHistoryFingerprint(
     val inputs = listOf(
         normalized.birthYear ?: "auto",
         normalized.birthDate ?: "auto",
-        normalized.restingHeartRateBpm ?: "auto",
         normalized.maxHeartRateBpm ?: "auto",
         normalized.sex ?: "auto",
     ).joinToString("|")
@@ -69,7 +68,7 @@ class CardioLoadHistoryLoader @Inject constructor(
     suspend fun olderDays(end: LocalDate, freshStart: LocalDate, profile: BodyProfile): List<DisciplineLoadDay>? {
         val rangeStart = end.minusDays(HistoryDays - 1)
         val rangeEnd = freshStart.minusDays(1)
-        if (rangeEnd.isBefore(rangeStart)) return emptyList()
+        if (rangeEnd.isBefore(rangeStart)) return null
         val zone = ZoneId.systemDefault()
         val fingerprint = cardioLoadHistoryFingerprint(profile, zone)
         val stored = store.read(fingerprint).orEmpty()

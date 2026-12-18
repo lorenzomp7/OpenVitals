@@ -174,10 +174,10 @@ class CardioLoadHistoryLoaderTest {
     }
 
     @Test
-    fun `a fresh range shorter than the history window has no older days`() = runTest {
+    fun `a fresh range shorter than the history window has no older days to answer`() = runTest {
         val result = loader.olderDays(end, rangeStart, profile)
 
-        assertEquals(emptyList<DisciplineLoadDay>(), result)
+        assertNull(result)
         coVerify(exactly = 0) { heartRepository.loadHeartRateSamples(any<LocalDate>(), any<LocalDate>()) }
     }
 
@@ -223,7 +223,7 @@ class CardioLoadHistoryLoaderTest {
 
     @Test
     fun `a write keeps the cached days outside the range up to the last hundred and twenty`() = runTest {
-        // end - 139 .. end - 90: twenty days past the limit, thirty inside it, none in the range.
+        // end - 139 .. end - 90: twenty days past the limit, thirty kept before the range, forty cached inside it.
         store.write(fingerprint, daysFrom(end.minusDays(139), 50) + daysFrom(rangeStart, 40))
 
         val result = loader.olderDays(end, freshStart, profile)
@@ -237,13 +237,17 @@ class CardioLoadHistoryLoaderTest {
     }
 
     @Test
-    fun `the fingerprint ignores weight and height and follows sex`() {
+    fun `the fingerprint ignores weight, height and resting heart rate and follows sex`() {
         val zone = ZoneId.of("Europe/Rome")
         val base = BodyProfile(weightKg = 70.0, heightCm = 175.0, sex = BiologicalSex.MALE)
 
         assertEquals(
             cardioLoadHistoryFingerprint(base, zone),
             cardioLoadHistoryFingerprint(base.copy(weightKg = 82.0, heightCm = 180.0), zone),
+        )
+        assertEquals(
+            cardioLoadHistoryFingerprint(base, zone),
+            cardioLoadHistoryFingerprint(base.copy(restingHeartRateBpm = 48), zone),
         )
         assertNotEquals(
             cardioLoadHistoryFingerprint(base, zone),
