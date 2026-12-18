@@ -970,7 +970,7 @@ Kotlin counterpart: none (DailyReadinessCard.kt untested)
 | a day the provider has not reached yet shows a placeholder | N/A-WIDGET | — | day-guard placeholder logic in the Kotlin card is untested |
 
 ## test/features/readiness/readiness_display_test.dart
-Kotlin counterpart: none for the display compositions (panel lines live as private functions in DailyReadinessPanel.kt, detail spec in ReadinessScoreDetailsScreen.kt); partial neighbors: features/readiness/StressL10nTest.kt (stress strings), domain/insights/DailyReadinessTest.kt (insight computation)
+Kotlin counterpart: none for the display compositions (panel lines live as private functions in DailyReadinessPanel.kt, detail spec in ReadinessScoreDetailsScreen.kt); partial neighbors: features/readiness/StressL10nTest.kt (stress strings), features/readiness/ReadinessL10nTest.kt (the HRV status and intensity minutes rows), domain/insights/DailyReadinessTest.kt (insight computation)
 
 | Flutter case | Status | Kotlin test | Note |
 |---|---|---|---|

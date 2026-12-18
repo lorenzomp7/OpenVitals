@@ -168,8 +168,8 @@ internal fun hrvContribution(
                     trainingReadinessScore -= 10
                     addFactor(
                         kind = ReadinessFactorKind.HRV_BELOW_BASELINE,
-                        label = "HRV Status: ${hrvStatus.label}",
-                        detail = hrvStatus.detail,
+                        label = "HRV Status: ${hrvStatus.englishLabel()}",
+                        detail = hrvStatus.englishDetail(),
                         impact = ReadinessFactorImpact.NEGATIVE,
                     )
                 }
@@ -179,8 +179,8 @@ internal fun hrvContribution(
                     trainingReadinessScore += 3
                     addFactor(
                         kind = ReadinessFactorKind.HRV_ABOVE_BASELINE,
-                        label = "HRV Status: ${hrvStatus.label}",
-                        detail = hrvStatus.detail,
+                        label = "HRV Status: ${hrvStatus.englishLabel()}",
+                        detail = hrvStatus.englishDetail(),
                         impact = ReadinessFactorImpact.POSITIVE,
                     )
                 }
@@ -190,8 +190,8 @@ internal fun hrvContribution(
                     trainingReadinessScore += 6
                     addFactor(
                         kind = ReadinessFactorKind.HRV_NORMAL,
-                        label = "HRV Status: ${hrvStatus.label}",
-                        detail = hrvStatus.detail,
+                        label = "HRV Status: ${hrvStatus.englishLabel()}",
+                        detail = hrvStatus.englishDetail(),
                         impact = ReadinessFactorImpact.POSITIVE,
                     )
                 }
@@ -337,7 +337,7 @@ internal fun intensityMinutesContribution(
                     addFactor(
                         kind = ReadinessFactorKind.INTENSITY_MINUTES_ON_TARGET,
                         label = "Intensity minutes goal met",
-                        detail = intensityMinutes.detail,
+                        detail = intensityMinutes.englishDetail(),
                         impact = ReadinessFactorImpact.POSITIVE,
                     )
                 }
@@ -347,7 +347,7 @@ internal fun intensityMinutesContribution(
                     addFactor(
                         kind = ReadinessFactorKind.INTENSITY_MINUTES_ON_TARGET,
                         label = "Intensity minutes on track",
-                        detail = intensityMinutes.detail,
+                        detail = intensityMinutes.englishDetail(),
                         impact = ReadinessFactorImpact.POSITIVE,
                     )
                 }
@@ -355,7 +355,7 @@ internal fun intensityMinutesContribution(
                     addFactor(
                         kind = ReadinessFactorKind.INTENSITY_MINUTES_BEHIND,
                         label = "Intensity minutes behind pace",
-                        detail = intensityMinutes.detail,
+                        detail = intensityMinutes.englishDetail(),
                         impact = ReadinessFactorImpact.NEUTRAL,
                     )
                 }
@@ -364,7 +364,7 @@ internal fun intensityMinutesContribution(
                     addFactor(
                         kind = ReadinessFactorKind.INTENSITY_MINUTES_BEHIND,
                         label = "Intensity minutes are low",
-                        detail = intensityMinutes.detail,
+                        detail = intensityMinutes.englishDetail(),
                         impact = ReadinessFactorImpact.NEUTRAL,
                     )
                 }
@@ -374,7 +374,7 @@ internal fun intensityMinutesContribution(
             addFactor(
                 kind = ReadinessFactorKind.MISSING_INTENSITY_MINUTES,
                 label = "Intensity minutes need more data",
-                detail = intensityMinutes.detail,
+                detail = intensityMinutes.englishDetail(),
                 impact = ReadinessFactorImpact.NEUTRAL,
             )
         }

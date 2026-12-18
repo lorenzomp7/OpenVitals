@@ -2,7 +2,6 @@ package tech.mmarca.openvitals.domain.insights
 
 import java.time.LocalDate
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import tech.mmarca.openvitals.domain.model.DashboardData
@@ -76,10 +75,13 @@ enum class HrvStatus {
     NEEDS_MORE_HRV,
 }
 
+/**
+ * The numbers only: the words come from the app's string catalog ([HrvStatus] picks the sentence,
+ * the numbers go into it), and the factor text of the readiness score from [englishDetail].
+ * [currentRmssdMs] is the 7-night mean, null when no night in the last 7 days has a value.
+ */
 data class HrvStatusInsight(
     val status: HrvStatus,
-    val label: String,
-    val detail: String,
     val currentRmssdMs: Double?,
     val baselineRmssdMs: Double?,
     val percentFromBaseline: Int?,
@@ -93,14 +95,15 @@ enum class IntensityMinutesStatus {
     NEEDS_MORE_DATA,
 }
 
+/** The numbers only, like [HrvStatusInsight]: the status picks the sentence, these fill it in. */
 data class IntensityMinutesReadinessInsight(
     val status: IntensityMinutesStatus,
-    val label: String,
-    val detail: String,
     val moderateEquivalentMinutes: Int?,
     val targetMinutes: Int,
     val todayModerateEquivalentMinutes: Int?,
     val progressPercent: Int,
+    val daysElapsed: Int,
+    val expectedByNowMinutes: Int,
     val confidence: IntensityMinutesConfidence,
 )
 
@@ -159,8 +162,6 @@ fun calculateHrvStatus(
     if (!hasHrvData || current == null) {
         return HrvStatusInsight(
             status = HrvStatus.NEEDS_MORE_HRV,
-            label = "Needs more HRV",
-            detail = "HRV was not available for this day.",
             currentRmssdMs = current.takeIf { hasHrvData },
             baselineRmssdMs = null,
             percentFromBaseline = null,
@@ -172,40 +173,18 @@ fun calculateHrvStatus(
     if (trend.status == HrvTrendStatus.COLLECTING || low == null || high == null || percent == null) {
         return HrvStatusInsight(
             status = HrvStatus.NEEDS_MORE_HRV,
-            label = "Needs more HRV",
-            detail = "HRV is recorded, but there is not enough history yet for a personal baseline.",
             currentRmssdMs = current,
             baselineRmssdMs = null,
             percentFromBaseline = null,
         )
     }
 
-    val status = when (trend.status) {
-        HrvTrendStatus.BELOW_NORMAL -> HrvStatus.LOW
-        HrvTrendStatus.ABOVE_NORMAL -> HrvStatus.HIGH
-        else -> HrvStatus.BALANCED
-    }
-    val label = when (status) {
-        HrvStatus.BALANCED -> "Within normal"
-        HrvStatus.LOW -> "Below normal"
-        HrvStatus.HIGH -> "Above normal"
-        HrvStatus.NEEDS_MORE_HRV -> "Needs more HRV"
-    }
-    val comparison = when {
-        percent == 0 -> "near your normal"
-        percent > 0 -> "$percent% above your normal"
-        else -> "${abs(percent)}% below your normal"
-    }
-    val detail = when (status) {
-        HrvStatus.BALANCED -> "Your 7-night HRV is $comparison."
-        HrvStatus.LOW -> "Your 7-night HRV is $comparison, which can point to incomplete recovery."
-        HrvStatus.HIGH -> "Your 7-night HRV is $comparison. Higher HRV can be positive when other signals agree."
-        HrvStatus.NEEDS_MORE_HRV -> "HRV status needs more data."
-    }
     return HrvStatusInsight(
-        status = status,
-        label = label,
-        detail = detail,
+        status = when (trend.status) {
+            HrvTrendStatus.BELOW_NORMAL -> HrvStatus.LOW
+            HrvTrendStatus.ABOVE_NORMAL -> HrvStatus.HIGH
+            else -> HrvStatus.BALANCED
+        },
         currentRmssdMs = current,
         baselineRmssdMs = sqrt(low * high),
         percentFromBaseline = percent,
@@ -221,12 +200,12 @@ fun calculateIntensityMinutesReadiness(
     ) {
         return IntensityMinutesReadinessInsight(
             status = IntensityMinutesStatus.NEEDS_MORE_DATA,
-            label = "Needs more data",
-            detail = "Intensity minutes need workouts, heart rate, active calories, or activity load history.",
             moderateEquivalentMinutes = null,
             targetMinutes = DefaultWeeklyIntensityMinutesTarget,
             todayModerateEquivalentMinutes = null,
             progressPercent = 0,
+            daysElapsed = 0,
+            expectedByNowMinutes = 0,
             confidence = IntensityMinutesConfidence.NO_DATA,
         )
     }
@@ -239,47 +218,14 @@ fun calculateIntensityMinutesReadiness(
         target > 0 && minutes >= target * 0.5 -> IntensityMinutesStatus.BEHIND
         else -> IntensityMinutesStatus.LOW
     }
-    val label = when (status) {
-        IntensityMinutesStatus.GOAL_MET -> "Goal met"
-        IntensityMinutesStatus.ON_TRACK -> "On track"
-        IntensityMinutesStatus.BEHIND -> "Behind pace"
-        IntensityMinutesStatus.LOW -> "Low"
-        IntensityMinutesStatus.NEEDS_MORE_DATA -> "Needs more data"
-    }
-    val confidenceText = when (weeklyIntensityMinutes.confidence) {
-        IntensityMinutesConfidence.HIGH -> "high confidence"
-        IntensityMinutesConfidence.MEDIUM -> "medium confidence"
-        IntensityMinutesConfidence.LOW -> "low confidence estimate"
-        IntensityMinutesConfidence.NO_DATA -> "no data"
-    }
-    val todayText = if (weeklyIntensityMinutes.todayModerateEquivalentMinutes > 0) {
-        " Today added ${weeklyIntensityMinutes.todayModerateEquivalentMinutes}."
-    } else {
-        ""
-    }
-    val detail = when (status) {
-        IntensityMinutesStatus.GOAL_MET -> {
-            "$minutes/$target moderate-equivalent min this week; vigorous minutes count double.$todayText"
-        }
-        IntensityMinutesStatus.ON_TRACK -> {
-            "$minutes/$target moderate-equivalent min this week, on pace for day ${weeklyIntensityMinutes.daysElapsed}."
-        }
-        IntensityMinutesStatus.BEHIND -> {
-            "$minutes/$target moderate-equivalent min this week; expected about ${weeklyIntensityMinutes.expectedByNowMinutes} by now."
-        }
-        IntensityMinutesStatus.LOW -> {
-            "$minutes/$target moderate-equivalent min this week; add easy aerobic work if recovery allows."
-        }
-        IntensityMinutesStatus.NEEDS_MORE_DATA -> "Intensity minutes need more data."
-    }
     return IntensityMinutesReadinessInsight(
         status = status,
-        label = label,
-        detail = "$detail $confidenceText.",
         moderateEquivalentMinutes = minutes,
         targetMinutes = target,
         todayModerateEquivalentMinutes = weeklyIntensityMinutes.todayModerateEquivalentMinutes,
         progressPercent = weeklyIntensityMinutes.progressPercent,
+        daysElapsed = weeklyIntensityMinutes.daysElapsed,
+        expectedByNowMinutes = weeklyIntensityMinutes.expectedByNowMinutes,
         confidence = weeklyIntensityMinutes.confidence,
     )
 }

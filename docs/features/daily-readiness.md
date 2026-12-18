@@ -28,6 +28,8 @@ HRV is read from the night, not from the whole day. The night that ends on a day
 
 The status compares the mean of the last 7 nights with the person's normal range: the nights from 66 to 7 days before, in ln, mean plus or minus one sample standard deviation. Below the range is "below normal", above it "above normal", inside it "within normal". The normal range leaves the last 7 days out, so a fall in progress does not lower the line it is measured by, and a daytime stand-in never counts towards the mean or the range. Under 14 nights of history, or with no night in the last 7 days, the status is "collecting". There is no "unusually low" or "unusually high", and the readiness score carries no extra body-signal penalty for HRV: below normal takes 8 points, within normal adds 5, above normal adds 3.
 
+The HRV status row and the intensity minutes row of the panel are translated: the domain insights (`HrvStatusInsight`, `IntensityMinutesReadinessInsight`) carry the status and the numbers only, and `features/readiness/ReadinessL10n.kt` picks the string resource. The rest of the panel is still English text built in `domain/insights`; the readiness factor lines keep their English text from `ReadinessEnglish.kt`.
+
 Stress and Body Energy still compare the night with the median of the 28 nights before the day.
 
 ## Navigation

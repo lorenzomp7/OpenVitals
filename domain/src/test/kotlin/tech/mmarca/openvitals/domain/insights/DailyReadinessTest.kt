@@ -221,6 +221,49 @@ class DailyReadinessTest {
     }
 
     @Test
+    fun intensityMinutesInsightKeepsTheNumbersItsSentencesNeed() {
+        val behind = calculateIntensityMinutesReadiness(
+            weeklyIntensityMinutes = weeklyIntensity(minutes = 90, today = 0, daysElapsed = 6),
+            hasIntensityData = true,
+        )
+
+        assertEquals(IntensityMinutesStatus.BEHIND, behind.status)
+        assertEquals(90, behind.moderateEquivalentMinutes)
+        assertEquals(150, behind.targetMinutes)
+        assertEquals(0, behind.todayModerateEquivalentMinutes)
+        assertEquals(6, behind.daysElapsed)
+        // 150 * 6 / 7, rounded.
+        assertEquals(129, behind.expectedByNowMinutes)
+        assertEquals(IntensityMinutesConfidence.HIGH, behind.confidence)
+
+        val none = calculateIntensityMinutesReadiness(weeklyIntensityMinutes = null, hasIntensityData = true)
+        assertEquals(IntensityMinutesStatus.NEEDS_MORE_DATA, none.status)
+        assertEquals(null, none.moderateEquivalentMinutes)
+        assertEquals(IntensityMinutesConfidence.NO_DATA, none.confidence)
+    }
+
+    @Test
+    fun theReadinessFactorsStillCarryEnglishTextForHrvAndIntensity() {
+        val insight = calculateDailyReadiness(
+            DashboardData(
+                date = date,
+                hrvRmssdMs = 35.0,
+                hrvNightlyHistory = nightlyHistory(recentMs = 35.0, normalMs = 55.0),
+                weeklyIntensityMinutes = weeklyIntensity(minutes = 160, today = 34),
+                loadedMetrics = setOf(DashboardMetric.HRV, DashboardMetric.INTENSITY_MINUTES),
+            ),
+        )
+
+        val hrv = insight.factors.single { it.kind == ReadinessFactorKind.HRV_BELOW_BASELINE }
+        assertEquals("HRV Status: Below normal", hrv.label)
+        assertTrue(hrv.detail.contains("below your normal"))
+        val intensity = insight.factors.single { it.kind == ReadinessFactorKind.INTENSITY_MINUTES_ON_TARGET }
+        assertTrue(intensity.detail.startsWith("160/150 moderate-equivalent min this week"))
+        assertTrue(intensity.detail.contains("Today added 34."))
+        assertTrue(intensity.detail.endsWith("high confidence."))
+    }
+
+    @Test
     fun unknownWhenNoSignalsAreAvailable() {
         val insight = calculateDailyReadiness(DashboardData(date = date))
 

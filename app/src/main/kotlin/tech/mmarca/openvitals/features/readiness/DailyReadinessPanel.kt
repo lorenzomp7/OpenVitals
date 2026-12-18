@@ -148,11 +148,11 @@ internal fun DailyReadinessPanel(
 
             DailyReadinessInlineInfo(
                 label = stringResource(R.string.dashboard_readiness_hrv_status),
-                value = "${insight.hrvStatus.label} · ${insight.hrvStatus.detail}",
+                value = hrvStatusLine(insight.hrvStatus),
             )
             DailyReadinessInlineInfo(
                 label = stringResource(R.string.dashboard_readiness_intensity_minutes),
-                value = "${insight.intensityMinutes.label} · ${insight.intensityMinutes.detail}",
+                value = intensityMinutesLine(insight.intensityMinutes),
             )
             DailyReadinessTappableInfo(
                 label = stringResource(R.string.dashboard_readiness_stress_level),
