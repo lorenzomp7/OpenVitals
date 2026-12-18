@@ -42,6 +42,7 @@ class ActivityOverviewViewModelTest {
         activityRepository: ActivityRepository,
         heartRepository: HeartRepository,
         preferences: FakePreferences = FakePreferences(),
+        cardioLoadHistoryLoader: CardioLoadHistoryLoader = emptyHistoryLoader(),
     ) = ActivityOverviewViewModel(
         activityRepository = activityRepository,
         heartRepository = heartRepository,
@@ -49,9 +50,14 @@ class ActivityOverviewViewModelTest {
         calorieDisplayPreferences = preferences,
         bodyProfilePreferences = preferences,
         dailyGoalPreferences = preferences,
+        cardioLoadHistoryLoader = cardioLoadHistoryLoader,
         dispatchers = mainDispatcherRule.dispatcherProvider,
         savedStateHandle = SavedStateHandle(),
     )
+
+    private fun emptyHistoryLoader(): CardioLoadHistoryLoader = mockk<CardioLoadHistoryLoader>(relaxed = true).also {
+        coEvery { it.olderDays(any(), any(), any()) } returns emptyList()
+    }
 
     private fun activityRepo(
         steps: List<DailySteps> = emptyList(),
@@ -320,6 +326,45 @@ class ActivityOverviewViewModelTest {
             heartRepo.loadDailyRestingHR(today.minusDays(29), today)
             heartRepo.loadDailyHRV(today.minusDays(29), today)
         }
+    }
+
+    @Test
+    fun `load asks for the ninety days before the fresh thirty`() = runTest {
+        val loader = emptyHistoryLoader()
+
+        overviewViewModel(activityRepo(), heartRepo(), cardioLoadHistoryLoader = loader)
+
+        coVerify { loader.olderDays(today, today.minusDays(29), any()) }
+    }
+
+    @Test
+    fun `cardio insights carry heart points when there is heart rate`() = runTest {
+        val start = Instant.parse("${today}T12:00:00Z")
+        val heartRateSamples = (0..30).map { minute ->
+            HeartRateSample(start.plusSeconds(minute * 60L), 140L, source = "watch")
+        }
+        val vm = overviewViewModel(
+            activityRepository = activityRepo(),
+            heartRepository = heartRepo(
+                heartRateSamples = heartRateSamples,
+                restingHeartRate = listOf(DailyRestingHR(today, 60L)),
+            ),
+        )
+
+        val insights = vm.uiState.value.cardioInsights!!
+        assertTrue(insights.heartPoints != null)
+        assertTrue(vm.uiState.value.today.heartPoints!! > 0.0)
+        assertTrue(vm.uiState.value.today.disciplineLoads.values.sum() > 0.0)
+    }
+
+    @Test
+    fun `cardio insights have no heart points and no status without data`() = runTest {
+        val vm = overviewViewModel(activityRepo(), heartRepo())
+
+        val insights = vm.uiState.value.cardioInsights!!
+        assertEquals(null, insights.heartPoints)
+        assertEquals(null, insights.weeklyLoadTarget.status)
+        assertEquals(null, insights.trainingForm)
     }
 
     @Test
