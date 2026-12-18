@@ -40,7 +40,6 @@ import androidx.compose.ui.unit.dp
 import tech.mmarca.openvitals.core.period.DatePeriod
 import tech.mmarca.openvitals.core.period.TimeRange
 import tech.mmarca.openvitals.core.presentation.DateTimeFormatterProvider
-import tech.mmarca.openvitals.core.stats.timeBucketedAverageOrNull
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -58,6 +57,10 @@ data class MetricLineSeries(
     val points: List<MetricLinePoint>,
     val color: Color,
     val label: String? = null,
+    /** False leaves the points alone, with no line between them. */
+    val drawLine: Boolean = true,
+    /** False leaves the line bare, with no dot on its points. */
+    val drawDots: Boolean = true,
 )
 
 data class MetricLinePlotPoint(
@@ -367,13 +370,20 @@ fun MetricLineChart(
     axisRange: LineAxisRange = LineAxisRange.Padded,
     /** Dashed reference lines under the data, in the metric's unit. */
     guides: List<ChartGuideLine> = emptyList(),
+    /** A ribbon behind the series (a normal range), in the metric's unit; empty draws none. */
+    band: List<ChartBandSpan> = emptyList(),
+    /** Ticks along the bottom edge, one per day the series has nothing for. */
+    markers: List<ChartMarker> = emptyList(),
 ) {
     // Once per data change. These passes used to run on every recomposition, and a pinch or a
     // day selection recomposes the chart many times over the same points.
     val frame = remember(series, period, selectedRange) { metricLineChartFrame(series, period, selectedRange) }
         ?: return
     val visibleSeries = frame.series
-    val (axisMin, axisMax) = axisRange.resolve(frame.minValue, frame.maxValue)
+    val (axisMin, axisMax) = axisRange.resolve(
+        minOf(frame.minValue, band.minOfOrNull { it.low } ?: frame.minValue),
+        maxOf(frame.maxValue, band.maxOfOrNull { it.high } ?: frame.maxValue),
+    )
     val axisDates = remember(period) { datesInPeriod(period) }
     // A year of days gives 365 slots for twelve month names. Borrow the bar
     // chart's twelve buckets instead.
@@ -481,13 +491,17 @@ fun MetricLineChart(
                                 )
                                 // Zoomed, the line runs past the plot edges: clip, never clamp.
                                 val drawSeries: DrawScope.() -> Unit = {
+                                    if (band.size >= 2) drawPlotBand(band, viewport, axisMin, axisMax, accentColor)
                                     visibleSeries.forEachIndexed { index, lineSeries ->
                                         drawMetricLineSeries(
                                             fractions = seriesFractions[index],
                                             color = lineSeries.color,
                                             viewport = viewport,
+                                            drawLine = lineSeries.drawLine,
+                                            drawDots = lineSeries.drawDots,
                                         )
                                     }
+                                    drawChartMarkers(markers, viewport)
                                 }
                                 if (viewport.isZoomed) clipRect { drawSeries() } else drawSeries()
                             }
@@ -535,38 +549,6 @@ fun MetricLineChart(
             )
         }
     }
-}
-
-fun <T> List<T>.mapLinePoints(
-    time: (T) -> Instant,
-    value: (T) -> Double,
-): List<MetricLinePoint> =
-    map { entry ->
-        val entryTime = time(entry)
-        MetricLinePoint(
-            date = entryTime.atZone(ZoneId.systemDefault()).toLocalDate(),
-            time = entryTime,
-            value = value(entry),
-        )
-    }.sortedBy { it.time }
-
-/**
- * One point per date, minute-bucketed so continuous overnight monitoring does
- * not outvote the day's spot checks. A point without a time sits at midnight.
- */
-fun dailyAverageLinePoints(points: List<MetricLinePoint>): List<MetricLinePoint> {
-    val zone = ZoneId.systemDefault()
-    return points
-        .groupBy { it.date }
-        .mapNotNull { (date, dayPoints) ->
-            val dayStart = date.atStartOfDay(zone).toInstant()
-            val value = dayPoints.timeBucketedAverageOrNull(
-                time = { it.time ?: dayStart },
-                value = { it.value },
-            ) ?: return@mapNotNull null
-            MetricLinePoint(date = date, value = value)
-        }
-        .sortedBy { it.date }
 }
 
 /**
@@ -744,16 +726,7 @@ private fun DrawScope.drawMetricLinePlot(
             )
 
             // Moments on the baseline.
-            markers.forEach { marker ->
-                drawCircle(
-                    color = marker.color,
-                    radius = 3.dp.toPx(),
-                    center = Offset(
-                        viewport.visibleFraction(marker.xFraction) * size.width,
-                        size.height - 3.dp.toPx(),
-                    ),
-                )
-            }
+            drawChartMarkers(markers, viewport)
 
             // A dot per sample, never on a scaffold point, only where the line has
             // reached. Capped at [MaxDotPoints].
@@ -771,6 +744,20 @@ private fun DrawScope.drawMetricLinePlot(
 
     // Painters clip, never clamp: a clamped point would draw a value nobody recorded.
     if (viewport.isZoomed) clipRect { body() } else body()
+}
+
+/** One dot per marker, on the bottom edge of the plot. */
+private fun DrawScope.drawChartMarkers(markers: List<ChartMarker>, viewport: ChartViewport) {
+    markers.forEach { marker ->
+        drawCircle(
+            color = marker.color,
+            radius = 3.dp.toPx(),
+            center = Offset(
+                viewport.visibleFraction(marker.xFraction) * size.width,
+                size.height - 3.dp.toPx(),
+            ),
+        )
+    }
 }
 
 /** The min/max ribbon: across the top by the maxima, back by the minima. */
@@ -868,6 +855,8 @@ private fun DrawScope.drawMetricLineSeries(
     fractions: List<Offset>,
     color: Color,
     viewport: ChartViewport,
+    drawLine: Boolean = true,
+    drawDots: Boolean = true,
 ) {
     val positioned = fractions.map { fraction ->
         Offset(
@@ -880,20 +869,38 @@ private fun DrawScope.drawMetricLineSeries(
     // Cull first, then decimate. Culling is what lets a zoom restore detail.
     val drawn = visibleDecimatedOffsets(positioned, size.width)
 
-    drawPath(
-        path = smoothPath(drawn),
-        color = color,
-        style = Stroke(
-            width = 2.dp.toPx(),
-            cap = StrokeCap.Round,
-            join = StrokeJoin.Round,
-        ),
-    )
-    if (drawn.size <= MaxDotPoints) {
-        drawn.forEach { point ->
-            drawCircle(color = color, radius = 3.5.dp.toPx(), center = point)
-        }
+    if (drawLine) {
+        drawPath(
+            path = smoothPath(drawn),
+            color = color,
+            style = Stroke(
+                width = 2.dp.toPx(),
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
     }
+    seriesDotOffsets(positioned, drawn, size.width, drawLine, drawDots).forEach { point ->
+        drawCircle(color = color, radius = 3.5.dp.toPx(), center = point)
+    }
+}
+
+/**
+ * Where a series puts its dots. With a line, dots show only while the decimated line is short
+ * enough ([MaxDotPoints]) to read as dots. A series of dots alone (no line) always shows every
+ * point inside the viewport: a year of nights is its own picture, never decimated away.
+ */
+internal fun seriesDotOffsets(
+    positioned: List<Offset>,
+    drawn: List<Offset>,
+    width: Float,
+    drawLine: Boolean,
+    drawDots: Boolean,
+): List<Offset> = when {
+    !drawDots -> emptyList()
+    !drawLine -> positioned.filter { it.x in 0f..width }
+    drawn.size <= MaxDotPoints -> drawn
+    else -> emptyList()
 }
 
 /**

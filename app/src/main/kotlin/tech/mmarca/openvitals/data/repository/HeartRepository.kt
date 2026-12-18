@@ -7,7 +7,6 @@ import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import tech.mmarca.openvitals.core.period.PeriodLoadQuery
 import tech.mmarca.openvitals.core.period.TimeRange
-import tech.mmarca.openvitals.core.stats.timeBucketedAverageOrNull
 import tech.mmarca.openvitals.data.local.heartratecache.HeartRateDayCacheDao
 import tech.mmarca.openvitals.data.local.heartratecache.HeartRateDayEntity
 import tech.mmarca.openvitals.domain.model.DailyHrv
@@ -128,11 +127,13 @@ class HeartRepositoryImpl @Inject constructor(
                 }
                 HeartPeriodMetric.HRV -> if (query.range == TimeRange.DAY) {
                     val dayHrvSamples = async { loadHrvSamplesForDay(query.selectedDate, granted) }
+                    val dayHrv = async { loadDailyHRV(query.selectedDate, query.selectedDate, granted).firstOrNull() }
                     val baselineDailyHrv = async { loadDailyHRV(windows.baseline.start, windows.baseline.end, granted) }
-                    val samples = dayHrvSamples.await()
+                    val night = dayHrv.await()
                     HeartPeriodData(
-                        dayHrvSamples = samples,
-                        dayHrvMs = samples.averageRmssdMs(),
+                        dayHrvSamples = dayHrvSamples.await(),
+                        dayHrvMs = night?.rmssdMs,
+                        dayHrv = night,
                         baselineDailyHrv = baselineDailyHrv.await(),
                     )
                 } else {
@@ -158,14 +159,17 @@ class HeartRepositoryImpl @Inject constructor(
             val daySamples = async { loadRawHeartRateSamplesForDayGraph(query.selectedDate, granted) }
             val dayRestingSamples = async { loadRestingHeartRateSamplesForDay(query.selectedDate, granted) }
             val dayHrvSamples = async { loadHrvSamplesForDay(query.selectedDate, granted) }
+            val dayHrv = async { loadDailyHRV(query.selectedDate, query.selectedDate, granted).firstOrNull() }
             val restingSamples = dayRestingSamples.await()
             val hrvSamples = dayHrvSamples.await()
+            val night = dayHrv.await()
             HeartPeriodData(
                 daySamples = daySamples.await(),
                 dayRestingSamples = restingSamples,
                 dayRestingBpm = restingSamples.dayAverageBpm(),
                 dayHrvSamples = hrvSamples,
-                dayHrvMs = hrvSamples.averageRmssdMs(),
+                dayHrvMs = night?.rmssdMs,
+                dayHrv = night,
             )
         } else {
             val current = query.windows.current
@@ -426,7 +430,7 @@ class HeartRepositoryImpl @Inject constructor(
     private suspend fun loadHrvRmssd(
         date: LocalDate,
         granted: Set<String>,
-    ): Double? = loadHrvSamplesForDay(date, granted).averageRmssdMs()
+    ): Double? = loadDailyHRV(date, date, granted).firstOrNull()?.rmssdMs
 
     override suspend fun loadDailyHRV(start: LocalDate, end: LocalDate): List<DailyHrv> {
         val granted = grantedPermissionsIfAvailable()
@@ -445,9 +449,6 @@ class HeartRepositoryImpl @Inject constructor(
         return hc.readDailyHRV(start, end)
     }
 }
-
-private fun List<HrvSample>.averageRmssdMs(): Double? =
-    timeBucketedAverageOrNull(time = { it.time }, value = { it.rmssdMs })
 
 enum class HeartPeriodMetric {
     ALL,

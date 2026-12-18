@@ -52,7 +52,17 @@ data class DailyRestingHR(
     val bpm: Long,
 )
 
+/**
+ * A day's HRV: the night that ended on [date] (the geometric mean of its readings), or,
+ * when no reading sits inside a night, the first reading of the morning with [isDaytime] set.
+ * A daytime value is the day's own figure and never feeds a night average or a normal range.
+ */
 data class DailyHrv(
     val date: LocalDate,
     val rmssdMs: Double,
+    val isDaytime: Boolean = false,
+    /** The lowest and highest reading the value was taken from, and how many there were. */
+    val lowMs: Double? = null,
+    val highMs: Double? = null,
+    val readingCount: Int = 0,
 )

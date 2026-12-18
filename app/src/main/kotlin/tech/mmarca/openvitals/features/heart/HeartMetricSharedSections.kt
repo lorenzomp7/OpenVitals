@@ -515,8 +515,9 @@ internal fun HrvStatisticsContent(
         countTitleRes = R.string.metric_logged_days,
         countUnitPluralsRes = R.plurals.unit_days,
         period = period,
-        baselineCurrentValue = average,
-        baselineValues = baselineEntries.map { BaselineValue(it.date, it.rmssdMs) },
+        baselineCurrentValue = hrvBaselineCurrentValue(entries),
+        baselineValues = baselineEntries.filterNot { it.isDaytime }.map { BaselineValue(it.date, it.rmssdMs) },
+        baselineLogScale = true,
     )
 }
 
@@ -643,7 +644,7 @@ internal fun BloodPressureStatisticsContent(
                 insight = personalBaselineInsight(
                     currentValue = averageSystolic,
                     values = baselineEntries.map { it.systolicBaselineValue() },
-                    referenceDate = period.start.minusDays(1),
+                    referenceDate = period.start,
                 ),
                 unitFormatter = unitFormatter,
                 valueFormatter = { value -> DisplayValue(unitFormatter.count(value.roundToInt()), "mmHg") },
@@ -1028,6 +1029,7 @@ internal fun LazyListScope.heartNumericStatistics(
     period: DatePeriod? = null,
     baselineCurrentValue: Double? = null,
     baselineValues: List<BaselineValue> = emptyList(),
+    baselineLogScale: Boolean = false,
 ) {
     item {
         HeartNumericStatisticsContent(
@@ -1046,6 +1048,7 @@ internal fun LazyListScope.heartNumericStatistics(
             period = period,
             baselineCurrentValue = baselineCurrentValue,
             baselineValues = baselineValues,
+            baselineLogScale = baselineLogScale,
         )
     }
 }
@@ -1067,6 +1070,7 @@ internal fun HeartNumericStatisticsContent(
     period: DatePeriod? = null,
     baselineCurrentValue: Double? = null,
     baselineValues: List<BaselineValue> = emptyList(),
+    baselineLogScale: Boolean = false,
 ) {
     Column(modifier = metricModifier()) {
         SectionHeader(stringResource(R.string.section_statistics))
@@ -1115,7 +1119,8 @@ internal fun HeartNumericStatisticsContent(
                     insight = personalBaselineInsight(
                         currentValue = baselineCurrentValue,
                         values = baselineValues,
-                        referenceDate = period.start.minusDays(1),
+                        referenceDate = period.start,
+                        logScale = baselineLogScale,
                     ),
                     unitFormatter = unitFormatter,
                     valueFormatter = comparisonValueFormatter,

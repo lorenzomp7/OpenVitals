@@ -390,6 +390,8 @@ private fun hrvPercentFromBaseline(data: DashboardData): Int? {
     val hrv = data.hrvRmssdMs ?: return null
     val baseline = data.hrvBaselineRmssdMs ?: return null
     if (DashboardMetric.HRV !in data.loadedMetrics || hrv <= 0.0 || baseline <= 0.0) return null
+    // The baseline is made of nights: a daytime stand-in is not comparable with it.
+    if (data.hrvNightlyHistory.any { it.date == data.date && it.isDaytime }) return null
     return ((hrv - baseline) / baseline * 100.0).roundToInt()
 }
 

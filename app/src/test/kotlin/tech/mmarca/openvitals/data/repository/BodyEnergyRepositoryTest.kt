@@ -17,6 +17,7 @@ import tech.mmarca.openvitals.data.repository.contract.ActivityRepository
 import tech.mmarca.openvitals.data.repository.contract.BodyEnergyTimelineQuery
 import tech.mmarca.openvitals.data.repository.contract.BodyRepository
 import tech.mmarca.openvitals.data.repository.contract.VitalsRepository
+import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.DailyVitalPoint
 import tech.mmarca.openvitals.domain.model.RefreshMode
 import tech.mmarca.openvitals.domain.model.RespiratoryRateEntry
@@ -97,6 +98,33 @@ class BodyEnergyRepositoryTest {
         coVerify(exactly = 1) {
             vitals.loadDailyVitals(VitalsPeriodMetric.RESPIRATORY_RATE, today.minusDays(28), today.minusDays(1))
         }
+    }
+
+    @Test
+    fun `the HRV baseline is made of nights over the 28 days before the day`() = runTest {
+        coEvery { heart.repository.loadDailyHRV(any(), any()) } returns listOf(
+            DailyHrv(today.minusDays(3), 42.0),
+            DailyHrv(today.minusDays(2), 50.0),
+            DailyHrv(today.minusDays(1), 56.0),
+        )
+
+        val day = repo().loadTimeline(query).days.single()
+
+        assertTrue(day.inputSummary.hasHrvBaseline)
+        coVerify(exactly = 1) { heart.repository.loadDailyHRV(today.minusDays(28), today.minusDays(1)) }
+    }
+
+    @Test
+    fun `without sleep sessions the days are daytime stand-ins and the HRV factor stays neutral`() = runTest {
+        // A day with no night session carries its first morning reading flagged as daytime: not a night.
+        coEvery { heart.repository.loadDailyHRV(any(), any()) } returns listOf(
+            DailyHrv(today.minusDays(3), 42.0, isDaytime = true),
+            DailyHrv(today.minusDays(2), 50.0, isDaytime = true),
+        )
+
+        val day = repo().loadTimeline(query).days.single()
+
+        assertFalse(day.inputSummary.hasHrvBaseline)
     }
 
     @Test

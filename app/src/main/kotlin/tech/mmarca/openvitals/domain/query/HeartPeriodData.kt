@@ -18,6 +18,8 @@ data class HeartPeriodData(
     val previousDayRestingBpm: Long? = null,
     val dayHrvSamples: List<HrvSample> = emptyList(),
     val dayHrvMs: Double? = null,
+    /** The day's nightly value (or its daytime stand-in), the figure [dayHrvMs] repeats. */
+    val dayHrv: DailyHrv? = null,
     val previousDayHrvMs: Double? = null,
     val dailyRestingHR: List<DailyRestingHR> = emptyList(),
     val previousDailyRestingHR: List<DailyRestingHR> = emptyList(),

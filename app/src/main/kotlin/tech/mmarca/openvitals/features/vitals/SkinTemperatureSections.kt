@@ -163,7 +163,7 @@ internal fun SkinTemperatureStatisticsContent(
                     insight = personalBaselineInsight(
                         currentValue = stats.average,
                         values = baselineEntries.mapNotNull { it.skinTemperatureBaselineValue() },
-                        referenceDate = period.start.minusDays(1),
+                        referenceDate = period.start,
                         // A day below the baseline is a reading, not a gap.
                         includeNonPositive = true,
                     ),

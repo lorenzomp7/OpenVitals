@@ -44,7 +44,6 @@ import tech.mmarca.openvitals.domain.insights.CardioLoadTimeWindow
 import tech.mmarca.openvitals.domain.insights.IntensityMinutesConfidence
 import tech.mmarca.openvitals.domain.insights.IntensityMinutesEstimate
 import tech.mmarca.openvitals.domain.insights.IntensityWorkoutInput
-import tech.mmarca.openvitals.domain.insights.OvernightHrvInput
 import tech.mmarca.openvitals.domain.insights.SleepScoreEstimate
 import tech.mmarca.openvitals.domain.insights.activeKcalPerStep
 import tech.mmarca.openvitals.domain.insights.SleepScoreLookbackDays
@@ -83,7 +82,6 @@ import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.cardioLoadWin
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.datesInRange
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.intensityWorkoutInputs
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.medianDoubleOrNull
-import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.medianDoubleValuesOrNull
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.medianLongOrNull
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.roundCardioTarget
 import tech.mmarca.openvitals.domain.dashboard.DashboardAggregator.weeklyCardioConfidence
@@ -417,17 +415,18 @@ class DashboardDataLoader @Inject constructor(
                 .medianLongOrNull()
         }
         val hrvSamples = readIfNeeded(wants(DashboardMetric.HRV), readHrvPermission, "HRV samples") {
-            hc.readHrvSamples(nightStart, effectiveDayEnd)
+            hc.readHrvSamples(dashboardHrvReadStart(date, zone), effectiveDayEnd)
         }
-        val hrvBaseline = readIfNeeded(
+        // The Sleep tile reads the sessions itself; without it the day's HRV still needs the night.
+        val hrvSleepSessions = readIfNeeded(sleep == null && wants(DashboardMetric.HRV), readSleepPermission, "HRV sleep sessions") {
+            readDashboardHrvSessions(hc, date, zone)
+        }
+        val hrvHistory = readIfNeeded(
             calculateDerivedMetrics && query.includeHistoricalBaselines && wants(DashboardMetric.HRV),
             readHrvPermission,
             "HRV baseline",
         ) {
-            hc.readDailyHRV(date.minusDays(28), date.minusDays(1))
-                .map { it.rmssdMs }
-                .filter { it > 0.0 }
-                .medianDoubleValuesOrNull()
+            hc.readDailyHRV(date.minusDays(DashboardHrvHistoryDays), date)
         }
         val bloodPressure = readIfNeeded(
             wants(DashboardMetric.BLOOD_PRESSURE),
@@ -569,17 +568,11 @@ class DashboardDataLoader @Inject constructor(
         val dashboardSleep = sleep?.await()
         val trainingSignals = weeklyTrainingSignals?.await()
         val dayHrvSamples = hrvSamples?.await().orEmpty()
-        val dayHrvRmssd = dayHrvSamples
-            .timeBucketedAverageOrNull(time = { it.time }, value = { it.rmssdMs })
-        val dayHrvBaselineRmssd = hrvBaseline?.await()
+        val hrv = dashboardHrv(date, dayHrvSamples, dashboardSleep?.scoreSessions ?: hrvSleepSessions?.await(), hrvHistory?.await(), zone)
         val latestBodyFatPercent = bodyFat?.await()
         // Where no device measured them, lean mass, bone and water are estimated (never written).
         val composition = tech.mmarca.openvitals.healthconnect.EstimatedBmr.bodyComposition(latestWeight?.weightKg, latestBodyFatPercent)
-        val overnightHrv = dayHrvRmssd?.let { rmssd ->
-            dayHrvBaselineRmssd?.takeIf { it > 0.0 }?.let { baseline ->
-                OvernightHrvInput(rmssdMs = rmssd, baselineRmssdMs = baseline)
-            }
-        }
+        val overnightHrv = hrv.overnightInput
         val sleepScore = when {
             !calculateDerivedMetrics -> SleepScoreEstimate.NoData
             dashboardSleep == null -> SleepScoreEstimate.NoData
@@ -671,8 +664,9 @@ class DashboardDataLoader @Inject constructor(
             avgHeartRateBpm = heartRate?.await() ?: 0,
             restingHeartRateBpm = restingHR?.await() ?: 0,
             restingHeartRateBaselineBpm = restingHRBaseline?.await(),
-            hrvRmssdMs = if (calculateDerivedMetrics) dayHrvRmssd else null,
-            hrvBaselineRmssdMs = dayHrvBaselineRmssd,
+            hrvRmssdMs = if (calculateDerivedMetrics) hrv.day?.rmssdMs else null,
+            hrvBaselineRmssdMs = hrv.baselineRmssdMs,
+            hrvNightlyHistory = hrv.nightlyHistory,
             hrvSampleCount = dayHrvSamples.size,
             hrvSampleStartTime = dayHrvSamples.firstOrNull()?.time,
             hrvSampleEndTime = dayHrvSamples.lastOrNull()?.time,

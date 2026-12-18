@@ -154,7 +154,8 @@ Kotlin counterpart: app/src/test/kotlin/tech/mmarca/openvitals/domain/insights/D
 | aLowStartStillCountsAfterAMidDayRecovery | PORTED | DailyReadinessTest.kt: `aDrainedStartCountsEvenWhenTheDayHasRecovered` | — |
 | aChargedBatteryLiftsTheVerdict | PORTED | DailyReadinessTest.kt: `chargedBodyEnergyIsAPositiveFactor` | Kotlin asserts an exact +6 score delta instead of a greater-than |
 | recoveryDayWhenSleepHrvAndRestingHeartRateArePoor | PORTED | DailyReadinessTest.kt: `recoveryDayWhenSleepHrvAndRestingHeartRateArePoor` | — |
-| hrvStatusUsesPersonalBaselineThresholds | PORTED | DailyReadinessTest.kt: `hrvStatusUsesPersonalBaselineThresholds` | — |
+| hrvStatusUsesPersonalBaselineThresholds | DIVERGED | DailyReadinessTest.kt: `hrvStatusUsesTheSevenNightTrendAgainstTheNormalBand`, `hrvStatusNeedsFourteenNightsAndALastWeek`, `aLowHrvSubtractsEightAndNoLongerCountsAsAnElevatedBodySignal` | Kotlin compares the 7-night mean with the 60-night normal band (below, within, above, collecting) instead of the Flutter 15 % and 30 % bands around a 28-day median; no "unusually" states |
+| — | KOTLIN-ONLY | NightlyHrvTest.kt, HrvTrendTest.kt | The night that ends on a day, in ln, with a daytime stand-in; the 7-night trend, the 60-night normal range and its series |
 | checkSymptomsWhenTemperatureSignalIsUnusual | PORTED | DailyReadinessTest.kt: `checkSymptomsWhenTemperatureSignalIsUnusual` | — |
 | intensityMinutesReadinessUsesWeeklyPace | PORTED | DailyReadinessTest.kt: `intensityMinutesReadinessUsesWeeklyPace` | — |
 | unknownWhenNoSignalsAreAvailable | PORTED | DailyReadinessTest.kt: `unknownWhenNoSignalsAreAvailable` | — |
@@ -246,8 +247,9 @@ Kotlin counterpart: app/src/test/kotlin/tech/mmarca/openvitals/domain/insights/P
 | marksValuesInsideStandardDeviationAsUsual | PORTED | PersonalBaselineTest.kt: `marksValuesInsideStandardDeviationAsUsual` | — |
 | marksValuesOutsideUsualRangeButBelowAnomalyThreshold | PORTED | PersonalBaselineTest.kt: `marksValuesOutsideUsualRangeButBelowAnomalyThreshold` | — |
 | marksTwoStandardDeviationsAsAnomaly | PORTED | PersonalBaselineTest.kt: `marksTwoStandardDeviationsAsAnomaly` | — |
-| returnsNullWhenThereAreNotEnoughSamples | PORTED | PersonalBaselineTest.kt: `returnsNullWhenThereAreNotEnoughSamples` | — |
+| returnsNullWhenThereAreNotEnoughSamples | PORTED | PersonalBaselineTest.kt: `returnsNullWhenThereAreNoSamples` | Renamed: with 1 to 6 samples the baseline is now BUILDING, only 0 samples is null |
 | — | KOTLIN-ONLY | PersonalBaselineTest.kt: `dropsZeroAndNegativeDaysByDefault`, `keepsZeroAndNegativeDaysForASignedMetric` | `includeNonPositive`: a signed metric (skin temperature variation) keeps its negative days |
+| — | KOTLIN-ONLY | PersonalBaselineTest.kt: `aTodayExtremeDoesNotMoveItsOwnAverage`, `fiveSamplesNeverReadUnusual`, `sevenToThirteenSamplesAllowAboveBelowButNotUnusual`, `fourteenSamplesAllowUnusual`, `usesSampleStandardDeviation`, `primaryWindowIsShortestWithEnoughSamples`, `logScaleComparesInLn` | The window ends the day before the reference date; 7 samples for above/below, 14 for unusual, sample standard deviation, shortest window with enough samples, `logScale` for HRV |
 
 ## test/domain/insights/route_elevation_test.dart
 Kotlin counterpart: app/src/test/kotlin/tech/mmarca/openvitals/domain/insights/RouteElevationTest.kt

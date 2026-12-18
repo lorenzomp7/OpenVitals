@@ -9,9 +9,11 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import tech.mmarca.openvitals.R
 import tech.mmarca.openvitals.domain.insights.BaselineStatus
+import tech.mmarca.openvitals.domain.insights.MinimumUnusualSamples
 import tech.mmarca.openvitals.domain.insights.PersonalBaselineInsight
 import tech.mmarca.openvitals.core.presentation.DisplayValue
 import tech.mmarca.openvitals.core.presentation.UnitFormatter
@@ -29,6 +31,19 @@ fun personalBaselineInsightStats(
     @StringRes deviationTitleRes: Int = R.string.stat_baseline_deviation,
 ): List<InsightStat> {
     if (insight == null) return emptyList()
+
+    // Too few days to say a direction: one tile, no averages, no sign.
+    if (insight.status == BaselineStatus.BUILDING) {
+        return listOf(
+            InsightStat(
+                title = stringResource(R.string.stat_usual_range),
+                value = baselineStatusLabel(insight.status, insight.primarySummary.sampleCount),
+                unit = "",
+                icon = Icons.Outlined.CalendarMonth,
+                accentColor = accentColor,
+            ),
+        )
+    }
 
     val baselineStats = insight.summaries.map { summary ->
         val average = valueFormatter(summary.average)
@@ -73,14 +88,18 @@ fun personalBaselineInsightStats(
     return baselineStats + listOf(
         InsightStat(
             title = stringResource(R.string.stat_usual_range),
-            value = baselineStatusLabel(insight.status),
+            value = baselineStatusLabel(insight.status, insight.primarySummary.sampleCount),
             unit = "",
+            caption = insight.primarySummary.sampleCount.let { days ->
+                pluralStringResource(R.plurals.stat_baseline_days, days, days)
+            },
             icon = when (insight.status) {
                 BaselineStatus.USUAL -> Icons.AutoMirrored.Outlined.TrendingFlat
                 BaselineStatus.ABOVE,
                 BaselineStatus.UNUSUAL_HIGH -> Icons.AutoMirrored.Outlined.TrendingUp
                 BaselineStatus.BELOW,
                 BaselineStatus.UNUSUAL_LOW -> Icons.AutoMirrored.Outlined.TrendingDown
+                BaselineStatus.BUILDING -> Icons.Outlined.CalendarMonth
             },
             accentColor = accentColor,
         ),
@@ -95,16 +114,16 @@ fun personalBaselineInsightStats(
 }
 
 @Composable
-private fun baselineStatusLabel(status: BaselineStatus): String =
-    stringResource(
-        when (status) {
-            BaselineStatus.USUAL -> R.string.baseline_status_usual
-            BaselineStatus.ABOVE -> R.string.baseline_status_above
-            BaselineStatus.BELOW -> R.string.baseline_status_below
-            BaselineStatus.UNUSUAL_HIGH -> R.string.baseline_status_unusual_high
-            BaselineStatus.UNUSUAL_LOW -> R.string.baseline_status_unusual_low
-        }
-    )
+private fun baselineStatusLabel(status: BaselineStatus, sampleCount: Int): String =
+    when (status) {
+        BaselineStatus.USUAL -> stringResource(R.string.baseline_status_usual)
+        BaselineStatus.ABOVE -> stringResource(R.string.baseline_status_above)
+        BaselineStatus.BELOW -> stringResource(R.string.baseline_status_below)
+        BaselineStatus.UNUSUAL_HIGH -> stringResource(R.string.baseline_status_unusual_high)
+        BaselineStatus.UNUSUAL_LOW -> stringResource(R.string.baseline_status_unusual_low)
+        BaselineStatus.BUILDING ->
+            stringResource(R.string.baseline_status_building, sampleCount, MinimumUnusualSamples)
+    }
 
 private fun signedValue(value: String, status: BaselineStatus): String =
     when (status) {
@@ -112,5 +131,6 @@ private fun signedValue(value: String, status: BaselineStatus): String =
         BaselineStatus.UNUSUAL_HIGH -> "+$value"
         BaselineStatus.BELOW,
         BaselineStatus.UNUSUAL_LOW -> "-$value"
-        BaselineStatus.USUAL -> value
+        BaselineStatus.USUAL,
+        BaselineStatus.BUILDING -> value
     }

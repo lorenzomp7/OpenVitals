@@ -50,20 +50,18 @@ fun readinessInsight(
     confidenceReason = confidenceReason,
     hrvStatus = HrvStatusInsight(
         status = HrvStatus.BALANCED,
-        label = "Balanced",
-        detail = "Within your usual range.",
         currentRmssdMs = 48.0,
         baselineRmssdMs = 46.0,
         percentFromBaseline = 4,
     ),
     intensityMinutes = IntensityMinutesReadinessInsight(
         status = IntensityMinutesStatus.entries.first(),
-        label = "On target",
-        detail = "You are on pace for the week.",
         moderateEquivalentMinutes = 120,
         targetMinutes = 150,
         todayModerateEquivalentMinutes = 20,
         progressPercent = 80,
+        daysElapsed = 3,
+        expectedByNowMinutes = 64,
         confidence = IntensityMinutesConfidence.HIGH,
     ),
     physiologicalStress = PhysiologicalStressEstimate(

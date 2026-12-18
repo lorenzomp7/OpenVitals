@@ -19,7 +19,7 @@ Heart metrics:
 
 - Average heart rate.
 - Resting heart rate.
-- HRV.
+- HRV. One value per day, the night that ends on it (the same figure the dashboard and Daily Readiness use; a daytime reading is shown labelled "Daytime reading" when no night has one). Week, Month and Year draw the night values as light points, their 7-day mean as a line and the normal range of each day as a band, with a grey mark on a day with no reading (`features/heart/HrvTrendChart.kt`). In the Year view the night values are always drawn as points (the dot limit applies only to a series that also draws a line). The day shows the night's average with the low, high and number of readings of the same night; a day with no night and no morning reading shows no value, only the timeline and list of its readings. The period's comparison with the normal range uses the geometric mean of the nights only. Its personal baseline compares in natural log (`logScale`): the average is the geometric mean and the usual range is exp(mean ± SD), since HRV skews right.
 
 Vitals metrics:
 

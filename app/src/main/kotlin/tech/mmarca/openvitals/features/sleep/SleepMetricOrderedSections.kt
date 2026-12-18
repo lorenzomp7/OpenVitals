@@ -461,7 +461,7 @@ private fun SleepStatisticsSectionContent(
                 insight = personalBaselineInsight(
                     currentValue = averageHours,
                     values = display.baselineDurationPoints.map { BaselineValue(it.date, it.hours) },
-                    referenceDate = period.start.minusDays(1),
+                    referenceDate = period.start,
                 ),
                 unitFormatter = unitFormatter,
                 valueFormatter = { sleepHoursDisplay(it, unitFormatter) },

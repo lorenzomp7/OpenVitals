@@ -7,6 +7,7 @@ import androidx.health.connect.client.request.AggregateGroupByDurationRequest
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.time.TimeRangeFilter
 import tech.mmarca.openvitals.core.stats.timeBucketedAverageOrNull
+import tech.mmarca.openvitals.domain.insights.nightlyHrvSeries
 import tech.mmarca.openvitals.domain.model.DailyHrv
 import tech.mmarca.openvitals.domain.model.DailyRestingHR
 import tech.mmarca.openvitals.domain.model.HeartRateDayAggregate
@@ -16,6 +17,7 @@ import tech.mmarca.openvitals.domain.model.HeartRateSummary
 import tech.mmarca.openvitals.domain.model.MaxHeartRateInsightAggregateBuckets
 import tech.mmarca.openvitals.domain.model.HrvSample
 import tech.mmarca.openvitals.domain.model.RestingHeartRateSample
+import tech.mmarca.openvitals.domain.model.SleepData
 import tech.mmarca.openvitals.domain.model.dayAverageBpm
 import tech.mmarca.openvitals.domain.model.exceedsRawHeartRateReadRange
 import tech.mmarca.openvitals.domain.model.heartRateSampleFromAggregateBucket
@@ -330,25 +332,23 @@ internal class HeartHealthReader(
             }
         }
 
-    suspend fun readDailyHRV(startDate: LocalDate, endDate: LocalDate): List<DailyHrv> {
+    /**
+     * One value per day, the night that ends on it ([nightlyHrvSeries]). The readings come
+     * from the day before [startDate] to the end of [endDate], so the evening before the first
+     * night is in. The sleep sessions are read through [sleepSessions] outside this reader's
+     * own guarded read: that call takes the same read permit, and nesting two would let two
+     * concurrent readers wait on each other.
+     */
+    suspend fun readDailyHRV(
+        startDate: LocalDate,
+        endDate: LocalDate,
+        sleepSessions: suspend (Instant, Instant) -> List<SleepData>,
+    ): List<DailyHrv> {
         val zone = ZoneId.systemDefault()
-        val start = startDate.atStartOfDay(zone).toInstant()
+        val start = startDate.minusDays(1).atStartOfDay(zone).toInstant()
         val end = endDate.plusDays(1).atStartOfDay(zone).toInstant()
-        return support.withLogging("readDailyHRV[$start..$end]", emptyList()) {
-            support.client().readRecordsPaged(
-                recordType = HeartRateVariabilityRmssdRecord::class,
-                timeRangeFilter = TimeRangeFilter.between(start, end),
-                ascendingOrder = true,
-            )
-                .groupBy { it.time.atZone(zone).toLocalDate() }
-                .mapNotNull { (date, records) ->
-                    // Minute-bucketed per day, so a week point agrees with the day card.
-                    val rmssdMs = records.timeBucketedAverageOrNull(
-                        time = { it.time },
-                        value = { it.heartRateVariabilityMillis },
-                    ) ?: return@mapNotNull null
-                    DailyHrv(date = date, rmssdMs = rmssdMs)
-                }
-        }
+        val samples = readHrvSamples(start, end)
+        val sessions = sleepSessions(start, end)
+        return nightlyHrvSeries(startDate, endDate, samples, sessions, zone)
     }
 }

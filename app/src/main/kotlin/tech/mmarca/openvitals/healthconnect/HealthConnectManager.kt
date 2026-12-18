@@ -452,7 +452,7 @@ class HealthConnectManager @Inject constructor(
         heartReader.readHrvSamples(start, end)
 
     suspend fun readDailyHRV(startDate: LocalDate, endDate: LocalDate): List<DailyHrv> =
-        heartReader.readDailyHRV(startDate, endDate)
+        heartReader.readDailyHRV(startDate, endDate, sleepReader::readSleepSessions)
 
     suspend fun readLatestWeight(date: LocalDate): WeightEntry? =
         bodyReader.readLatestWeight(date)

@@ -712,8 +712,7 @@ internal fun HeartUiState.restingHeartRateValue(unitFormatter: UnitFormatter): D
 
 private fun HeartUiState.hrvValue(unitFormatter: UnitFormatter): DisplayValue? =
     if (selectedRange == TimeRange.DAY) {
-        (dayHrvSamples.timeBucketedAverageOrNull(time = { it.time }, value = { it.rmssdMs }) ?: dayHrvMs)
-            ?.let(unitFormatter::hrv)
+        dayHrvMs?.let(unitFormatter::hrv)
     } else {
         dailyHrv.map { it.rmssdMs }.averageOrNull()?.let(unitFormatter::hrv)
     }

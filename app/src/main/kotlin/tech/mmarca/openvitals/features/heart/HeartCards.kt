@@ -359,6 +359,8 @@ internal fun HRVDayCard(
     rmssdMs: Double,
     unitFormatter: UnitFormatter,
     modifier: Modifier = Modifier,
+    /** The figure is a daytime reading, not the night's value. */
+    isDaytime: Boolean = false,
 ) {
     OpenVitalsCard(
         modifier = modifier,
@@ -381,6 +383,13 @@ internal fun HRVDayCard(
                     style = MaterialTheme.typography.headlineSmall,
                     color = HeartColor,
                 )
+                if (isDaytime) {
+                    Text(
+                        text = stringResource(R.string.hrv_trend_daytime),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

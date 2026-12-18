@@ -133,7 +133,8 @@ fun overnightHrvInputsFromDaily(
 ): Map<LocalDate, OvernightHrvInput> {
     if (end.isBefore(start) || dailyHrv.isEmpty()) return emptyMap()
     val byDate = dailyHrv
-        .filter { it.rmssdMs > 0.0 && !it.date.isBefore(start) && !it.date.isAfter(end) }
+        // A daytime stand-in is not an overnight reading.
+        .filter { it.rmssdMs > 0.0 && !it.isDaytime && !it.date.isBefore(start) && !it.date.isAfter(end) }
         .associate { it.date to it.rmssdMs }
     val nightRmssd = generateSequence(start) { date ->
         date.plusDays(1).takeUnless { it.isAfter(end) }
@@ -489,7 +490,7 @@ private fun stagePercents(
     return (deepMs * 100.0 / sleepDurationMs) to (remMs * 100.0 / sleepDurationMs)
 }
 
-private fun List<SleepData>.mainSleepSession(): SleepData? =
+internal fun List<SleepData>.mainSleepSession(): SleepData? =
     maxByOrNull { sleepDurationMsFromStages(it.stages, it.durationMs) }
 
 private fun SleepData.sleepMidpointMinute(zone: ZoneId): Int {
