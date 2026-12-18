@@ -22,6 +22,9 @@ The detail screen explains:
 - Activity windows and activity minutes.
 - Resting and maximum heart-rate context.
 - Confidence and method labels.
+- Heart points over 7 days (approximate: a curve the app chose from heart rate reserve, inspired by Nes et al. 2017 and not the PAI score; 100 points is the goal).
+- Weekly load and training status: the last seven days against the 28-day weekly average, in bands of 0.8 to 1.3 that are the app's choice after Gabbett 2016, not a medical threshold; at least 14 days with data are needed.
+- Fitness, fatigue and form: 42- and 7-day averages of the daily load over 90 days, with 13 weekly bars by discipline (running, cycling, walking, strength, other); an approximate description, not a clinical threshold. The 60 days older than the 30 the screen reads are read once and kept in a small file on the phone.
 
 ## Other Derived Views
 
